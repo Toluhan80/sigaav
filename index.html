@@ -14,6 +14,7 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    window.tailwind = window.tailwind || {};
     tailwind.config = {
       theme: {
         extend: {
@@ -11530,9 +11531,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-2';
+    const APP_VERSION = '2026.12.19-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-3', d: '2026-12-19', t: 'Genel kod denetimi', items: ['🧹 Uygulama baştan sona denetlendi: tüm ekranlar ve oyun modları test edildi', '💾 Telefonda önbelleğin zamanla şişmesine yol açan hata düzeltildi', '📶 İnternet yokken uygulamanın açılması daha güvenilir', '🎨 Tasarım dosyası yüklenemediğinde çıkan hata giderildi'] },
       { v: '2026.12.19-2', d: '2026-12-19', t: 'Güncelleme sonrası bilgi ekranı', items: ['✅ "Güncelle" düğmesine basınca uygulama en yeni sürümle açılır ve yapılan değişiklikler hemen ekrana gelir', '⚡ Güncelleme artık tarayıcının eski kopyasına takılmaz'] },
       { v: '2026.12.19-1', d: '2026-12-19', t: 'Güncellemeler sekmesi', items: ['🗞️ Yeni "Güncellemeler ve Yenilikler" sekmesi: uygulamada yapılan tüm değişiklikler tarih tarih burada', '🔴 Okumadığın yenilik olunca ana sayfadaki 🆕 düğmesinde kırmızı nokta çıkar', '🌐 Uygulama yeni adrese taşındı: toluhan80.github.io/sigaav'] },
       { v: '2026.12.18-4', d: '2026-12-18', t: 'Canlı ilerleme çubuğu', items: ['🎆 Test sonu ilerleme çubuğu artık canlı: dolan çubuk, kıvılcımlar, ⭐ ara hedefler, puan sayacı ve ses efektleri', '🎉 Seviye atlayınca altın parlama, "SEVİYE ATLADIN!" yazısı, konfeti yağmuru ve dönen rütbe kartı', '📱 Animasyonları kapalı telefonlarda da çubuk hareketli çalışır'] },
