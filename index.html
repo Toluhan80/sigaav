@@ -11530,9 +11530,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-1';
+    const APP_VERSION = '2026.12.19-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-2', d: '2026-12-19', t: 'Güncelleme sonrası bilgi ekranı', items: ['✅ "Güncelle" düğmesine basınca uygulama en yeni sürümle açılır ve yapılan değişiklikler hemen ekrana gelir', '⚡ Güncelleme artık tarayıcının eski kopyasına takılmaz'] },
       { v: '2026.12.19-1', d: '2026-12-19', t: 'Güncellemeler sekmesi', items: ['🗞️ Yeni "Güncellemeler ve Yenilikler" sekmesi: uygulamada yapılan tüm değişiklikler tarih tarih burada', '🔴 Okumadığın yenilik olunca ana sayfadaki 🆕 düğmesinde kırmızı nokta çıkar', '🌐 Uygulama yeni adrese taşındı: toluhan80.github.io/sigaav'] },
       { v: '2026.12.18-4', d: '2026-12-18', t: 'Canlı ilerleme çubuğu', items: ['🎆 Test sonu ilerleme çubuğu artık canlı: dolan çubuk, kıvılcımlar, ⭐ ara hedefler, puan sayacı ve ses efektleri', '🎉 Seviye atlayınca altın parlama, "SEVİYE ATLADIN!" yazısı, konfeti yağmuru ve dönen rütbe kartı', '📱 Animasyonları kapalı telefonlarda da çubuk hareketli çalışır'] },
       { v: '2026.12.18-3', d: '2026-12-18', t: 'Sıralama, rütbeler ve yeni giriş ekranı', items: ['🏆 Ortak sıralama: bu hafta / bu ay / tüm zamanlar, 🔥 yükselişte ve 🔻 düşüşte işaretleri, seri rozetleri', '🎖️ Rütbe sayısı 7\'den 15\'e çıktı; rütbene dokununca sonraki rütbeye kalan puanı görürsün', '📊 Her test sonunda ilerleme çubuğu ve seviye atlama kutlaması', '⚡ Kısa süre seçene daha çok puan (8 sn ×2, 10 sn ×1,75, 12 sn ×1,5, 15 sn ×1,25)', '🚫 Bir testte aynı soru iki kez gelmez', '🔑 Yeni giriş ekranı: Üye kaydı · Üye girişi · Yönetici girişi; kodsuz giriş yok', '❤️ 3 Canlı Oyun puanları da artık rütbene eklenir', '🎮 Oyun kartlarında hareketli simgeler, daha şık aydınlık mod'] },
@@ -11892,9 +11893,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       markRead();
     }
     window.openUpdates = () => openUpdates(rd('siga_upd_prev', ''));
-    function whatsNew(fromV) {
+    function whatsNew(fromV, justUpdated) {
       const list = CHANGELOG.filter(c => !fromV || c.v > fromV); if (!list.length) return;
-      const ov = overlay(`<div style="text-align:center"><div style="font-size:42px">🎁</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Uygulama güncellendi!</h2><div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:10px">Son ziyaretinden bu yana ${list.length} güncelleme · v${esc(APP_VERSION)}</div></div>
+      const ov = overlay(`<div style="text-align:center"><div style="font-size:42px">${justUpdated ? '✅' : '🎁'}</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">${justUpdated ? 'Güncelleme tamamlandı!' : 'Uygulama güncellendi!'}</h2><div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:10px">${justUpdated ? 'Bu güncellemeyle gelen yenilikler' : 'Son ziyaretinden bu yana ' + list.length + ' güncelleme'} · v${esc(APP_VERSION)}</div></div>
         ${list.slice(0, 3).map(c => `<div style="margin:8px 0"><div style="font-size:12px;font-weight:900;color:#047857">📅 ${esc(trDate(c.d))} — ${esc(c.t || '')}</div>${c.items.map(i => `<div class="nt-row" style="padding:8px 10px;border-radius:12px;margin:4px 0;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;font-weight:700">${esc(i)}</div>`).join('')}</div>`).join('')}
         ${list.length > 3 ? '<div class="nt-sub" style="text-align:center;font-size:12px;color:#78716c">… ve ' + (list.length - 3) + ' güncelleme daha</div>' : ''}
         <div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="wn-all" style="flex:1;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">🗞️ Tüm güncellemeler</button><button type="button" data-close style="flex:1;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Harika!</button></div>`, markRead);
@@ -11905,8 +11906,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       let seen = rd('siga_seen_ver', ''); if (!seen && localStorage.getItem('siga_avi_profiller_v1')) seen = '2026.12.18-2';
       if (seen === APP_VERSION) return; wr('siga_seen_ver', APP_VERSION); if (!seen) { wr(READ_KEY, APP_VERSION); return; }
       wr('siga_upd_prev', seen); updDot();
-      const ok = () => { const ws = $('welcome-screen'); return !$('siga-gate') && !$('siga-panel') && ws && !ws.classList.contains('hidden') && !/katil=/.test(location.hash) && !document.querySelector('.nt-ov'); };
-      let n = 0; const iv = setInterval(() => { if (++n > 600) return clearInterval(iv); if (ok()) { clearInterval(iv); whatsNew(seen); } }, 1500);
+      let forced = ''; try { forced = sessionStorage.getItem('siga_upd_go') || ''; sessionStorage.removeItem('siga_upd_go'); } catch (e) {}
+      const ok = forced
+        ? () => !$('siga-gate') && !$('siga-panel') && !document.querySelector('.nt-ov')
+        : () => { const ws = $('welcome-screen'); return !$('siga-gate') && !$('siga-panel') && ws && !ws.classList.contains('hidden') && !/katil=/.test(location.hash) && !document.querySelector('.nt-ov'); };
+      let n = 0; const iv = setInterval(() => { if (++n > 600) return clearInterval(iv); if (ok()) { clearInterval(iv); whatsNew(seen, !!forced); } }, forced ? 400 : 1500);
     }
     function updUi() {
       const pill = $('welcome-rank-pill');
@@ -11929,7 +11933,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if ($('nt-upd')) return; const u = document.createElement('div'); u.id = 'nt-upd';
         u.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:420;max-width:32rem;margin:0 auto;background:linear-gradient(90deg,#065f46,#047857);color:#fff;border-radius:16px;padding:12px 14px;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)';
         u.innerHTML = '<span>🆕 Uygulamanın yeni sürümü yayında! Güncelleyince yenilikleri göreceksin.</span><span style="display:flex;gap:6px"><button id="nt-upd-go" type="button" style="background:#fff;color:#065f46;border-radius:10px;padding:7px 12px;font-weight:900">Güncelle</button><button id="nt-upd-x" type="button" aria-label="Kapat" style="background:transparent;color:#fff;padding:7px 6px;font-weight:900">✕</button></span>';
-        document.body.appendChild(u); $('nt-upd-go').onclick = () => location.reload(); $('nt-upd-x').onclick = () => u.remove();
+        document.body.appendChild(u); const nv = m[1]; $('nt-upd-go').onclick = () => { try { sessionStorage.setItem('siga_upd_go', nv); } catch (e) {} $('nt-upd-go').textContent = '⏳'; location.replace(location.pathname + '?v=' + encodeURIComponent(nv) + location.hash); }; $('nt-upd-x').onclick = () => u.remove();
       } catch (e) {}
     }
     function menuAdd() {
@@ -11939,6 +11943,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
 
     function boot() {
+      try { if (/[?&]v=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
       bindRank(); menuAdd(); versionCheck(); updUi();
       setInterval(() => { bindRank(); updUi(); const hub = $('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) lbCard(); }, 1500);
       setInterval(remoteCheck, 10 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) remoteCheck(); }); setTimeout(remoteCheck, 15000);
