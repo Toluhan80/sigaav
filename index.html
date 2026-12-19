@@ -428,7 +428,7 @@
     #app-strip .strip-back{background:#fef3c7;border-color:#fcd34d}
     #start-screen button[onclick="goToHome()"],#muhtelife-screen button[onclick="goToHome()"],#progress-screen button[onclick="goToHome()"],
     #search-screen button[onclick="goToHome()"],#grammar-screen button[onclick="goToHome()"],
-    #match-screen button[onclick="goToHome()"]{display:none!important}
+    #match-screen button[onclick="goToHome()"],body:has(#app-strip.on) #esc-header-home{display:none!important}
     /* --- Tema kutusu: tek küçük ikon --- */
     #theme-controls-dock{left:10px;bottom:10px;gap:6px}
     #theme-controls-dock .dock-pill-btn{height:34px;padding:0 10px}
@@ -847,9 +847,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           </div>
 
           <div class="hidden pt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
-            <span id="welcome-bab-verb-badge" class="bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-3 py-1 rounded-full">9 Bab • 18 Fiil</span>
+            <span id="welcome-bab-verb-badge" class="bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-3 py-1 rounded-full">9 Bab • 21 Fiil</span>
             <span class="bg-stone-50 border border-stone-200 px-3 py-1 rounded-full">Emsile-i Muhtelife &amp; Sîga Kurma</span>
-            <span id="welcome-ayet-badge" class="bg-hudayiRose-50 text-hudayiRose-900 border border-hudayiRose-200 px-3 py-1 rounded-full">94 Ayet &amp; Hadis Sorusu</span>
+            <span id="welcome-ayet-badge" class="bg-hudayiRose-50 text-hudayiRose-900 border border-hudayiRose-200 px-3 py-1 rounded-full">139 Ayet &amp; Hadis Sorusu</span>
           </div>
         </div>
       </div>
@@ -859,7 +859,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         <div id="welcome-hub-main" class="space-y-4 animate-in">
           <div id="welcome-tabs" class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-stone-100 border border-stone-200">
             <button type="button" id="wtab-study" onclick="openWelcomeHub('study')" class="wtab px-4 py-3 rounded-xl font-extrabold text-sm sm:text-base transition">📚 Ders Çalış <span class="text-[11px] font-bold opacity-70">3 modül</span></button>
-            <button type="button" id="wtab-game" onclick="openWelcomeHub('game')" class="wtab px-4 py-3 rounded-xl font-extrabold text-sm sm:text-base transition">🎮 Oyun Modu <span class="text-[11px] font-bold opacity-70">5 oyun</span></button>
+            <button type="button" id="wtab-game" onclick="openWelcomeHub('game')" class="wtab px-4 py-3 rounded-xl font-extrabold text-sm sm:text-base transition">🎮 Oyun Modu <span id="wtab-game-count" class="text-[11px] font-bold opacity-70">5 oyun</span></button>
           </div>
 
         </div>
@@ -874,10 +874,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 <p class="text-xs text-stone-500">Çalışmak istediğiniz eğitim modülünü seçin</p>
               </div>
             </div>
-            <button type="button" onclick="openWelcomeHub('main')"
-              class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 font-extrabold text-xs sm:text-sm shadow-xs transition inline-flex items-center gap-1.5">
-              <span>←</span><span>Ana Menü</span>
-            </button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -944,10 +940,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 <p class="text-xs text-stone-500">Oynamak istediğiniz modu seçerek hemen başlayın</p>
               </div>
             </div>
-            <button type="button" onclick="openWelcomeHub('main')"
-              class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 font-extrabold text-xs sm:text-sm shadow-xs transition inline-flex items-center gap-1.5">
-              <span>←</span><span>Ana Menü</span>
-            </button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -987,7 +979,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
             <!-- Oyun 3: Ayet & Hadis Sîga Avı -->
             <button type="button" onclick="openQuizSetup('ayet_hadis')"
-              class="md:col-span-2 group p-5 rounded-2xl border border-stone-200 bg-white hover:border-hudayiRose-300 text-left transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md flex items-start gap-4">
+              class="group p-5 rounded-2xl border border-stone-200 bg-white hover:border-hudayiRose-300 text-left transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md flex items-start gap-4">
               <div class="w-11 h-11 shrink-0 rounded-xl bg-hudayiRose-50 border border-hudayiRose-200 text-xl flex items-center justify-center">
                 🕌
               </div>
@@ -1178,7 +1170,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       <div class="px-5 py-4 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2">
           <span id="question-counter" class="bg-stone-100 text-stone-800 border border-stone-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold">1 / 20</span>
-          <span id="question-mode-badge" class="hidden bg-emerald-50 text-emerald-900 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-extrabold">🎯 Anlam → Sîga</span>
+          <span id="question-mode-badge" class="hidden sm:inline-flex bg-emerald-50 text-emerald-900 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-extrabold">🎯 Anlam → Sîga</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -1669,7 +1661,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             <label for="match-verb-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">1. Fiil Havuzu</label>
             <select id="match-verb-select" onchange="startMatchRound()"
               class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-              <option value="all">Tüm Fiiller (18 Fiil Karışık)</option>
+              <option value="all">Tüm Fiiller (21 Fiil Karışık)</option>
             </select>
           </div>
           <div>
@@ -1767,7 +1759,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <select id="surv-pool-select"
                 class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
                 <option value="mixed">Karışık (Muttaride + Muhtelife + Ayet/Hadis)</option>
-                <option value="muttaride">Emsile-i Muttaride (18 Fiil)</option>
+                <option value="muttaride">Emsile-i Muttaride (21 Fiil)</option>
                 <option value="muhtelife">Emsile-i Muhtelife (24 / 14 Sîga)</option>
                 <option value="ayet_hadis">Ayet &amp; Hadis Sîga Avı</option>
               </select>
@@ -1776,13 +1768,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <label for="surv-verb-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">Fiil Filtresi</label>
               <select id="surv-verb-select"
                 class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-                <option value="all">Tüm Fiiller (18 Fiil)</option>
+                <option value="all">Tüm Fiiller (21 Fiil)</option>
               </select>
             </div>
 
             <div class="sm:col-span-2">
               <label for="surv-time-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">⏱ Soru Başına Süre</label>
-              <select id="surv-time-select" class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600"><option value="8">8 sn</option><option value="10">10 sn</option><option value="12">12 sn</option><option value="15">15 sn</option><option value="20">20 sn</option><option value="30">30 sn</option><option value="45">45 sn</option><option value="60">60 sn</option></select>
+              <select id="surv-time-select" class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600"><option value="8">8 sn</option><option value="10" selected>10 sn</option><option value="12">12 sn</option><option value="15">15 sn</option><option value="20">20 sn</option><option value="30">30 sn</option><option value="45">45 sn</option><option value="60">60 sn</option></select>
             </div>          </div>
 
           <button type="button" onclick="startSurvivalGame()"
@@ -1881,7 +1873,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span id="esc-best-pill" class="bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold">🏆 En yüksek: 0 puan</span>
-          <button type="button" onclick="goToHome()" class="bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-300 font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-xs transition inline-flex items-center gap-1.5"><span>🏠</span><span>Giriş</span></button>
+          <button type="button" id="esc-header-home" onclick="goToHome()" class="bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-300 font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-xs transition inline-flex items-center gap-1.5"><span>🏠</span><span>Giriş</span></button>
         </div>
       </div>
 
@@ -1898,7 +1890,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <label for="esc-pool-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">Soru Havuzu</label>
               <select id="esc-pool-select" class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
                 <option value="mixed">Karışık (Muttaride + Muhtelife + Ayet/Hadis)</option>
-                <option value="muttaride">Emsile-i Muttaride (18 Fiil)</option>
+                <option value="muttaride">Emsile-i Muttaride (21 Fiil)</option>
                 <option value="muhtelife">Emsile-i Muhtelife (24 / 14 Sîga)</option>
                 <option value="ayet_hadis">Ayet &amp; Hadis Sîga Avı</option>
               </select>
@@ -1909,7 +1901,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             </div>
             <div class="sm:col-span-2">
               <label for="esc-time-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">⏱ Soru Başına Süre</label>
-              <select id="esc-time-select" class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600"><option value="8">8 sn</option><option value="10">10 sn</option><option value="12">12 sn</option><option value="15">15 sn</option><option value="20">20 sn</option><option value="30">30 sn</option><option value="45">45 sn</option><option value="60">60 sn</option></select>
+              <select id="esc-time-select" class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600"><option value="8">8 sn</option><option value="10">10 sn</option><option value="12" selected>12 sn</option><option value="15">15 sn</option><option value="20">20 sn</option><option value="30">30 sn</option><option value="45">45 sn</option><option value="60">60 sn</option></select>
             </div>
           </div>
           <button type="button" onclick="startEscapeGame()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base sm:text-lg shadow-md transition">🚀 Kaçışı Başlat</button>
@@ -2046,7 +2038,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       gatele: {
         id: 'gatele',
         bab: 1,
-        name: 'Gatele',
+        name: 'Katele',
         sub: 'Öldürmek',
         arRoot: 'قَتَلَ',
         c1: 'ق', c2: 'ت', c3: 'ل',
@@ -2398,7 +2390,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         id: 'allame',
         bab: 'tefil',
         mezidType: 'tefil',
-        name: 'Allame',
+        name: 'Alleme',
         sub: 'Öğretmek',
         arRoot: 'عَلَّمَ',
         c1: 'ع', c2: 'ل', c3: 'م',
@@ -3145,7 +3137,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const MUHTELIFE_DB = buildMuhtelifeDatabase();
 
     /**
-     * AYET VE HADİSLERDE SÎGA AVI (94 SORU)
+     * AYET VE HADİSLERDE SÎGA AVI
      */
     const AYET_HADIS_QUESTIONS = [
       // === BÖLÜM 1: NASARA ===
@@ -3260,7 +3252,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       { cat: 'alime', ar: "قَدْ <mark>عَلِمَ</mark> كُلُّ أُنَاسٍ مَشْرَبَهُمْ", src: "Bakara Suresi, 60", meal: "Her topluluk kendi su içeceği yeri bildi.", opts: ["Mâzî (Müfred Müzekker Gâib) – Bildi", "Muzâri (Müfred Gâib) – Bilir", "İsm-i Fâil – Bilen", "Emr-i Hâzır – Bil!"], ans: 0 },
       { cat: 'alime', ar: "<mark>اِعْلَمُوا</mark> أَنَّ اللَّهَ شَدِيدُ الْعِقَابِ", src: "Mâide Suresi, 98", meal: "Bilin ki Allah'ın azabı çok şiddetlidir.", opts: ["Mâzî (Cem Gâib) – Bildiler", "Emr-i Hâzır (Cem Müzekker) – Bilin!", "Muzâri (Cem) – Bilirler", "Nehy-i Hâzır – Bilmeyin!"], ans: 1 },
       { cat: 'alime', ar: "وَاللَّهُ <mark>يَعْلَمُ</mark> وَأَنْتُمْ لَا تَعْلَمُونَ", src: "Bakara Suresi, 216", meal: "Allah bilir, siz ise bilmezsiniz.", opts: ["Mâzî (Müfred Gâib) – Bildi", "Muzâri (Müfred Müzekker Gâib) – Bilir", "Emr-i Gâib – Bilsin", "İsm-i Fâil – Bilen"], ans: 1 },
-      { cat: 'alime', ar: "أَلَمْ <mark>يَعْلَمْ</mark> بِأَنَّ اللَّهَ يَرَى", src: "Alak Suresi, 14", meal: "Allah'ın gördüğünü bilmedi mi?", opts: ["Muzâri (Müfred Gâib) – Bilir", "Cahd-ı Mutlak (Müfred Müzekker Gâib) – Bilmedi", "Emr-i Gâib – Bilsin", "Mâzî – Bildi"], ans: 1 },
+      { cat: 'alime', ar: "أَ<mark>لَمْ يَعْلَمْ</mark> بِأَنَّ اللَّهَ يَرَى", src: "Alak Suresi, 14", meal: "Allah'ın gördüğünü bilmedi mi?", opts: ["Muzâri (Müfred Gâib) – Bilir", "Cahd-ı Mutlak (Müfred Müzekker Gâib) – Bilmedi", "Emr-i Gâib – Bilsin", "Mâzî – Bildi"], ans: 1 },
       { cat: 'alime', ar: "<mark>عَلِمَتْ</mark> نَفْسٌ مَا أَحْضَرَتْ", src: "Tekvîr Suresi, 14", meal: "Her nefis ne hazırladığını bilmiştir.", opts: ["Mâzî (Müfred Müennes Gâibe) – Bildi", "Mâzî (Müfred Muhatab) – Sen bildin", "Mâzî (Ben) – Bildim", "Muzâri (Gâibe) – Bilir"], ans: 0 },
 
       // === BÖLÜM 11: SEMİA ===
@@ -3321,7 +3313,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       { cat: 'katele', ar: "<mark>قَاتَلَ</mark>هُمُ اللَّهُ أَنَّى يُؤْفَكُونَ", src: "Tevbe Suresi, 30", meal: "Allah onları kahretsin! Nasıl da (haktan) çevriliyorlar!", opts: ["Mâzî (Müfred Müzekker Gâib) – Savaştı / Kahretti", "Mâzî (Müfred Müzekker Muhatab) – Savaştın", "Emr-i Hâzır (Müfred Müzekker) – Savaş!", "Muzâri (Müfred Müzekker Gâib) – Savaşıyor / Savaşır"], ans: 0 },
       // === BÖLÜM 19: EZHEBE (İf'âl Babı) ===
       { cat: 'ezhebe', ar: "وَقَالُوا الْحَمْدُ لِلَّهِ الَّذِي <mark>أَذْهَبَ</mark> عَنَّا الْحَزَنَ", src: "Fâtır Suresi, 34", meal: "Dediler ki: Bizden hüznü gideren Allah'a hamdolsun.", opts: ["Mâzî (Müfred Müzekker Gâib) – Giderdi", "Muzâri (Müfred Müzekker Gâib) – Giderir", "Emr-i Hâzır (Müfred Müzekker) – Gider!", "İsm-i Fâil – Gideren"], ans: 0 },
-      { cat: 'ezhebe', ar: "إِنَّمَا يُرِيدُ اللَّهُ لِ<mark>يُذْهِبَ</mark> عَنْكُمُ الرِّجْسَ أَهْلَ الْبَيْتِ", src: "Ahzâb Suresi, 33", meal: "Allah, ey ehl-i beyt, sizden kiri/pisliği gidermek ister.", opts: ["Mâzî (Müfred Müzekker Gâib) – Giderdi", "Muzâri (Müfred Müzekker Gâib) – Gidersin diye / gidermesi için", "Emr-i Hâzır (Müfred Müzekker) – Gider!", "Nehy-i Hâzır (Müfred Müzekker) – Giderme!"], ans: 1 },
+      { cat: 'ezhebe', ar: "إِنَّمَا يُرِيدُ اللَّهُ لِ<mark>يُذْهِبَ</mark> عَنْكُمُ الرِّجْسَ أَهْلَ الْبَيْتِ", src: "Ahzâb Suresi, 33", meal: "Allah, ey ehl-i beyt, sizden kiri/pisliği gidermek ister.", opts: ["Mâzî (Müfred Müzekker Gâib) – Giderdi", "Muzâri (Müfred Müzekker Gâib) – Gidermesi için / gidermek (Muzâri Mansûb)", "Emr-i Hâzır (Müfred Müzekker) – Gider!", "Nehy-i Hâzır (Müfred Müzekker) – Giderme!"], ans: 1 },
       { cat: 'ezhebe', ar: "إِنَّ الْحَسَنَاتِ <mark>يُذْهِبْنَ</mark> السَّيِّئَاتِ", src: "Hûd Suresi, 114", meal: "Şüphesiz iyilikler kötülükleri giderir.", opts: ["Muzâri (Cem Müennes Gâibe) – Giderirler", "Mâzî (Cem Müennes Gâibe) – Giderdiler", "Muzâri (Müfred Müzekker Gâib) – Giderir", "Emr-i Hâzır (Cem Müennes) – Giderin!"], ans: 0 },
       // === BÖLÜM 20: SEMMEA (Tef'îl Babı) ===
       { cat: 'semmea', ar: "مَنْ <mark>سَمَّعَ</mark> سَمَّعَ اللَّهُ بِهِ", src: "Muteber Kaynak: Sahîh-i Buhârî, Rikâk, 36; Sahîh-i Müslim, Zühd, 48", meal: "Kim (amelini) gösteriş için insanlara duyurursa Allah da onun (niyetini) herkese duyurur.", opts: ["Mâzî (Müfred Müzekker Gâib) – Duyurdu", "Muzâri (Müfred Müzekker Gâib) – Duyurur", "Emr-i Hâzır (Müfred Müzekker) – Duyur!", "İsm-i Fâil – Duyuran"], ans: 0 }
@@ -3645,6 +3637,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         timerEnabled = true;
         questionDuration = 20;
       }
+      const durInp = document.getElementById('custom-duration-input');
+      if (durInp) durInp.value = String(questionDuration);
       renderMenus();
       selectGameMode(gameMode);
       selectTimerMode(timerEnabled);
@@ -3714,7 +3708,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 : 'border-stone-200 bg-white hover:border-emerald-300 text-stone-800'
             }">
             <span dir="rtl" class="arabic-text text-xl sm:text-2xl font-bold leading-tight">${String(totalVerbCount).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])} فِعْلًا</span>
-            <span class="text-sm font-extrabold">Tümü (${BAB_GROUPS.length} Bab – ${totalVerbCount} Fiil Karışık)</span>
+            <span class="text-sm font-extrabold">Tümü (${new Set(Object.values(VERBS).map(v => v.bab)).size} Bab – ${totalVerbCount} Fiil Karışık)</span>
             ${allAyetBadge}
           </button>
         `;
@@ -3854,9 +3848,11 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const countInfoBadge = document.getElementById('count-info-badge');
       if (countGrid) {
         if (isAyetMode) {
-          const avail = getAvailableAyetCount(selectedVerb);
-          const dynamicOpts = getDynamicCountOptions(avail);
-          if (!dynamicOpts.includes(selectedCount)) {
+          const avail = Math.max(0, getAvailableAyetCount(selectedVerb));
+          const dynamicOpts = avail > 0 ? getDynamicCountOptions(avail) : [];
+          if (avail <= 0) {
+            selectedCount = 0;
+          } else if (!dynamicOpts.includes(selectedCount)) {
             selectedCount = avail <= 10 ? avail : (dynamicOpts.includes(20) ? 20 : dynamicOpts[dynamicOpts.length - 1]);
           }
           if (countInfoBadge) {
@@ -4141,9 +4137,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       builderSel[key] = val;
       if (key === 'person' && val === 'Mütekellim (1. Şahıs)') {
         builderSel.gender = 'Ortak (Mütekellim)';
+      } else if (key === 'person' && builderSel.gender === 'Ortak (Mütekellim)') {
+        builderSel.gender = null;
       }
       if (key === 'gender' && val === 'Ortak (Mütekellim)') {
         builderSel.person = 'Mütekellim (1. Şahıs)';
+      } else if (key === 'gender' && builderSel.person === 'Mütekellim (1. Şahıs)') {
+        builderSel.person = null;
       }
       renderSigaBuilder();
     }
@@ -4258,13 +4258,16 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       });
     }
 
+    // İpucu sonrası kazanılacak gerçek puan (hız çarpanı dahil)
+    function hintPts(base) { return Math.round(base * (timerEnabled && window.speedMult ? window.speedMult(questionDuration) : 1)); }
     function buildQuestions(countLimit) {
       // 1. AYET & HADİS MODU
       if (selectedTestMode === 'ayet_hadis') {
         const filtered = AYET_HADIS_QUESTIONS.filter(q => ayetMatches(q, selectedVerb));
         const seenAr = new Set();
-        const uniq = shuffle(filtered).filter(q => { const k = String(q.ar).replace(/<[^>]*>/g, '').trim(); if (seenAr.has(k)) return false; seenAr.add(k); return true; });
-        const picked = uniq.slice(0, Math.min(countLimit, uniq.length));
+        const uniq = shuffle(filtered).filter(q => { const k = String(q.ar).trim(); if (seenAr.has(k)) return false; seenAr.add(k); return true; });
+        if (!uniq.length) return [];
+        const picked = uniq.slice(0, Math.max(1, Math.min(countLimit || uniq.length, uniq.length)));
         return picked.map(q => {
           const indexed = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.ans }));
           const shuffledOpts = shuffle(indexed);
@@ -4395,24 +4398,33 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
 
       // 4. EMSİLE-İ MUTTARİDE MODLARI (meaning_to_siga, siga_to_meaning, ar_to_siga, ar_to_meaning)
-      const mergedPool = getMergedEmsilePool();
+      // meaning_to_siga / siga_to_meaning: her soru tek bir zamirin anlamını sorar (ham EMSILE_DB kayıtları).
+      // ar_to_siga / ar_to_meaning: aynı yazılışlı formlar birleştirilmiş havuz.
+      const isMeaningMode = selectedTestMode === 'meaning_to_siga' || selectedTestMode === 'siga_to_meaning';
+      const mergedPool = isMeaningMode
+        ? EMSILE_DB.filter(item => (selectedVerb === 'all' || item.verbId === selectedVerb) && (selectedTense === 'all' || item.group === selectedTense))
+        : getMergedEmsilePool();
       const picked = shuffle(mergedPool).slice(0, Math.min(countLimit, mergedPool.length));
 
       return picked.map(item => {
-        const sameVerbCandidates = mergedPool.filter(
-          x => x.verbId === item.verbId && x.ar !== item.ar && x.siga !== item.siga && x.meaning !== item.meaning
-        );
-        const fallbackCandidates = mergedPool.filter(
-          x => x.ar !== item.ar && x.siga !== item.siga && x.meaning !== item.meaning
-        );
+        const clash = (a, b) => a.ar === b.ar || a.siga === b.siga || a.meaning === b.meaning;
+        const sameVerbCandidates = mergedPool.filter(x => x.verbId === item.verbId && !clash(x, item));
+        const fallbackCandidates = mergedPool.filter(x => !clash(x, item));
         const sourceForDistractors = sameVerbCandidates.length >= 3 ? sameVerbCandidates : fallbackCandidates;
 
         const distractors = [];
-        for (const cand of shuffle(sourceForDistractors)) {
-          if (distractors.length >= 3) break;
-          const dup = distractors.some(d => d.ar === cand.ar || d.siga === cand.siga || d.meaning === cand.meaning);
-          if (!dup) distractors.push(cand);
-        }
+        const addFrom = list => {
+          for (const cand of shuffle(list)) {
+            if (distractors.length >= 3) break;
+            if (clash(cand, item)) continue;
+            if (distractors.some(d => clash(d, cand))) continue;
+            distractors.push(cand);
+          }
+        };
+        addFrom(sourceForDistractors);
+        // Son çare: dar filtre / üye kısıtlamasında tüm EMSILE_DB'den tamamla
+        if (distractors.length < 3) addFrom(EMSILE_DB.filter(x => x.verbId === item.verbId));
+        if (distractors.length < 3) addFrom(EMSILE_DB);
 
         const optsRaw = shuffle([item, ...distractors]);
         const correctIdx = optsRaw.findIndex(o => o.ar === item.ar);
@@ -4614,7 +4626,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (hintBtn) {
         hintBtn.disabled = false;
         hintBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'hidden');
-        hintBtn.innerHTML = '💡 1. İpucu: Kök &amp; Bab İpucu <span class="text-xs font-semibold opacity-75">(+7 puan)</span>';
+        hintBtn.innerHTML = '💡 1. İpucu: Kök &amp; Bab İpucu <span class="text-xs font-semibold opacity-75">(+' + hintPts(7) + ' puan)</span>';
       }
       hintBox?.classList.add('hidden');
       const hintTextEl = document.getElementById('hint-text');
@@ -4860,19 +4872,19 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         hintLevel = 1;
         if (hintTextEl) hintTextEl.textContent = buildHintText(q);
         if (hintTitleEl) hintTitleEl.textContent = '💡 1. İpucu (Kök & Yapı Rehberi)';
-        if (hintBadgeEl) hintBadgeEl.textContent = 'Doğru cevap +7 puan';
+        if (hintBadgeEl) hintBadgeEl.textContent = 'Doğru cevap +' + hintPts(7) + ' puan';
         hintBox?.classList.remove('hidden');
 
         if (hintBtn) {
           if (q.isBuilder) {
             hintBtn.disabled = true;
             hintBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            hintBtn.textContent = '✓ İpucu Kullanıldı (Doğru cevap +7 puan)';
+            hintBtn.textContent = '✓ İpucu Kullanıldı (Doğru cevap +' + hintPts(7) + ' puan)';
           } else {
-            hintBtn.innerHTML = '✂️ 2. İpucu: İki Yanlış Şıkkı Ele <span class="text-xs font-semibold opacity-75">(+5 puan)</span>';
+            hintBtn.innerHTML = '✂️ 2. İpucu: İki Yanlış Şıkkı Ele <span class="text-xs font-semibold opacity-75">(+' + hintPts(5) + ' puan)</span>';
           }
         }
-        showToast('💡 1. İpucu açıldı! Doğru cevap +7 puan.');
+        showToast('💡 1. İpucu açıldı! Doğru cevap +' + hintPts(7) + ' puan.');
       } else if (hintLevel === 1 && !q.isBuilder) {
         hintLevel = 2;
         const wrongIndices = q.options
@@ -4890,13 +4902,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         });
 
         if (hintTitleEl) hintTitleEl.textContent = '✂️ 2. İpucu (%50 Şık Eleme Uygulandı)';
-        if (hintBadgeEl) hintBadgeEl.textContent = 'Doğru cevap +5 puan';
+        if (hintBadgeEl) hintBadgeEl.textContent = 'Doğru cevap +' + hintPts(5) + ' puan';
         if (hintBtn) {
           hintBtn.disabled = true;
           hintBtn.classList.add('opacity-50', 'cursor-not-allowed');
-          hintBtn.textContent = '✓ İki Şık Elendi (Doğru cevap +5 puan)';
+          hintBtn.textContent = '✓ İki Şık Elendi (Doğru cevap +' + hintPts(5) + ' puan)';
         }
-        showToast('✂️ İki yanlış şık elendi! Doğru cevap +5 puan.');
+        showToast('✂️ İki yanlış şık elendi! Doğru cevap +' + hintPts(5) + ' puan.');
       }
     }
 
@@ -5192,6 +5204,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       activeMuhtelifeVerb = id; activeMuhtelifeCategory = VERBS[id].mezidType ? 'mezid' : 'mucerred'; muhtelifeCardIdx = 0; return true;
     }
     function selectMuhtelifeCategory(category) {
+      muhtelifeCardIdx = 0; muhtelifeCardRevealed = false;
       activeMuhtelifeCategory = category === 'mezid' ? 'mezid' : 'mucerred';
       if (!muhFirstVerb(activeMuhtelifeCategory)) {
         showToast('Bu grupta açık fiil yok.');
@@ -5205,6 +5218,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
     function selectMuhtelifeVerb(verbId) {
       if (!VERBS[verbId]) return;
+      muhtelifeCardIdx = 0; muhtelifeCardRevealed = false;
       activeMuhtelifeVerb = verbId;
       const v = VERBS[verbId];
       if (v) activeMuhtelifeCategory = v.mezidType ? 'mezid' : 'mucerred';
@@ -5243,7 +5257,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             }">
             <div>
               <div class="font-extrabold text-sm sm:text-base">📘 Sülâsî Mücerred Fiiller</div>
-              <div class="text-xs ${isMuc ? 'text-emerald-100' : 'text-stone-500'} mt-0.5">1–6. Bab • ${mucerredVerbsCount} Fiil • Tam 24 Sîga</div>
+              <div class="text-xs ${isMuc ? 'opacity-80' : 'text-stone-500'} mt-0.5">1–6. Bab • ${mucerredVerbsCount} Fiil • Tam 24 Sîga</div>
             </div>
             <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${isMuc ? 'bg-amber-400 text-emerald-950' : 'bg-emerald-100 text-emerald-900'}">24 Sîga</span>
           </button>
@@ -5255,7 +5269,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             }">
             <div>
               <div class="font-extrabold text-sm sm:text-base">📙 Sülâsî Mezîd Fiiller</div>
-              <div class="text-xs ${!isMuc ? 'text-indigo-100' : 'text-stone-500'} mt-0.5">İf'âl, Tef'îl, Mufâale • ${mezidVerbsCount} Fiil • Nehy-i Hâzır'a Kadar</div>
+              <div class="text-xs ${!isMuc ? 'opacity-80' : 'text-stone-500'} mt-0.5">İf'âl, Tef'îl, Mufâale • ${mezidVerbsCount} Fiil • Nehy-i Hâzır'a Kadar</div>
             </div>
             <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${!isMuc ? 'bg-amber-400 text-emerald-950' : 'bg-indigo-100 text-indigo-900'}">14 Sîga</span>
           </button>
@@ -5344,7 +5358,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           <div class="px-4 sm:px-5 py-3 rounded-2xl border border-stone-200/80 bg-white hover:border-emerald-300 transition flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-7 h-7 shrink-0 rounded-lg bg-stone-100 text-stone-600 font-bold text-xs flex items-center justify-center">${item.no}</span>
-              <span class="font-semibold text-sm sm:text-base text-stone-800">${escapeHtml(item.siga)}</span>
+              <span class="min-w-0"><span class="block font-semibold text-sm sm:text-base text-stone-800">${escapeHtml(item.siga)}</span>${item.meaning ? `<span class="block text-xs sm:text-sm text-stone-500 mt-0.5">${escapeHtml(item.meaning)}</span>` : ''}</span>
             </div>
             <div dir="rtl" class="arabic-text text-2xl sm:text-3xl font-bold text-center px-3.5 py-1 rounded-xl min-w-[115px] sm:min-w-[160px] text-emerald-950 bg-stone-50 border border-stone-200/80 shrink-0">
               ${item.ar}
@@ -5358,6 +5372,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       return (str || '')
         .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
         .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
         .replace(/\s+/g, ' ')
         .trim();
     }
@@ -6881,7 +6897,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const welcomeAyetBadge = document.getElementById('welcome-ayet-badge');
     if (welcomeAyetBadge) welcomeAyetBadge.textContent = `${AYET_HADIS_QUESTIONS.length} Ayet & Hadis Sorusu`;
     const welcomeBabVerbBadge = document.getElementById('welcome-bab-verb-badge');
-    if (welcomeBabVerbBadge) welcomeBabVerbBadge.textContent = `${BAB_GROUPS.length} Bab • ${Object.keys(VERBS).length} Fiil`;
+    if (welcomeBabVerbBadge) welcomeBabVerbBadge.textContent = `${new Set(Object.values(VERBS).map(v => v.bab)).size} Bab • ${Object.keys(VERBS).length} Fiil`;
     renderMenus();
     selectGameMode('single');
     selectTimerMode(true);
@@ -10246,14 +10262,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     // 3.5 özel süre yazılınca özet çubuğu güncellensin
     wrap('handleCustomDurationInput', null, () => { if (typeof updateSetupSummary === 'function') updateSetupSummary(); });
     // 3.6 Tek Kart: fiil/kategori değişince başa dön, cevap kapalı
-    const resetCard = () => { muhtelifeCardIdx = 0; muhtelifeCardRevealed = false; };
-    wrap('selectMuhtelifeVerb', resetCard); wrap('selectMuhtelifeCategory', resetCard);
+    // (Tek Kart sıfırlaması artık selectMuhtelifeVerb / selectMuhtelifeCategory içinde)
     // 3.6 Sîga Çözümleme: şahıs/cinsiyet çelişkisini temizle
-    wrap('selectBuilderPart', (key, val) => {
-      if (answered) return;
-      if (key === 'person' && val !== 'Mütekellim (1. Şahıs)' && builderSel.gender === 'Ortak (Mütekellim)') builderSel.gender = null;
-      if (key === 'gender' && val !== 'Ortak (Mütekellim)' && builderSel.person === 'Mütekellim (1. Şahıs)') builderSel.person = null;
-    });
+    // (Sîga Çözümleme kilidi artık selectBuilderPart içinde)
     // Yarış pisti: süre dolunca da seri sıfırlanır ve tur tamamlanmadan bitirilmez -> race betiğinde
     // Survival / eşleştirme sayaçları ekran gizlenince durur (Ana Menü, Analiz, Arama vb.)
     [['survival-screen', 'stopSurvivalTimer'], ['match-screen', 'stopMatchTimer'], ['escape-screen', 'stopEscapeTimer']].forEach(([id, fn]) => {
@@ -11531,9 +11542,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-3';
+    const APP_VERSION = '2026.12.19-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-4', d: '2026-12-19', t: 'Düzeltmeler ve iyileştirmeler', items: ['🕌 Ayet & Hadis: aynı ayette farklı kelimeleri soran sorular artık elenmiyor (139 sorunun tamamı geliyor)', '🎯 Anlam → Sîga ve Sîga → Anlam sorularında her soru tek bir zamirin anlamını soruyor', '📚 Emsile-i Muhtelife tablosunda her sîganın altında Türkçe anlamı', '✏️ Fiil adları: Alleme, Katele; Alak 14 ve Ahzâb 33 sorularında düzeltme', '🔍 Aramada ة/ه ve ى/ي farkı gözetilmiyor', '💡 İpucu düğmeleri hız çarpanıyla gerçek kazanılacak puanı gösteriyor', '🧹 Çalışmayan "Ana Menü" düğmeleri kaldırıldı, sayılar güncellendi'] },
       { v: '2026.12.19-3', d: '2026-12-19', t: 'Genel kod denetimi', items: ['🧹 Uygulama baştan sona denetlendi: tüm ekranlar ve oyun modları test edildi', '💾 Telefonda önbelleğin zamanla şişmesine yol açan hata düzeltildi', '📶 İnternet yokken uygulamanın açılması daha güvenilir', '🎨 Tasarım dosyası yüklenemediğinde çıkan hata giderildi'] },
       { v: '2026.12.19-2', d: '2026-12-19', t: 'Güncelleme sonrası bilgi ekranı', items: ['✅ "Güncelle" düğmesine basınca uygulama en yeni sürümle açılır ve yapılan değişiklikler hemen ekrana gelir', '⚡ Güncelleme artık tarayıcının eski kopyasına takılmaz'] },
       { v: '2026.12.19-1', d: '2026-12-19', t: 'Güncellemeler sekmesi', items: ['🗞️ Yeni "Güncellemeler ve Yenilikler" sekmesi: uygulamada yapılan tüm değişiklikler tarih tarih burada', '🔴 Okumadığın yenilik olunca ana sayfadaki 🆕 düğmesinde kırmızı nokta çıkar', '🌐 Uygulama yeni adrese taşındı: toluhan80.github.io/sigaav'] },
@@ -11554,7 +11566,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
 
     // ================= 1) TEKRARSIZ SORU =================
     const plain = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
-    const qKey = q => [q.modeId || '', q.prompt || '', plain(q.displayHtml || q.html || ''), q.options && q.options[q.correctIdx] ? plain(q.options[q.correctIdx].text) : ''].join('|');
+    const qKey = q => [q.modeId || '', q.prompt || '', String(q.displayHtml || q.html || '').replace(/\s+/g, ' ').trim(), q.options && q.options[q.correctIdx] ? plain(q.options[q.correctIdx].text) : ''].join('|');
     function dedupe(list, extra, want) {
       const seen = new Set(), out = [];
       for (const q of list) { const k = qKey(q); if (seen.has(k)) continue; seen.add(k); out.push(q); }
@@ -11950,6 +11962,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       setInterval(() => { bindRank(); updUi(); const hub = $('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) lbCard(); }, 1500);
       setInterval(remoteCheck, 10 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) remoteCheck(); }); setTimeout(remoteCheck, 15000);
       if (codeNow()) setTimeout(lbPush, 4000);
+      const gameCount = () => { const hub = $('welcome-hub-game'), el = $('wtab-game-count'); if (!hub || !el) return; const n = [...hub.querySelectorAll('button[onclick], #live-card')].filter(b => !b.closest('#srs-card') && b.id !== 'nt-lb-card' && !b.classList.contains('hidden') && b.style.display !== 'none' && /open(Survival|Escape|MatchGame)Screen|ayet_hadis/.test(b.getAttribute('onclick') || '') || b.id === 'live-card').length; if (n) el.textContent = n + ' oyun'; };
+      gameCount(); setInterval(gameCount, 3000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();
