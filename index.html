@@ -579,10 +579,12 @@
       --sh-1:0 1px 2px rgba(20,51,38,.06),0 4px 14px -6px rgba(20,51,38,.10);
       --sh-2:0 2px 4px rgba(20,51,38,.06),0 18px 40px -18px rgba(20,51,38,.22)}
     html{scroll-behavior:smooth}
-    body{background-attachment:fixed;
+    /* Sabit arka plan: background-attachment:fixed yerine ayrı sabit katman (mobilde kaydırma akıcılığı) */
+    body{background-image:none}
+    body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
       background-image:radial-gradient(60rem 36rem at -10% -10%,rgba(45,106,79,.13),transparent 60%),
         radial-gradient(50rem 30rem at 110% 110%,rgba(197,155,39,.18),transparent 60%)}
-    html.dark body{background-image:radial-gradient(60rem 36rem at -10% -10%,rgba(45,106,79,.18),transparent 60%),
+    html.dark body::before{background-image:radial-gradient(60rem 36rem at -10% -10%,rgba(45,106,79,.18),transparent 60%),
         radial-gradient(50rem 30rem at 110% 110%,rgba(197,155,39,.08),transparent 60%)}
 
     /* Kartlar: daha yumuşak, kenarlıksız hissi veren katmanlı gölge */
@@ -654,9 +656,9 @@
     #race-track{border-radius:22px;padding:12px 12px 10px;background:linear-gradient(180deg,rgba(45,106,79,.10),rgba(45,106,79,.04));border:1px solid rgba(45,106,79,.22)}
     .race-lane{display:flex;align-items:center;gap:8px;margin:5px 0}
     .race-name{width:2.2rem;flex-shrink:0;text-align:center;font-weight:800;font-size:.8rem}
-    .race-rail{position:relative;flex:1;height:34px;border-radius:999px;background:repeating-linear-gradient(90deg,rgba(120,113,108,.16) 0 10px,rgba(120,113,108,.07) 10px 20px);border:1px solid rgba(120,113,108,.25)}
+    .race-rail{position:relative;container-type:inline-size;flex:1;height:34px;border-radius:999px;background:repeating-linear-gradient(90deg,rgba(120,113,108,.16) 0 10px,rgba(120,113,108,.07) 10px 20px);border:1px solid rgba(120,113,108,.25)}
     .race-flag{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:1.1rem}
-    .race-bot{position:absolute;top:50%;left:0;transform:translate(0,-50%);width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--tc,#ddd);font-size:1.2rem;line-height:1;transition:left .9s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+    .race-bot{position:absolute;top:50%;left:0;transform:translate(calc(var(--f,0) * (100cqw - 100%)),-50%);width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--tc,#ddd);font-size:1.2rem;line-height:1;transition:transform .9s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
     .race-bot.hop{animation:racehop .5s ease}
     .race-bot.zoom::before{content:'💨';position:absolute;right:100%;top:0;font-size:1rem;opacity:.9}
     /* racehop: transform tabanlı sürümü animasyon katmanında (anim-css) tanımlı */
@@ -692,6 +694,8 @@
       #aa-splash span{font:600 12px Inter,system-ui,sans-serif;opacity:.75}
     }
     @media (max-width:767px){
+      /* Mobilde yoğun bulanıklaştırma (backdrop-filter) kapalı: kaydırma ve geçişler daha akıcı */
+      #theme-controls-dock,.dock-pill-btn,#app-toast,#app-menu,#aa-nav,#aa-install{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
       /* Üst uygulama çubuğu (Material) */
       #app-strip{background:#065f46!important;color:#fff;border:0!important;box-shadow:0 2px 8px rgba(0,0,0,.28);padding:calc(8px + env(safe-area-inset-top)) 10px 8px;
         backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
@@ -1253,7 +1257,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       <!-- İlerleme Çubuğu -->
       <div id="timer-bar-wrap" class="w-full h-1.5 bg-stone-100 overflow-hidden">
-        <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-100 ease-linear" style="width: 100%"></div>
+        <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-transform duration-100 ease-linear" style="width: 100%;transform-origin:left;transform:scaleX(1)"></div>
       </div>
 
       <div class="p-5 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
@@ -1879,7 +1883,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             </div>
           </div>
           <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
-            <div id="surv-timer-bar" class="h-full bg-emerald-500 transition-all duration-100 ease-linear" style="width: 100%"></div>
+            <div id="surv-timer-bar" class="h-full bg-emerald-500 transition-transform duration-100 ease-linear" style="width: 100%;transform-origin:left;transform:scaleX(1)"></div>
           </div>
         </div>
 
@@ -2008,7 +2012,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           <span class="bg-emerald-50 text-emerald-900 border border-emerald-200 px-3 py-1.5 rounded-xl">★ Puan: <span id="esc-score">0</span></span>
           <span id="esc-timer-pill" class="bg-stone-100 text-stone-900 border border-stone-200 px-3 py-1.5 rounded-xl">⏱ 12s</span>
         </div>
-        <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden"><div id="esc-timer-bar" class="h-full bg-emerald-500" style="width:100%"></div></div>
+        <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden"><div id="esc-timer-bar" class="h-full bg-emerald-500" style="width:100%;transform-origin:left;transform:scaleX(1)"></div></div>
         <div id="esc-mission" class="hidden esc-mission"></div>
         <div class="p-5 sm:p-6 rounded-3xl bg-stone-50/90 border border-stone-200/80 text-center space-y-3">
           <div class="flex flex-wrap items-center justify-center gap-2">
@@ -3558,7 +3562,24 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
     window.showToast = showToast;
 
+    // ---- Merkezi boşta-zamanlayıcı: eski sabit aralıklı (setInterval) ekran tarayıcıların yerine ----
+    // Çalışma: sekme gizliyken hiçbir şey çalışmaz; ekran değişince, tıklama/dokunma sonrası ve depolama olayında
+    // hemen (kısa gecikmeyle) çalışır; ayrıca yavaş bir güvenlik yoklaması (6 sn) vardır. Canlı oyun sırasında (fast) 1,5 sn.
+    window.__idle = (function () {
+      const items = []; let pend = 0, loopT = 0;
+      function run() { if (document.hidden) return; for (let i = 0; i < items.length; i++) { const it = items[i]; try { if (!it.live || it.live()) it.fn(); } catch (e) {} } }
+      function soon(d) { if (pend) return; pend = setTimeout(() => { pend = 0; run(); }, d); }
+      function anyFast() { for (let i = 0; i < items.length; i++) { try { if (items[i].fast && items[i].fast()) return true; } catch (e) {} } return false; }
+      function loop() { run(); loopT = setTimeout(loop, document.hidden ? 8000 : (anyFast() ? 1500 : 6000)); }
+      ['siga:screen', 'visibilitychange', 'focus', 'storage', 'online'].forEach(ev => (ev === 'siga:screen' ? document : window).addEventListener(ev, () => soon(80)));
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(loopT); } else { clearTimeout(loopT); loop(); } });
+      ['click', 'pointerup', 'keyup', 'change'].forEach(ev => document.addEventListener(ev, () => { soon(250); setTimeout(() => soon(0), 1100); }, { passive: true, capture: true }));
+      loopT = setTimeout(loop, 1500);
+      return { add(fn, live, fast) { items.push({ fn, live: live || null, fast: fast || live || null }); soon(120); }, run: () => soon(0) };
+    })();
+    window.idleAdd = function (fn, live, fast) { window.__idle.add(fn, live, fast); };
     function hideAllScreens() {
+      try { window.scrollTo(0, 0); document.dispatchEvent(new Event('siga:screen')); } catch (e) {}
       stopMatchTimer();
       stopSurvivalTimer();
       if (typeof stopEscapeTimer === 'function') stopEscapeTimer();
@@ -3737,7 +3758,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
                 : 'border-stone-200 bg-white hover:border-emerald-300 text-stone-800'
             }">
-            <span dir="rtl" class="arabic-text text-xl sm:text-2xl font-bold leading-tight">${String(totalVerbCount).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])} فِعْلًا</span>
+            <span dir="rtl" class="arabic-text text-xl sm:text-2xl font-bold leading-relaxed">${String(totalVerbCount).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])} فِعْلًا</span>
             <span class="text-sm font-extrabold">Tümü (${new Set(Object.values(VERBS).map(v => v.bab)).size} Bab – ${totalVerbCount} Fiil Karışık)</span>
             ${allAyetBadge}
           </button>
@@ -3795,7 +3816,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                     ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm'
                     : 'border-stone-200 bg-white hover:border-emerald-300 text-stone-800'
                 }">
-                <span dir="rtl" class="arabic-text text-xl font-bold leading-tight">${v.arRoot}</span>
+                <span dir="rtl" class="arabic-text text-xl font-bold leading-relaxed">${v.arRoot}</span>
                 <span class="text-[11px] sm:text-xs font-extrabold mt-0.5">${escapeHtml(v.name)}</span>
                 ${countBadge}
               </button>
@@ -3809,7 +3830,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 <span class="inline-flex items-center justify-between sm:justify-start gap-3 text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl border ${bg.badge} shadow-2xs">
                   <span class="tracking-tight">${escapeHtml(bg.title)}</span>
                   <span class="opacity-40 font-normal">•</span>
-                  <span dir="rtl" class="arabic-text text-lg sm:text-xl leading-none">${bg.pattern}</span>
+                  <span dir="rtl" class="arabic-text text-lg sm:text-xl leading-relaxed">${bg.pattern}</span>
                 </span>
                 <span class="text-xs font-bold text-stone-500 bg-white/80 border border-stone-200/80 px-2.5 py-1 rounded-lg">${verbsInBab.length} Fiil</span>
               </div>
@@ -4816,7 +4837,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       const badge = document.getElementById('timer-badge');
       const bar = document.getElementById('timer-bar');
-      if (bar) bar.style.width = `${pct}%`;
+      if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, pct / 100))})`;
 
       if (isPaused) {
         if (badge) {
@@ -4829,12 +4850,12 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (badge) {
           badge.className = 'flex items-center gap-1.5 bg-rose-100 border-2 border-rose-400 text-rose-800 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition timer-urgent';
         }
-        if (bar) bar.className = 'h-full bg-gradient-to-r from-rose-500 to-rose-600 transition-all duration-100 ease-linear';
+        if (bar) bar.className = 'h-full bg-gradient-to-r from-rose-500 to-rose-600 transition-transform duration-100 ease-linear';
       } else {
         if (badge) {
           badge.className = 'flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition';
         }
-        if (bar) bar.className = 'h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-100 ease-linear';
+        if (bar) bar.className = 'h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-transform duration-100 ease-linear';
       }
     }
 
@@ -5273,7 +5294,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         const cards = vs.map(v => `
           <div class="p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-400 transition flex items-center justify-between gap-3">
             <button type="button" onclick="openTablePdf('${v.id}')" class="flex-1 min-w-0 text-left flex items-center gap-3">
-              <span dir="rtl" class="arabic-text text-2xl leading-none text-emerald-900 shrink-0">${v.arRoot}</span>
+              <span dir="rtl" class="arabic-text text-2xl leading-relaxed text-emerald-900 shrink-0">${v.arRoot}</span>
               <span class="min-w-0">
                 <span class="block font-extrabold text-sm sm:text-base text-stone-900 truncate">${escapeHtml(v.name)}</span>
                 <span class="block text-xs text-stone-500 truncate">${escapeHtml(v.sub || '')} • ${isMez ? '24' : '34'} tablo</span>
@@ -5453,7 +5474,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                     : 'border-stone-200 bg-white hover:border-emerald-400 text-stone-700'
                 }">
                 <span>${escapeHtml(v.name)}</span>
-                <span dir="rtl" class="arabic-text text-base sm:text-lg leading-none">${v.arRoot}</span>
+                <span dir="rtl" class="arabic-text text-base sm:text-lg leading-relaxed">${v.arRoot}</span>
               </button>
             `;
           }).join('');
@@ -5463,7 +5484,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <span class="inline-flex items-center gap-3 text-xs sm:text-sm font-extrabold px-4 py-2 rounded-xl border ${bg.badge} shrink-0 shadow-2xs">
                 <span class="tracking-tight">${escapeHtml(bg.title)}</span>
                 <span class="opacity-40 font-normal">•</span>
-                <span dir="rtl" class="arabic-text text-base sm:text-lg leading-none">${bg.pattern}</span>
+                <span dir="rtl" class="arabic-text text-base sm:text-lg leading-relaxed">${bg.pattern}</span>
               </span>
               <div class="flex flex-wrap items-center gap-2">${btns}</div>
             </div>
@@ -5499,7 +5520,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             ${categoryBadge}
             <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${activeBabObj ? activeBabObj.badge : ''}">
               <span>${escapeHtml(activeBabObj ? activeBabObj.title : '')}</span>
-              <span dir="rtl" class="arabic-text text-base leading-none">${activeBabObj ? activeBabObj.pattern : ''}</span>
+              <span dir="rtl" class="arabic-text text-base leading-relaxed">${activeBabObj ? activeBabObj.pattern : ''}</span>
             </span>
           </div>
         </div>
@@ -5691,7 +5712,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${srcBadge}">${escapeHtml(r.sourceLabel)}</span>
                 <span class="text-xs font-extrabold text-stone-800">${escapeHtml(r.verbName)} (${escapeHtml(babLabel)})</span>
-                <span dir="rtl" class="arabic-text text-base font-bold text-emerald-800 leading-none">${r.verbAr}</span>
+                <span dir="rtl" class="arabic-text text-base font-bold text-emerald-800 leading-relaxed">${r.verbAr}</span>
               </div>
               <div class="text-sm sm:text-base font-extrabold text-stone-900">${escapeHtml(r.siga)}</div>
               <div class="text-xs sm:text-sm font-medium text-stone-600">Anlamı: <strong class="text-stone-800">${escapeHtml(r.meaning)}</strong></div>
@@ -6799,7 +6820,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       survDeadlineMs = Date.now() + SURVIVAL_TURN_SEC * 1000;
       const bar = document.getElementById('surv-timer-bar');
       const pill = document.getElementById('surv-timer-pill');
-      if (bar) bar.style.width = '100%';
+      if (bar) bar.style.transform = 'scaleX(1)';
       if (pill) pill.textContent = `⏱ ${SURVIVAL_TURN_SEC}s`;
 
       survTimerInterval = setInterval(() => {
@@ -6810,10 +6831,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (pill) pill.textContent = `⏱ ${sec}s`;
         if (leftMs > 0 && window.__gfTick) window.__gfTick(leftMs);
         if (bar) {
-          bar.style.width = `${pct}%`;
+          bar.style.transform = `scaleX(${Math.max(0, Math.min(1, pct / 100))})`;
           bar.className = sec <= 3
-            ? 'h-full bg-rose-500 transition-all duration-100 ease-linear'
-            : 'h-full bg-emerald-500 transition-all duration-100 ease-linear';
+            ? 'h-full bg-rose-500 transition-transform duration-100 ease-linear'
+            : 'h-full bg-emerald-500 transition-transform duration-100 ease-linear';
         }
         if (leftMs <= 0) {
           handleSurvivalTimeout();
@@ -7202,7 +7223,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             <div class="space-y-2">
               <div class="inline-flex items-center gap-2 text-xs font-extrabold px-2.5 py-1 rounded-lg border ${bg.badge}">
                 <span>${escapeHtml(bg.title)}</span>
-                <span dir="rtl" class="arabic-text text-base leading-none">${bg.pattern}</span>
+                <span dir="rtl" class="arabic-text text-base leading-relaxed">${bg.pattern}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cardsHtml}</div>
             </div>
@@ -7244,7 +7265,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                     <div class="flex flex-wrap items-center gap-1.5">
                       ${isTop ? '<span class="text-[10px] font-extrabold uppercase bg-rose-600 text-white px-2 py-0.5 rounded-full">En Zor</span>' : ''}
                       <span class="font-extrabold text-xs sm:text-sm text-emerald-950">${escapeHtml(vInfo.name)}</span>
-                      <span dir="rtl" class="arabic-text text-base font-bold text-emerald-800 leading-none">${vInfo.ar}</span>
+                      <span dir="rtl" class="arabic-text text-base font-bold text-emerald-800 leading-relaxed">${vInfo.ar}</span>
                     </div>
                     <div class="text-xs font-bold text-stone-700 mt-1">${escapeHtml(s.siga)}</div>
                   </div>
@@ -7832,9 +7853,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       el.querySelectorAll('.race-lane').forEach((lane, i) => {
         lane.classList.toggle('turn', i === currentTeamIdx);
         const bot = lane.querySelector('.race-bot');
-        bot.style.left = 'calc((100% - 2rem) * ' + Math.min(1, pos[i] / trackLen) + ')';
+        bot.style.setProperty('--f', Math.min(1, pos[i] / trackLen));
         bot.classList.remove('hop', 'zoom');
-        if (i === lastMoved) { void bot.offsetWidth; bot.classList.add('hop'); if (streak[i] >= 2) bot.classList.add('zoom'); }
+        if (i === lastMoved) { if (bot.animate && !document.documentElement.classList.contains('anim-calm')) bot.animate([{ translate: '0 0' }, { translate: '0 -10px', offset: .4 }, { translate: '0 0' }], { duration: 500, easing: 'ease' }); if (streak[i] >= 2) bot.classList.add('zoom'); }
         lane.querySelector('.race-speed').textContent = streak[i] > 0 ? '⚡×' + (1 + Math.min(streak[i], 2)) : '';
       });
     }
@@ -9366,7 +9387,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     if (e.target.closest && e.target.closest('#tm-pause')) hostTogglePause();
     if (e.target.closest && e.target.closest('#tm-stat')) { const el = $('st-panel'); if (el) { el.classList.toggle('hidden'); stPanelPaint(); } }
   });
-  setInterval(stPanelPaint, 1500);
+  idleAdd(stPanelPaint, () => !!H, () => !!H);
 
   // ================= HAZİNE SANDIĞI (Kahoot Treasure Trove uyarlaması, BİREYSEL) — HOST =================
   const TT_SET = 3, TT_SEC = [4, 6, 8, 10];
@@ -9810,7 +9831,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const el = $('race-live'); if (!el) return;
     const list = [...players.values()], ch = chase();
     const lo = ch ? -MON_GAP : 0, span = H.trackLen - lo, fr = v => Math.max(0, Math.min(1, (v - lo) / span));
-    const X = f => 'calc((100% - 1.8rem) * ' + f + ')';
     if (rebuild || el.querySelectorAll('.race-lane').length !== list.length) {
       el.innerHTML = '<div class="live-trackbox">' + list.map(p => `<div class="race-lane" data-k="${esc(p.key)}"><div class="race-name" style="width:6.5rem;text-align:left;font-size:.7rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(p.name)}</div><div class="race-rail"><span class="race-flag">🏁</span>${ch ? '<span class="chase-mon">👹</span>' : ''}<span class="race-bot" style="--tc:${p.color}">🤖</span></div><div class="race-speed"></div></div>`).join('') + '</div>';
     }
@@ -9819,15 +9839,15 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       l.style.opacity = p.conn ? '1' : '.4';
       const bot = l.querySelector('.race-bot');
       if (ch) {
-        const mon = l.querySelector('.chase-mon'); if (mon) mon.style.left = X(fr(H.mon));
+        const mon = l.querySelector('.chase-mon'); if (mon) mon.style.setProperty('--f', fr(H.mon));
         const gap = p.steps - H.mon;
-        bot.textContent = p.caught ? '😵' : (gap <= 2 ? '😱' : '🤖'); bot.style.left = X(fr(p.caught ? H.mon : p.steps));
+        bot.textContent = p.caught ? '😵' : (gap <= 2 ? '😱' : '🤖'); bot.style.setProperty('--f', fr(p.caught ? H.mon : p.steps));
         l.classList.toggle('danger', !p.caught && gap <= 2); l.classList.toggle('danger2', !p.caught && gap <= 1); l.classList.toggle('caught', !!p.caught);
         l.style.setProperty('--k', p.caught ? 0 : Math.max(0, Math.min(1, (4 - gap) / 4)).toFixed(2)); // mesafe → vinyet yoğunluğu
         l.classList.toggle('boost', !p.caught && p.streak > 0);
         l.querySelector('.race-speed').textContent = p.caught ? '' : (p.streak > 0 ? '⚡×' + (1 + Math.min(p.streak, 2)) : '');
       } else {
-        bot.style.left = X(Math.min(1, p.steps / H.trackLen));
+        bot.style.setProperty('--f', Math.min(1, p.steps / H.trackLen));
         l.classList.toggle('boost', p.streak > 0);
         l.querySelector('.race-speed').textContent = p.streak > 0 ? '⚡×' + (1 + Math.min(p.streak, 2)) : '';
       }
@@ -10031,7 +10051,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (!best) return; best.alive = false;
       if (best.ty === 4) { combo = 0; gems = Math.max(0, gems - 3); flash = 1; shake = 1; txt.push({ x: best.x, y: best.y, s: '−3', c: '#f87171', l: 1 }); for (let i = 0; i < 18; i++) fx.push({ x: best.x, y: best.y, vx: R(-220, 220), vy: R(-220, 220), l: R(.3, .7), c: i % 2 ? '#f97316' : '#475569', r: R(2, 5) }); try { navigator.vibrate && navigator.vibrate([90, 40, 90]); } catch (e) {} ttTone(160, 50, .3, .12, 'sawtooth'); }
       else { const v = C[best.ty][2]; gems += v; combo++; rings.push({ x: best.x, y: best.y, c: C[best.ty][0], t: 0 }); for (let bi = 0; bi < (rmq ? 2 : 6); bi++) fx.push({ x: best.x + R(-10, 10), y: best.y + R(-6, 8), vx: R(-20, 20), vy: R(-90, -30), l: R(.6, 1.1), c: 'rgba(224,242,254,.85)', r: R(1.5, 3.2), bub: 1 }); if (combo % 3 === 0) { kombo = 1; txt.push({ x: W / 2, y: Hh * .3, s: '⚡ KOMBO!', c: '#fde047', l: 1.3 }); try { ttTone(520, 1240, .22, .07, 'square'); } catch (e) {} } txt.push({ x: best.x, y: best.y, s: '+' + v, c: C[best.ty][0], l: 1 }); for (let i = 0; i < 14; i++) fx.push({ x: best.x, y: best.y, vx: R(-180, 180), vy: R(-200, 120), l: R(.3, .6), c: i % 3 ? C[best.ty][0] : '#fff', r: R(1.5, 3.5) }); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} ttTone(900 + best.ty * 180, 1500 + best.ty * 200, .12, .07); }
-      const ge = $('dv-g'); if (ge) { ge.textContent = gems; ge.classList.remove('dv-pop', 'dv-bad'); void ge.offsetWidth; ge.classList.add(best.ty === 4 ? 'dv-bad' : 'dv-pop'); }
+      const ge = $('dv-g'); if (ge) { ge.textContent = gems; ge.classList.remove('dv-pop', 'dv-bad'); const _dc = best.ty === 4 ? 'dv-bad' : 'dv-pop'; requestAnimationFrame(() => requestAnimationFrame(() => ge.classList.add(_dc))); }
       if (best.ty === 4 && !rmq) cab = 1; // mayın: kısa renk kırılması
       if (best.ty !== 4 && combo % 3 === 0) rings.push({ x: W / 2, y: Hh * .3, c: '#fde047', t: 0, big: 1 });
     }
@@ -10287,9 +10307,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   let wl = null;
   async function wlOn() { try { if (navigator.wakeLock && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { wl = null; } }
   function wlOff() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
-  setInterval(() => { if (pActive()) wlOn(); else wlOff(); }, 4000);
+  idleAdd(() => { if (pActive()) wlOn(); else wlOff(); }, null, () => pActive() || !!wl);
   window.__wlState = () => !!wl;
-  setInterval(flushLeft, 2000);
+  idleAdd(flushLeft, () => !!(P && P.pendLeft), () => !!P);
   window.addEventListener('popstate', () => { if (pActive()) { try { history.pushState({ lv: 1 }, ''); } catch (e) {} } });
   window.addEventListener('beforeunload', e => { if (pActive()) { e.preventDefault(); e.returnValue = ''; return ''; } });
   document.addEventListener('contextmenu', e => { if (pActive()) e.preventDefault(); });
@@ -10374,7 +10394,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   }
   (function css() {
     const st = document.createElement('style'); st.id = 'live-chase-css';
-    st.textContent = `.chase-mon{position:absolute;top:50%;left:0;transform:translate(0,-50%);width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem;line-height:1;z-index:2;filter:drop-shadow(0 0 6px rgba(190,18,60,.7));transition:left .9s cubic-bezier(.3,1.4,.5,1)}
+    st.textContent = `.chase-mon{position:absolute;top:50%;left:0;transform:translate(calc(var(--f,0) * (100cqw - 100%)),-50%);width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem;line-height:1;z-index:2;filter:drop-shadow(0 0 6px rgba(190,18,60,.7));transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
     .race-lane.danger .race-rail{border-color:#e11d48;box-shadow:0 0 0 2px rgba(225,29,72,.35);animation:chasePulse .8s ease-in-out infinite}
     .race-lane.caught .race-rail{opacity:.55}
     @keyframes chasePulse{50%{box-shadow:0 0 0 5px rgba(225,29,72,.15)}}`;
@@ -10415,7 +10435,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const d = hhLoad(); d.push({ t: Date.now(), g, n: players.size, tot, acc: Math.round(100 * (tot - wr) / tot), weak }); localStorage.setItem(HH_KEY, JSON.stringify(d.slice(-40)));
     } catch (e) {}
   }
-  setInterval(hhSave, 2000);
+  idleAdd(hhSave, () => !!(H && H.phase === 'end' && !H.hhSaved), () => !!H);
   function hhView() {
     const d = hhLoad().slice().reverse();
     const rows = d.map((x, i) => {
@@ -11176,7 +11196,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function tickUI(first) {
     const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000), bar = $('esc-timer-bar'), pill = $('esc-timer-pill');
     if (pill) { pill.textContent = '⏱ ' + s + 's'; pill.classList.toggle('esc-hot', s <= 3); }
-    if (bar) { bar.style.width = (left / (secs * 1000) * 100) + '%'; bar.className = 'h-full ' + (s <= 3 ? 'bg-rose-500' : mini ? 'bg-amber-500' : 'bg-emerald-500'); }
+    if (bar) { bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / (secs * 1000))) + ')'; bar.className = 'h-full ' + (s <= 3 ? 'bg-rose-500' : mini ? 'bg-amber-500' : 'bg-emerald-500'); }
     return left;
   }
   function record(ok) {
@@ -11341,7 +11361,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   function gateShell(inner) {
     let g = $('siga-gate');
     if (!g) { g = document.createElement('div'); g.id = 'siga-gate'; g.style.cssText = 'position:fixed;inset:0;z-index:300;overflow:auto;background:linear-gradient(160deg,#064e3b,#065f46 55%,#0f766e);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit'; document.body.appendChild(g); }
-    g.innerHTML = `<div style="width:100%;max-width:26rem;background:#fff;border-radius:24px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;color:#1c1917">${inner}</div>`;
+    g.innerHTML = `<div style="width:100%;max-width:26rem;background:var(--bg-card,#fff);border-radius:24px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;color:var(--text-arabic,#1c1917)">${inner}</div>`;
     return g;
   }
   function gateHome() {
@@ -11465,7 +11485,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   async function openPanel() {
     let ov = $('siga-panel'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'siga-panel';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:200;overflow:auto;background:#fafaf9;color:#1c1917';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:200;overflow:auto;background:var(--bg-main,#fafaf9);color:var(--text-arabic,#1c1917)';
     ov.innerHTML = '<div style="max-width:44rem;margin:0 auto;padding:16px 14px 90px"><p style="font-weight:700;padding:30px 0">⏳ Mevcut ayar alınıyor…</p></div>';
     document.body.appendChild(ov);
     let cfg = null, err = '';
@@ -11758,7 +11778,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       } catch (e) { console.error(e); }
     }
     window.__leitnerRender = () => { last = ''; render(); };
-    setInterval(render, 1200);
+    idleAdd(render);
     window.addEventListener('storage', () => { last = ''; });
     if (document.readyState !== 'loading') setTimeout(render, 300); else document.addEventListener('DOMContentLoaded', () => setTimeout(render, 300));
   })();
@@ -11795,16 +11815,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     .gf-badge.bad{background:linear-gradient(180deg,#fecdd3,#fb7185);color:#7f1d1d;border:2px solid #e11d48}
     .gf-badge.warn{background:linear-gradient(180deg,#fef3c7,#fbbf24);color:#78350f;border:2px solid #d97706}
     @keyframes gfRise{0%{opacity:0;transform:translateY(14px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1.12)}30%{transform:translateY(-6px) scale(1)}100%{opacity:0;transform:translateY(-84px) scale(1)}}
-    @keyframes gfPop{0%{transform:scale(1)}40%{transform:scale(1.14)}70%{transform:scale(.96)}100%{transform:scale(1)}}
-    @keyframes gfShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-7px)}35%{transform:translateX(7px)}55%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-    .gf-pop{animation:gfPop .32s ease-out}
-    .gf-shake{animation:gfShake .38s ease-in-out}
     @keyframes gfFire{0%,100%{box-shadow:0 0 0 3px rgba(251,146,60,.6),0 0 22px 4px rgba(251,146,60,.5),inset 0 0 18px rgba(253,224,71,.28)}50%{box-shadow:0 0 0 4px rgba(245,158,11,.85),0 0 38px 10px rgba(249,115,22,.65),inset 0 0 28px rgba(253,224,71,.45)}}
     .gf-fire{position:relative;border-color:#f59e0b!important;animation:gfFire 1.1s ease-in-out infinite}
     .gf-fire::before{content:'🔥 ATEŞ MODU';position:absolute;top:-12px;left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:999px;background:linear-gradient(90deg,#f97316,#f59e0b);color:#fff;font-weight:900;font-size:11px;letter-spacing:.5px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
     @keyframes gfFade{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
     html.anim-calm .gf-badge{animation:gfFade 1s ease-out forwards!important}
-    html.anim-calm .gf-pop,html.anim-calm .gf-shake{animation:none}
     html.anim-calm .gf-fire{animation:none;box-shadow:0 0 0 3px rgba(251,146,60,.6),0 0 14px 2px rgba(251,146,60,.4)}
   </style>
   <script>
@@ -11833,20 +11848,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .1);
       } catch (e) {}
     };
-    // ---- Eşleştirme ----
-    const _sel = window.selectMatchCard;
-    if (typeof _sel === 'function') window.selectMatchCard = function (side, pairId) {
-      const before = matchMatchedIds ? matchMatchedIds.size : 0, mis = matchMistakes;
-      const r = _sel.apply(this, arguments);
-      try {
-        if (matchMatchedIds.size > before) { ['match-ar-', 'match-siga-'].forEach(p => { const e = document.getElementById(p + pairId); if (e) { e.classList.remove('gf-pop'); void e.offsetWidth; e.classList.add('gf-pop'); } }); }
-        else if (matchMistakes > mis) {
-          [document.getElementById('match-ar-' + matchSelectedArId), document.getElementById('match-siga-' + matchSelectedSigaId)].forEach(e => { if (e) { e.classList.remove('gf-shake'); void e.offsetWidth; e.classList.add('gf-shake'); } });
-          if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        }
-      } catch (e) {}
-      return r;
-    };
+    // ---- Eşleştirme: animasyon tek katmanda (anim-css: data-sealed / data-miss) ----
     // ---- 3 Canlı Oyun (Survival) ----
     function fireSync() {
       try {
@@ -11881,7 +11883,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <!-- ========================================================= -->
   <style id="nt-css">
     /* ---- aydınlık mod inceltmeleri ---- */
-    html:not(.dark) body{background:radial-gradient(1200px 600px at 10% -10%,rgba(16,185,129,.10),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(245,158,11,.10),transparent 60%),linear-gradient(180deg,#fbfaf7,#f4f1ea)!important;background-attachment:fixed!important}
+    html:not(.dark) body{background:linear-gradient(180deg,#fbfaf7,#f4f1ea)!important}
+    html:not(.dark) body::before{background-image:radial-gradient(1200px 600px at 10% -10%,rgba(16,185,129,.10),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(245,158,11,.10),transparent 60%)}
     html:not(.dark) .minimal-shell{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 50px -20px rgba(6,78,59,.25),0 4px 14px -6px rgba(28,25,23,.08)!important;border-color:rgba(214,211,209,.7)!important}
     html:not(.dark) #welcome-hub-game button.group,html:not(.dark) #welcome-hub-main button.group{background:linear-gradient(180deg,#fff,#fdfcf9)!important;box-shadow:0 1px 2px rgba(28,25,23,.05),0 8px 24px -14px rgba(6,78,59,.28)!important;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease!important}
     html:not(.dark) #welcome-hub-game button.group:hover,html:not(.dark) #welcome-hub-main button.group:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(28,25,23,.06),0 16px 34px -14px rgba(6,78,59,.38)!important}
@@ -11895,19 +11898,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     @keyframes ntGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}50%{box-shadow:0 0 0 6px rgba(245,158,11,.22)}}
     @keyframes ntWave{0%{box-shadow:0 0 0 0 rgba(245,158,11,.45)}100%{box-shadow:0 0 0 12px rgba(245,158,11,0)}}
     @keyframes ntSpin{to{transform:rotate(360deg)}}
-    #welcome-hub-game [onclick*="openSurvivalScreen"]>div:first-child{animation:ntBeat 1.6s ease-in-out infinite}
-    #welcome-hub-game [onclick*="openEscapeScreen"]>div:first-child{animation:ntRun .9s ease-in-out infinite}
-    #welcome-hub-game [onclick*="openMatchGameScreen"]>div:first-child{animation:ntFlip 3.2s ease-in-out infinite}
-    #welcome-hub-game [onclick*="ayet_hadis"]>div:first-child{animation:ntGlow 2.4s ease-in-out infinite}
-    #welcome-hub-game #live-card>div:first-child{animation:ntWave 1.5s ease-out infinite}
-    #welcome-hub-game #srs-card .w-11{animation:ntSpin 6s linear infinite}
-    #welcome-hub-game #nt-lb-card .w-11{animation:ntBeat 2.2s ease-in-out infinite}
+    #welcome-hub-game [onclick*="openSurvivalScreen"]>div:first-child{animation:ntBeat 1.6s ease-in-out 1}
+    #welcome-hub-game [onclick*="openEscapeScreen"]>div:first-child{animation:ntRun .9s ease-in-out 2}
+    #welcome-hub-game [onclick*="openMatchGameScreen"]>div:first-child{animation:ntFlip 1.6s ease-in-out 1}
+    #welcome-hub-game [onclick*="ayet_hadis"]>div:first-child{animation:ntGlow 2.4s ease-in-out 1}
+    #welcome-hub-game #live-card>div:first-child{animation:ntWave 1.5s ease-out 1}
+    #welcome-hub-game #srs-card .w-11{animation:ntSpin 1.6s ease-in-out 1}
+    #welcome-hub-game #nt-lb-card .w-11{animation:ntBeat 1.6s ease-in-out 1}
     /* ---- pencereler ---- */
     .nt-ov{position:fixed;inset:0;z-index:400;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:ntIn .2s ease-out}
-    .nt-card{width:100%;max-width:27rem;max-height:88vh;overflow:auto;background:#fff;color:#1c1917;border-radius:24px;padding:22px 18px;box-shadow:0 24px 70px rgba(0,0,0,.4);position:relative}
-    html.dark .nt-card{background:#1c1917;color:#f5f5f4}
-    html.dark .nt-card .nt-sub{color:#d6d3d1!important}
-    html.dark .nt-card .nt-row{background:#292524!important;border-color:#44403c!important}
+    .nt-card{width:100%;max-width:27rem;max-height:88vh;overflow:auto;background:var(--bg-card,#fff);color:var(--text-arabic,#1c1917);border-radius:24px;padding:22px 18px;box-shadow:0 24px 70px rgba(0,0,0,.4);position:relative}
+    html.dark .nt-card{background:var(--bg-card,#1c1917);color:var(--text-arabic,#f5f5f4)}
+    html.dark .nt-card .nt-sub{color:var(--text-secondary,#d6d3d1)!important}
+    html.dark .nt-card .nt-row{background:var(--bg-card-hover,#292524)!important;border-color:var(--border-subtle,#44403c)!important}
     html.dark .nt-card .nt-me{background:#064e3b!important;border-color:#10b981!important}
     @keyframes ntIn{from{opacity:0}to{opacity:1}}
     .nt-bar{position:relative;height:18px;border-radius:999px;background:#e7e5e4;overflow:hidden;display:flex}
@@ -11929,9 +11932,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-15';
+    const APP_VERSION = '2026.12.19-16';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-16', d: '2026-12-19', t: 'Akıcılık ve arayüz iyileştirmeleri', items: ['⚡ Boşta çalışan sürekli yenileme döngüleri tek bir merkezi zamanlayıcıya taşındı; telefon daha az pil harcar.', '🎮 Tablo Doldurma oyunu artık sadece değişen hücreyi günceller (takılma azaldı).', '🖼️ Arka plan ve zamanlayıcı çubukları, yarış botları GPU dostu hale getirildi.', '✨ Sonsuz dönen oyun ikonları bir kez oynar; Sakin mod sıralama kartında da tam uyumlu.', '📖 Yanlış cevapta Öğrenme Özeti’nde ön ek ve son ek vurgulanır; kök harfler altı çizili görünür.', '🧭 Ana ekran sadeleşti (Güncellemeler üstteki 🆕 simgesinde); ekranlar değişince sayfa en üste kaydırılır.', '🔤 Arapça yazılarda satır aralığı artırıldı, koyu modda kök rengi netleşti.'] },
       { v: '2026.12.19-15', d: '2026-12-19', t: 'Tablo indirme düzeltmesi', items: ['⬇️ Emsile-i Muttaride tablolarında İndir düğmesi yenilendi: PDF önce telefona indirilir, indirme başlamazsa PDF yeni sekmede açılır', '🏷️ Düğme artık “⬇️ İndir” yazıyor'] },
       { v: '2026.12.19-14', d: '2026-12-19', t: 'Gramer kuralları sadeleşti', items: ['🧹 Gramer Kuralları: uygulamada fiili bulunmayan 5. bab kartı ve ilgili soru kaldırıldı (11 kural, 15 soru)'] },
       { v: '2026.12.19-13', d: '2026-12-19', t: 'Emsile-i muttaride tabloları', items: ['📘 Yeni bölüm: Emsile-i Muttaride Tabloları — 20 fiilin tam çekim cetveli PDF olarak açılır veya indirilir (mücerred 34, mezîd 24 tablo)', '⬇️ "Çevrimdışı için hazırla" düğmesiyle tablolar telefona indirilir; internet olmadan da açılır', '✏️ Tablolarda düzeltmeler: Şekera nehy-i gâib meçhul, Kâtele te\'kîd-i nefy meçhul, Kesera ve Hasibe ism-i mekân; Kataa ve Zehebe\'de mücerred ism-i mef\'ûlün kırık çoğulu', '🔤 İsm-i tafdîlin dişil kırık çoğulu tüm fiillerde tenvinsiz; Şekera "teşekkür etmek", Semmea "duyurmak" olarak çevrildi', '🎨 Tüm tablolar tek tasarımda; başlıklar tablolarından ayrılmıyor'] },
@@ -12072,6 +12076,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function resultCard(before, after, gained) {
       rcStyle();
       const LITE = RMQ.matches; // animasyonları azaltılmış telefon: daha sakin ama yine hareketli
+      const CALM = document.documentElement.classList.contains('anim-calm'); // Sakin mod: parçacık yok, sonuç anında gösterilir
       const A = getLevelInfo(before), B = getLevelInfo(after), up = B.index > A.index;
       const pctIn = (sc, idx) => { const L = LEVELS[idx], N = LEVELS[idx + 1]; return N ? Math.max(0, Math.min(100, (sc - L.min) / (N.min - L.min) * 100)) : 100; };
       const phases = up ? [{ idx: A.index, from: pctIn(before, A.index), to: 100 }, { idx: B.index, from: 0, to: pctIn(after, B.index) }] : [{ idx: B.index, from: pctIn(before, B.index), to: pctIn(after, B.index) }];
@@ -12094,12 +12099,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const card = ov.querySelector('.nt-card'); card.style.overflow = 'visible';
       const el = id => ov.querySelector('#' + id);
       const fx = fxCanvas(), P = [];
-      let raf = 0, done = false, skip = false, last = performance.now(), T = 0, lastTickPct = -9, shown = 0;
+      let raf = 0, done = false, skip = CALM, last = performance.now(), T = 0, lastTickPct = -9, shown = 0;
       const W = () => innerWidth, Hh = () => innerHeight;
       const COL = ['#facc15', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#a78bfa', '#ffffff'];
       const R = (a, b) => a + Math.random() * (b - a);
-      function burst(x, y, n, opt) { opt = opt || {}; const m = LITE ? Math.ceil(n * .35) : n; for (let i = 0; i < m; i++) { const a = opt.ang != null ? opt.ang + R(-opt.spread, opt.spread) : R(0, Math.PI * 2), v = R(opt.vmin || 120, opt.vmax || 520); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: opt.g == null ? 520 : opt.g, l: R(opt.lmin || .9, opt.lmax || 1.8), L: 0, s: R(4, 9), r: R(0, 6), vr: R(-10, 10), c: opt.c || COL[i % COL.length], k: opt.k || (Math.random() < .5 ? 'rect' : 'dot') }); } }
-      function confettiRain() { const n = LITE ? 40 : 140; for (let i = 0; i < n; i++) P.push({ x: R(0, W()), y: R(-Hh() * .6, -10), vx: R(-40, 40), vy: R(80, 220), g: 60, l: R(3, 5), L: 0, s: R(5, 10), r: R(0, 6), vr: R(-6, 6), c: COL[i % COL.length], k: 'rect', sway: R(0, 6) }); }
+      function burst(x, y, n, opt) { if (CALM) return; opt = opt || {}; const m = LITE ? Math.ceil(n * .35) : n; for (let i = 0; i < m; i++) { const a = opt.ang != null ? opt.ang + R(-opt.spread, opt.spread) : R(0, Math.PI * 2), v = R(opt.vmin || 120, opt.vmax || 520); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: opt.g == null ? 520 : opt.g, l: R(opt.lmin || .9, opt.lmax || 1.8), L: 0, s: R(4, 9), r: R(0, 6), vr: R(-10, 10), c: opt.c || COL[i % COL.length], k: opt.k || (Math.random() < .5 ? 'rect' : 'dot') }); } }
+      function confettiRain() { if (CALM) return; const n = LITE ? 40 : 140; for (let i = 0; i < n; i++) P.push({ x: R(0, W()), y: R(-Hh() * .6, -10), vx: R(-40, 40), vy: R(80, 220), g: 60, l: R(3, 5), L: 0, s: R(5, 10), r: R(0, 6), vr: R(-6, 6), c: COL[i % COL.length], k: 'rect', sway: R(0, 6) }); }
       function barEdge() { const b = el('rc-bar').getBoundingClientRect(), e = el('rc-edge').getBoundingClientRect(); return { x: e.left + 2, y: b.top + b.height / 2, b }; }
       function drawFx(dt) {
         const x = fx.x; x.clearRect(0, 0, W(), Hh());
@@ -12145,10 +12150,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       function levelUp(p) {
         if (!upFired) {
           upFired = true; card.classList.add('rc-gold'); el('rc-banner').classList.add('go'); sfx('up');
-          if (!LITE) { card.classList.remove('rc-shake'); void card.offsetWidth; card.classList.add('rc-shake'); }
+          if (!LITE) { card.classList.remove('rc-shake'); requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('rc-shake'))); }
           const r = el('rc-wrap').getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 70, { vmin: 200, vmax: 620 }); burst(r.left, r.top + 10, 30, { ang: -Math.PI / 3, spread: .6, vmin: 300, vmax: 700 }); burst(r.right, r.top + 10, 30, { ang: -Math.PI * 2 / 3, spread: .6, vmin: 300, vmax: 700 }); confettiRain();
           el('rc-emoji').textContent = '🎉'; el('rc-emoji').animate && el('rc-emoji').animate([{ transform: 'scale(.4) rotate(-20deg)' }, { transform: 'scale(1.4) rotate(10deg)' }, { transform: 'scale(1) rotate(0)' }], { duration: 650, easing: 'cubic-bezier(.2,1.4,.4,1)' });
-          const rk = el('rc-rank'); rk.classList.remove('rc-flip'); void rk.offsetWidth; rk.classList.add('rc-flip');
+          const rk = el('rc-rank'); rk.classList.remove('rc-flip'); requestAnimationFrame(() => requestAnimationFrame(() => rk.classList.add('rc-flip')));
           setTimeout(() => { if (!done) { el('rc-rank-t').textContent = B.label; } }, 330);
           const sub = el('rc-sub'); sub.textContent = 'YENİ RÜTBE! ' + A.label + ' → ' + B.label; sub.style.opacity = 1;
         }
@@ -12242,7 +12247,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     const LB_CSS = `
       .lb-card{overflow-x:hidden!important}
-      .lb-trophy{font-size:44px;display:inline-block;animation:lbTrophy 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(245,158,11,.45))}
+      .lb-trophy{font-size:44px;display:inline-block;animation:lbTrophy 2.4s ease-in-out 2;filter:drop-shadow(0 6px 10px rgba(245,158,11,.45))}
       @keyframes lbTrophy{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
       .lb-title{font-size:22px;font-weight:900;margin:2px 0 10px;background:linear-gradient(90deg,#b45309,#f59e0b,#fbbf24,#f59e0b,#b45309);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lbShine 3s linear infinite}
       @keyframes lbShine{to{background-position:-200% 0}}
@@ -12259,12 +12264,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       .lb-av{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;background:#fff;border:3px solid;position:relative;animation:lbDrop .7s cubic-bezier(.3,1.6,.5,1) both;box-shadow:0 6px 14px rgba(0,0,0,.18)}
       html.dark .lb-av{background:#1c1917}
       @keyframes lbDrop{0%{transform:translateY(-60px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
-      .lb-crown{position:absolute;top:-24px;font-size:24px;animation:lbFloat 1.8s ease-in-out infinite}
+      .lb-crown{position:absolute;top:-24px;font-size:24px;animation:lbFloat 1.8s ease-in-out 2}
       @keyframes lbFloat{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-5px) rotate(8deg)}}
       .lb-name{font-family:monospace;font-weight:900;font-size:11px;margin:6px 0 1px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .lb-pts{font-weight:900;font-size:15px}
       .lb-step{width:100%;border-radius:12px 12px 4px 4px;margin-top:6px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:26px;font-weight:900;color:#fff;transform-origin:bottom;animation:lbRise .8s cubic-bezier(.2,1.2,.4,1) both;position:relative;overflow:hidden;text-shadow:0 2px 4px rgba(0,0,0,.25)}
-      .lb-step::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:lbSweep 2.8s ease-in-out infinite}
+      .lb-step::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:lbSweep 2.8s ease-in-out 1}
       @keyframes lbRise{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
       @keyframes lbSweep{0%,60%{left:-60%}100%{left:130%}}
       .lb-me-av{box-shadow:0 0 0 4px rgba(16,185,129,.45),0 6px 14px rgba(0,0,0,.18)}
@@ -12275,14 +12280,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       .lb-row > *:not(.lb-fill){position:relative}
       .lb-rank{width:28px;height:28px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:#e7e5e4;color:#44403c}
       html.dark .lb-rank{background:#44403c;color:#f5f5f4}
-      .lb-row.me{border:2px solid #10b981;background:#ecfdf5;animation:lbSlide .45s cubic-bezier(.2,1,.4,1) both,lbGlow 1.8s ease-in-out .6s infinite}
+      .lb-row.me{border:2px solid #10b981;background:#ecfdf5;animation:lbSlide .45s cubic-bezier(.2,1,.4,1) both,lbGlow 1.8s ease-in-out .6s 3}
       html.dark .lb-row.me{background:#064e3b}
       .lb-row.me .lb-rank{background:#10b981;color:#fff}
       @keyframes lbGlow{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45)}50%{box-shadow:0 0 0 6px rgba(16,185,129,0)}}
       .lb-sen{font-family:system-ui;font-size:10px;font-weight:900;padding:1px 6px;border-radius:99px;background:#10b981;color:#fff;margin-left:4px;vertical-align:middle}
-      .lb-fire{display:inline-block;animation:lbFlick .6s ease-in-out infinite alternate}
+      .lb-fire{display:inline-block;animation:lbFlick .6s ease-in-out 4 alternate}
       @keyframes lbFlick{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.25) rotate(6deg)}}
-      .lb-down{display:inline-block;color:#dc2626;animation:lbBob 1s ease-in-out infinite}
+      .lb-down{display:inline-block;color:#dc2626;animation:lbBob 1s ease-in-out 3}
       @keyframes lbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
       .lb-badge{display:inline-block;animation:lbPop .5s cubic-bezier(.3,1.8,.5,1) both}
       @keyframes lbPop{from{transform:scale(0)}to{transform:scale(1)}}
@@ -12422,7 +12427,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const pill = $('welcome-rank-pill');
       if (pill && !$('nt-upd-pill')) { const p = document.createElement('button'); p.type = 'button'; p.id = 'nt-upd-pill'; p.className = 'relative text-xs font-bold px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 whitespace-nowrap'; p.title = 'Güncellemeler ve Yenilikler'; p.setAttribute('aria-label', 'Güncellemeler ve Yenilikler'); p.innerHTML = '🆕<span class="nt-dot" style="display:none;position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid #fff"></span>'; p.onclick = window.openUpdates; pill.parentNode.insertBefore(p, pill); }
       const hub = $('welcome-hub-main');
-      if (hub && !$('nt-upd-card')) {
+      if (false && hub && !$('nt-upd-card')) {
         const c = document.createElement('button'); c.type = 'button'; c.id = 'nt-upd-card'; c.className = 'w-full mt-3 p-3.5 rounded-2xl border border-emerald-200 bg-white text-left flex items-center gap-3';
         const last = CHANGELOG[0];
         c.innerHTML = '<div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 text-lg flex items-center justify-center">🗞️</div><div class="flex-1 min-w-0"><div class="text-sm font-bold text-stone-900">Güncellemeler ve Yenilikler <span class="nt-dot" style="display:none;width:9px;height:9px;border-radius:50%;background:#ef4444;vertical-align:middle;margin-left:4px"></span></div><div class="text-xs text-stone-500 truncate">Son güncelleme: ' + esc(trDate(last.d).split(' · ')[0]) + ' — ' + esc(last.t) + '</div></div><span class="text-stone-400">›</span>';
@@ -12452,11 +12457,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function boot() {
       try { if (/[?&]v=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
       bindRank(); menuAdd(); versionCheck(); updUi();
-      setInterval(() => { bindRank(); updUi(); const hub = $('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) lbCard(); }, 1500);
+      idleAdd(() => { bindRank(); updUi(); const hub = $('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) lbCard(); });
       setInterval(remoteCheck, 10 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) remoteCheck(); }); setTimeout(remoteCheck, 15000);
       if (codeNow()) setTimeout(lbPush, 4000);
       const gameCount = () => { const hub = $('welcome-hub-game'), el = $('wtab-game-count'); if (!hub || !el) return; const n = [...hub.querySelectorAll('button[onclick], #live-card')].filter(b => !b.closest('#srs-card') && b.id !== 'nt-lb-card' && !b.classList.contains('hidden') && b.style.display !== 'none' && /open(Survival|Escape|MatchGame)Screen|ayet_hadis/.test(b.getAttribute('onclick') || '') || b.id === 'live-card').length; if (n) el.textContent = n + ' oyun'; };
-      gameCount(); setInterval(gameCount, 3000);
+      gameCount(); idleAdd(gameCount);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();
@@ -12606,8 +12611,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       #rs-ov .bar i{display:block;height:100%}
       #rs-ov .mono{font-family:monospace;font-size:12px;color:#57534e}
       #rs-ov .tw{overflow-x:auto}
-      html.dark #rs-ov{background:#0c0a09;color:#f5f5f4} html.dark #rs-ov .cd,html.dark #rs-ov .k div,html.dark #rs-ov .btn{background:#1c1917;border-color:#44403c;color:#f5f5f4}
-      html.dark #rs-ov td{border-color:#292524} html.dark #rs-ov th{border-color:#44403c;color:#d6d3d1} html.dark #rs-ov .mono,html.dark #rs-ov .k span{color:#d6d3d1} html.dark #rs-ov tr.cl:hover{background:#052e16} html.dark #rs-ov input,html.dark #rs-ov select{background:#1c1917;color:#f5f5f4;border-color:#44403c}`;
+      html.dark #rs-ov{background:var(--bg-main,#0c0a09);color:var(--text-arabic,#f5f5f4)} html.dark #rs-ov .cd,html.dark #rs-ov .k div,html.dark #rs-ov .btn{background:var(--bg-card,#1c1917);border-color:var(--border-subtle,#44403c);color:var(--text-arabic,#f5f5f4)}
+      html.dark #rs-ov td{border-color:#292524} html.dark #rs-ov th{border-color:#44403c;color:#d6d3d1} html.dark #rs-ov .mono,html.dark #rs-ov .k span{color:var(--text-secondary,#d6d3d1)} html.dark #rs-ov tr.cl:hover{background:#052e16} html.dark #rs-ov input,html.dark #rs-ov select{background:#1c1917;color:#f5f5f4;border-color:#44403c}`;
     let DATA = null, sortBy = 'tot', query = '';
     function shell(inner) {
       let ov = $('rs-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rs-ov'; document.body.appendChild(ov); if (!$('rs-css')) { const st = document.createElement('style'); st.id = 'rs-css'; st.textContent = CSS; document.head.appendChild(st); } }
@@ -12677,7 +12682,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
 
     function boot() {
-      setInterval(nameCheck, 2500); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
+      idleAdd(nameCheck); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
       if (codeNow() && role() !== 'admin') setTimeout(pushSummary, 6000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
@@ -13309,7 +13314,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
 
     function boot() {
       backupCard(); taskEntryPoints(); checkHash();
-      setInterval(taskEntryPoints, 2000);
+      idleAdd(taskEntryPoints);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();
@@ -13325,6 +13330,26 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     #question-display.qd-in{animation:qdIn .42s cubic-bezier(.2,.9,.3,1) both}
     /* öğrenme özeti: doğru → kök–ek katmanları sırayla parlar; yanlış → yatay mikro-titreşim */
     @keyframes mgGlow{0%{opacity:.25;text-shadow:0 0 0 transparent}45%{opacity:1;text-shadow:0 0 14px currentColor}100%{opacity:1;text-shadow:0 0 0 transparent}}
+
+    /* v-16: kök harf vurgusu, koyu mod kontrastı */
+    .morph-root{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.28em;text-decoration-color:currentColor;text-decoration-skip-ink:none;font-weight:700}
+    html.dark .morph-root{color:#86efac!important}
+    html.dark #learning-box .morph-root{color:#bbf7d0!important}
+    button .arabic-text,.badge .arabic-text,[class*="rounded-full"] .arabic-text{line-height:1.6!important}
+    /* v-16: ortak modal dili */
+    .nt-ov .nt-card,#confirm-reset-modal>div{border-radius:24px}
+    .nt-ov .nt-card{padding:22px 18px}
+    /* v-16: sabit katman sırası (360–390 px): strip 55 < dock/menü/nav 60 < install 61 < toast 70 < upd 80 */
+    #app-toast{z-index:70}
+    #siga-upd,#nt-upd{z-index:80}
+    @media (max-width:430px){
+      #app-menu{top:6px;right:6px}
+      #theme-controls-dock{max-width:calc(100vw - 20px)}
+      #siga-upd,#nt-upd{left:8px!important;right:8px!important;max-width:none!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;top:auto!important}
+    }
+    #learning-box-arabic.mg-glow-x .morph-prefix,#learning-box-arabic.mg-glow-x .morph-suffix{animation:mgGlowX .9s ease-out 1 both}
+    @keyframes mgGlowX{0%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px);text-shadow:0 0 10px currentColor}100%{opacity:1;transform:none;text-shadow:none}}
+    html.anim-calm #learning-box-arabic.mg-glow-x .morph-prefix,html.anim-calm #learning-box-arabic.mg-glow-x .morph-suffix{animation:none}
     #learning-box-arabic.mg-glow .morph-root{animation:mgGlow .7s ease-out both}
     #learning-box-arabic.mg-glow .morph-prefix,#learning-box-arabic.mg-glow .morph-edat{animation:mgGlow .7s .14s ease-out both}
     #learning-box-arabic.mg-glow .morph-infix{animation:mgGlow .7s .28s ease-out both}
@@ -13360,7 +13385,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     .race-lane.danger2 .race-rail{animation:chasePulse .55s ease-in-out infinite,railShake2 .24s linear infinite}
     .race-lane.boost .race-bot::after{content:'';position:absolute;right:92%;top:50%;width:2.4rem;height:62%;transform:translateY(-50%);border-radius:999px;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(56,189,248,0) 0 3px,rgba(56,189,248,.8) 3px 5px);-webkit-mask-image:linear-gradient(90deg,transparent,#000);mask-image:linear-gradient(90deg,transparent,#000);animation:speedL .3s linear infinite}
     @keyframes speedL{0%{transform:translate(0,-50%);opacity:.95}100%{transform:translate(-10px,-50%);opacity:.4}}
-    @keyframes racehop{0%,100%{transform:translate(0,-50%)}40%{transform:translate(0,calc(-50% - 10px))}}
+    @keyframes racehop{0%,100%{translate:0 0}40%{translate:0 -10px}}
     /* Dalış sayacı */
     #dv-g{display:inline-block}
     @keyframes dvPop{0%{transform:scale(1)}35%{transform:scale(1.45) translateY(-2px)}65%{transform:scale(.92)}100%{transform:none}}
@@ -13376,18 +13401,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   (function () {
     const D = document.documentElement, $ = id => document.getElementById(id);
     const calm = () => D.classList.contains('anim-calm');
+    const raf2 = f => requestAnimationFrame(() => requestAnimationFrame(f));
     // Kademeli giriş: tek reflow ile tetiklenir, bitince sınıf kaldırılır (hover dönüşümleriyle çakışmasın)
     function stagger(nodes, max) {
       nodes = [...nodes].filter(n => n && n.offsetParent !== null);
       if (calm() || !nodes.length) return;
-      nodes.forEach(n => n.classList.remove('stg')); void D.offsetWidth;
-      nodes.forEach((n, i) => {
+      nodes.forEach(n => n.classList.remove('stg'));
+      raf2(() => nodes.forEach((n, i) => {
         n.style.setProperty('--i', Math.min(i, max || 12)); n.classList.add('stg');
         n.addEventListener('animationend', function h(e) { if (e.target !== n) return; n.classList.remove('stg'); n.removeEventListener('animationend', h); });
-      });
+      }));
     }
     window.__stagger = stagger;
-    const replay = (el, cls) => { if (!el || calm()) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener('animationend', function h(e) { if (e.target !== el) return; el.classList.remove(cls); el.removeEventListener('animationend', h); }); };
+    const replay = (el, cls) => { if (!el || calm()) return; el.classList.remove(cls); raf2(() => { el.classList.add(cls); el.addEventListener('animationend', function h(e) { if (e.target !== el) return; el.classList.remove(cls); el.removeEventListener('animationend', h); }); }); };
 
     // ---- ekran geçişleri: görünür olan ekranın kartları sırayla gelir ----
     const MAP = {
@@ -13423,7 +13449,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         const box = $('learning-box'), ar = $('learning-box-arabic');
         if (lastOk) { replay(box, 'mg-pop'); if (ar && /morph-/.test(ar.innerHTML)) replay(ar, 'mg-glow'); }
-        else if (lastOk === false) replay(box, 'mg-shake');
+        else if (lastOk === false) { replay(box, 'mg-shake'); if (ar && /morph-(prefix|suffix)/.test(ar.innerHTML)) replay(ar, 'mg-glow-x'); }
         lastOk = null;
       } catch (e) {}
       return r;
@@ -13457,11 +13483,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const r = _smc.apply(this, arguments);
       try {
         if (matchMatchedIds.size > before) {
-          ['match-ar-', 'match-siga-'].forEach(p => { const e = $(p + pairId); if (e) { e.classList.remove('gf-pop'); e.setAttribute('data-sealed', '1'); } });
+          ['match-ar-', 'match-siga-'].forEach(p => { const e = $(p + pairId); if (e) { e.setAttribute('data-sealed', '1'); } });
         } else if (matchMistakes > mis) {
           const els = [$('match-ar-' + matchSelectedArId), $('match-siga-' + matchSelectedSigaId)].filter(Boolean);
-          els.forEach(e => { e.classList.remove('gf-shake'); e.removeAttribute('data-miss'); void e.offsetWidth; e.setAttribute('data-miss', '1'); });
-          setTimeout(() => els.forEach(e => e.removeAttribute('data-miss')), 420);
+          els.forEach(e => e.removeAttribute('data-miss'));
+          raf2(() => els.forEach(e => e.setAttribute('data-miss', '1')));
+          setTimeout(() => els.forEach(e => e.removeAttribute('data-miss')), 520);
+          try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
         }
       } catch (e) {}
       return r;
@@ -13596,17 +13624,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const sc = screen(), v = G.v, grp = GROUPS().find(g => g.id === S.group), left = G.cells.filter(c => !c.done).length;
       sc.innerHTML = `<div class="space-y-3">
         <div class="p-4 rounded-2xl bg-white border border-stone-200 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2"><span dir="rtl" class="arabic-text text-2xl font-bold text-emerald-900">${esc(v.arRoot)}</span><div><div class="font-extrabold text-sm">${esc(v.name)} • ${esc(grp ? grp.label : '')}</div><div class="text-xs text-stone-500">${esc(LEVELS[S.level].lbl)} • ${left} boş hücre kaldı</div></div></div>
-          <div class="flex items-center gap-2 text-xs font-extrabold"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">⭐ ${G.score}</span><span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">✘ ${G.mistakes}</span><span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">⏱ <span id="tf-time">${fmt(Date.now() - G.t0)}</span></span><button type="button" id="tf-back" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200">⚙️ Ayarlar</button></div></div>
+          <div class="flex items-center gap-2"><span dir="rtl" class="arabic-text text-2xl font-bold text-emerald-900">${esc(v.arRoot)}</span><div><div class="font-extrabold text-sm">${esc(v.name)} • ${esc(grp ? grp.label : '')}</div><div class="text-xs text-stone-500">${esc(LEVELS[S.level].lbl)} • <span id="tf-left">${left}</span> boş hücre kaldı</div></div></div>
+          <div class="flex items-center gap-2 text-xs font-extrabold"><span id="tf-score" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">⭐ ${G.score}</span><span id="tf-mis" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">✘ ${G.mistakes}</span><span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">⏱ <span id="tf-time">${fmt(Date.now() - G.t0)}</span></span><button type="button" id="tf-back" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200">⚙️ Ayarlar</button></div></div>
         <div id="tf-table" class="space-y-1.5">${G.cells.map(c => `<div class="tf-row"><div class="tf-lbl">${esc(c.r.siga)}</div>${c.done
           ? `<div dir="rtl" class="tf-cell arabic-text${c.hidden ? (c.tries ? ' tf-late' : ' tf-ok') : ''}" data-i="${c.i}">${arHtml(c.r.ar, v.id)}</div>`
           : `<button type="button" dir="rtl" class="tf-cell tf-blank arabic-text${G.sel === c ? ' sel' : ''}" data-i="${c.i}" aria-label="${esc(c.r.siga)} boş hücre">؟</button>`}</div>`).join('')}</div>
-        <div class="tf-bar"><div class="text-[11px] font-extrabold text-stone-500 mb-1.5">${G.sel ? 'Seçili hücre: <b>' + esc(G.sel.r.siga) + '</b> — doğru çekime dokun' : 'Bir boş hücre seç'}</div>
+        <div class="tf-bar"><div id="tf-hint" class="text-[11px] font-extrabold text-stone-500 mb-1.5">${G.sel ? 'Seçili hücre: <b>' + esc(G.sel.r.siga) + '</b> — doğru çekime dokun' : 'Bir boş hücre seç'}</div>
           <div class="flex flex-wrap justify-center gap-2" id="tf-chips">${G.chips.map(ch => `<button type="button" dir="rtl" class="tf-chip arabic-text${ch.used ? ' used' : ''}" data-k="${ch.k}">${esc(ch.ar)}</button>`).join('')}</div></div></div>`;
       sc.onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.id === 'tf-back') { setup(); return; }
-        if (b.classList.contains('tf-blank')) { G.sel = G.cells[+b.dataset.i]; render(); return; }
+        if (b.classList.contains('tf-blank')) { G.sel = G.cells[+b.dataset.i]; paintSel(); return; }
         if (b.classList.contains('tf-chip')) place(G.chips[+b.dataset.k], b);
       };
     }
@@ -13614,6 +13642,31 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const key = `${G.v.id}__${c.r.siga}`;
       const st = G.stats[key] || (G.stats[key] = { verbId: G.v.id, siga: c.r.siga, ar: c.r.ar, correct: 0, total: 0 });
       if (st.total === 0) { st.total = 1; if (ok) st.correct = 1; }
+    }
+    // Kısmi güncelleme: tüm ekranı yeniden çizmek yerine yalnızca değişen hücre / çip / sayaç güncellenir
+    function paintSel() {
+      if (!G) return;
+      document.querySelectorAll('#tf-table .tf-blank.sel').forEach(e => e.classList.remove('sel'));
+      if (G.sel) { const b = document.querySelector('#tf-table .tf-blank[data-i="' + G.sel.i + '"]'); if (b) b.classList.add('sel'); }
+      const h = $('tf-hint'); if (h) h.innerHTML = G.sel ? 'Seçili hücre: <b>' + esc(G.sel.r.siga) + '</b> — doğru çekime dokun' : 'Bir boş hücre seç';
+    }
+    function paintDone(c) {
+      const old = document.querySelector('#tf-table [data-i="' + c.i + '"]'); if (!old) return null;
+      const d = document.createElement('div');
+      d.setAttribute('dir', 'rtl'); d.dataset.i = c.i;
+      d.className = 'tf-cell arabic-text' + (c.hidden ? (c.tries ? ' tf-late' : ' tf-ok') : '');
+      d.innerHTML = arHtml(c.r.ar, G.v.id);
+      old.replaceWith(d); return d;
+    }
+    function paintCounters() {
+      const left = G.cells.filter(c => !c.done).length;
+      const a = $('tf-score'); if (a) a.textContent = '⭐ ' + G.score;
+      const m = $('tf-mis'); if (m) m.textContent = '✘ ' + G.mistakes;
+      const l = $('tf-left'); if (l) l.textContent = left;
+    }
+    function shakeEl(el) {
+      if (!el || !el.animate || document.documentElement.classList.contains('anim-calm')) return;
+      el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-in-out' });
     }
     function place(ch, btn) {
       if (!G || !ch || ch.used) return;
@@ -13624,15 +13677,16 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         stat(c, !c.tries);
         try { playTone('correct'); } catch (e) {}
         G.sel = G.cells.find(x => !x.done && x.i > c.i) || G.cells.find(x => !x.done) || null;
-        render();
-        const cell = document.querySelector('#tf-table [data-i="' + c.i + '"]'); if (cell) cell.classList.add('tf-pop');
+        const cell = paintDone(c); if (cell) cell.classList.add('tf-pop');
+        const chipEl = document.querySelector('#tf-chips [data-k="' + ch.k + '"]'); if (chipEl) chipEl.classList.add('used');
+        paintCounters(); paintSel();
         if (!G.sel) finish();
       } else {
         c.tries++; G.mistakes++; stat(c, false);
         try { playTone('wrong'); } catch (e) {} try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
         const cell = document.querySelector('#tf-table [data-i="' + c.i + '"]');
-        [btn, cell].forEach(el => { if (!el) return; el.classList.remove('tf-shake'); void el.offsetWidth; el.classList.add('tf-shake'); });
-        const m = document.querySelector('#tablefill-screen .bg-rose-100'); if (m) m.textContent = '✘ ' + G.mistakes;
+        [btn, cell].forEach(shakeEl);
+        paintCounters();
       }
     }
     function finish() {
