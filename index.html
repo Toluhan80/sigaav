@@ -5275,7 +5275,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
     // ================= EMSİLE-İ MUTTARİDE TABLOLARI (PDF) =================
     // Dosyalar depoda tablolar/<fiil-id>.pdf olarak durur; kapalı fiiller (üye kısıtlaması) VERBS'ten zaten silinmiştir.
-    function tablesUrl(id) { return 'tablolar/' + id + '.pdf'; }
+    function tablesUrl(id) { return (location.protocol === 'file:' ? 'https://toluhan80.github.io/sigaav/' : '') + 'tablolar/' + id + '.pdf'; }
     function openTablesScreen() {
       stopTimer();
       hideAllScreens();
@@ -5323,6 +5323,15 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     async function downloadTablePdf(id) {
       const v = VERBS[id]; if (!v) return;
       const name = 'Emsile-i-Muttaride-' + String(v.name).replace(/[ÇçĞğİıÖöŞşÜü]/g, c => 'CcGgIiOoSsUu'['ÇçĞğİıÖöŞşÜü'.indexOf(c)]).replace(/[^A-Za-z0-9_-]+/g, '-') + '.pdf';
+      // Bilgisayar (fare): doğrudan bağlantı — tarayıcı ve IDM gibi indirme yöneticileri yakalayabilir
+      if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) {
+        const a = document.createElement('a');
+        a.href = tablesUrl(id); a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => a.remove(), 1000);
+        showToast('⬇️ İndirme başlatıldı: ' + name);
+        return;
+      }
       try {
         showToast('⏳ ' + v.name + ' tablosu indiriliyor…');
         const r = await fetch(tablesUrl(id));
@@ -11935,9 +11944,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-18';
+    const APP_VERSION = '2026.12.19-19';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-19', d: '2026-12-19', t: 'Bilgisayarda tablo indirme', items: ['💻 Bilgisayarda Tablolar ⬇️ İndir düğmesi doğrudan PDF bağlantısını kullanır (Edge ve IDM gibi indirme yöneticileriyle uyumlu).', '📱 Telefonda indirme yöntemi aynı kaldı.', '📂 Uygulama dosyası bilgisayardan açılsa bile tablolar internet adresinden indirilir.'] },
       { v: '2026.12.19-18', d: '2026-12-19', t: 'Tablo indirme güvenliği', items: ['📄 Tablo indirilirken dosyanın gerçekten PDF olduğu kontrol edilir; bozuksa PDF yeni sekmede açılır.', '⏱️ İndirme bağlantısı telefonlarda yarım kalmasın diye daha uzun süre açık tutulur.'] },
       { v: '2026.12.19-17', d: '2026-12-19', t: 'Yönetici paneli renk düzeltmesi', items: ['🎨 Yönetici paneli, giriş kapısı ve bildirim pencerelerinin açık moddaki renkleri eski haline getirildi.'] },
       { v: '2026.12.19-16', d: '2026-12-19', t: 'Akıcılık ve arayüz iyileştirmeleri', items: ['⚡ Boşta çalışan sürekli yenileme döngüleri tek bir merkezi zamanlayıcıya taşındı; telefon daha az pil harcar.', '🎮 Tablo Doldurma oyunu artık sadece değişen hücreyi günceller (takılma azaldı).', '🖼️ Arka plan ve zamanlayıcı çubukları, yarış botları GPU dostu hale getirildi.', '✨ Sonsuz dönen oyun ikonları bir kez oynar; Sakin mod sıralama kartında da tam uyumlu.', '📖 Yanlış cevapta Öğrenme Özeti’nde ön ek ve son ek vurgulanır; kök harfler altı çizili görünür.', '🧭 Ana ekran sadeleşti (Güncellemeler üstteki 🆕 simgesinde); ekranlar değişince sayfa en üste kaydırılır.', '🔤 Arapça yazılarda satır aralığı artırıldı, koyu modda kök rengi netleşti.'] },
