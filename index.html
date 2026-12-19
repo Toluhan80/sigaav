@@ -558,7 +558,7 @@
   const STRIP_TITLES = {
     'start-screen': '🎯 Quiz Kur', 'result-screen': '🏁 Sonuç', 'muhtelife-screen': '📚 Emsile-i Muhtelife',
     'progress-screen': '📊 Analiz & İlerleme', 'search-screen': '🔍 Kök / Sîga Arama',
-    'grammar-screen': '📖 Gramer Kuralları', 'match-screen': '🧩 Sîga–Anlam Eşleştirme', 'survival-screen': '❤️ 3 Canlı Oyun', 'escape-screen': '🤖 Büyük Kaçış', 'live-screen': '📱 Canlı Oyun'
+    'grammar-screen': '📖 Gramer Kuralları', 'match-screen': '🧩 Sîga–Anlam Eşleştirme', 'survival-screen': '❤️ 3 Canlı Oyun', 'escape-screen': '🤖 Büyük Kaçış', 'live-screen': '📱 Canlı Oyun', 'tablefill-screen': '✍️ Tablo Doldurma', 'tables-screen': '📘 Emsile-i Muttaride Tabloları'
   };
   function syncAppStrip() {
     const strip = document.getElementById('app-strip');
@@ -860,9 +860,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           </div>
 
           <div class="hidden pt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
-            <span id="welcome-bab-verb-badge" class="bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-3 py-1 rounded-full">9 Bab • 21 Fiil</span>
+            <span id="welcome-bab-verb-badge" class="bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-3 py-1 rounded-full">8 Bab • 20 Fiil</span>
             <span class="bg-stone-50 border border-stone-200 px-3 py-1 rounded-full">Emsile-i Muhtelife &amp; Sîga Kurma</span>
-            <span id="welcome-ayet-badge" class="bg-hudayiRose-50 text-hudayiRose-900 border border-hudayiRose-200 px-3 py-1 rounded-full">139 Ayet &amp; Hadis Sorusu</span>
+            <span id="welcome-ayet-badge" class="bg-hudayiRose-50 text-hudayiRose-900 border border-hudayiRose-200 px-3 py-1 rounded-full">134 Ayet &amp; Hadis Sorusu</span>
           </div>
         </div>
       </div>
@@ -969,6 +969,23 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 </div>
                 <p class="text-xs sm:text-sm text-stone-500 font-normal mt-1 leading-relaxed">
                   3 can hakkınız bitmeden 10 saniyelik turlarla kesintisiz doğru seri rekoru kırın.
+                </p>
+              </div>
+            </button>
+
+            <!-- Oyun: Emsile-i Muttaride Tablo Doldurma -->
+            <button type="button" onclick="openTableFillScreen()"
+              class="group p-5 rounded-2xl border border-stone-200 bg-white hover:border-emerald-300 text-left transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md flex items-start gap-4">
+              <div class="w-11 h-11 shrink-0 rounded-xl bg-amber-50 border border-amber-200/80 text-xl flex items-center justify-center">
+                ✍️
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-base sm:text-lg font-bold text-stone-900 tracking-tight">Tablo Doldurma</h3>
+                  <span class="text-stone-400 group-hover:text-emerald-600 font-semibold transition group-hover:translate-x-0.5">→</span>
+                </div>
+                <p class="text-xs sm:text-sm text-stone-500 font-normal mt-1 leading-relaxed">
+                  Emsile-i muttaride tablosundaki boşlukları doğru çekimlerle doldur.
                 </p>
               </div>
             </button>
@@ -1674,7 +1691,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             <label for="match-verb-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">1. Fiil Havuzu</label>
             <select id="match-verb-select" onchange="startMatchRound()"
               class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-              <option value="all">Tüm Fiiller (21 Fiil Karışık)</option>
+              <option value="all">Tüm Fiiller (20 Fiil Karışık)</option>
             </select>
           </div>
           <div>
@@ -1772,7 +1789,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <select id="surv-pool-select"
                 class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
                 <option value="mixed">Karışık (Muttaride + Muhtelife + Ayet/Hadis)</option>
-                <option value="muttaride">Emsile-i Muttaride (21 Fiil)</option>
+                <option value="muttaride">Emsile-i Muttaride (20 Fiil)</option>
                 <option value="muhtelife">Emsile-i Muhtelife (24 / 14 Sîga)</option>
                 <option value="ayet_hadis">Ayet &amp; Hadis Sîga Avı</option>
               </select>
@@ -1781,7 +1798,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <label for="surv-verb-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">Fiil Filtresi</label>
               <select id="surv-verb-select"
                 class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
-                <option value="all">Tüm Fiiller (21 Fiil)</option>
+                <option value="all">Tüm Fiiller (20 Fiil)</option>
               </select>
             </div>
 
@@ -1903,7 +1920,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <label for="esc-pool-select" class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">Soru Havuzu</label>
               <select id="esc-pool-select" class="w-full px-3.5 py-3 rounded-2xl border border-stone-200 bg-stone-50 text-sm font-bold text-stone-800 focus:outline-none focus:border-emerald-600">
                 <option value="mixed">Karışık (Muttaride + Muhtelife + Ayet/Hadis)</option>
-                <option value="muttaride">Emsile-i Muttaride (21 Fiil)</option>
+                <option value="muttaride">Emsile-i Muttaride (20 Fiil)</option>
                 <option value="muhtelife">Emsile-i Muhtelife (24 / 14 Sîga)</option>
                 <option value="ayet_hadis">Ayet &amp; Hadis Sîga Avı</option>
               </select>
@@ -2012,7 +2029,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       { bab: 2, title: '2. Bab', pattern: 'فَعَلَ - يَفْعِلُ', badge: 'bg-sky-100 text-sky-900 border-sky-200' },
       { bab: 3, title: '3. Bab', pattern: 'فَعَلَ - يَفْعَلُ', badge: 'bg-amber-50 text-amber-900 border-amber-200' },
       { bab: 4, title: '4. Bab', pattern: 'فَعِلَ - يَفْعَلُ', badge: 'bg-teal-100 text-teal-900 border-teal-200' },
-      { bab: 5, title: '5. Bab', pattern: 'فَعُلَ - يَفْعُلُ', badge: 'bg-purple-100 text-purple-900 border-purple-200' },
       { bab: 6, title: '6. Bab', pattern: 'فَعِلَ - يَفْعِلُ', badge: 'bg-rose-50 text-rose-900 border-rose-200' },
       { bab: 'ifal', title: "İf'âl Babı", pattern: 'أَفْعَلَ - يُفْعِلُ', badge: 'bg-indigo-100 text-indigo-900 border-indigo-200' },
       { bab: 'tefil', title: "Tef'îl Babı", pattern: 'فَعَّلَ - يُفَعِّلُ', badge: 'bg-orange-100 text-orange-900 border-orange-200' },
@@ -2304,29 +2320,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           cahd: ['binmedi', 'binmediler', 'binmedin', 'binmediniz', 'binmedim', 'binmedik'],
           fail: ['binen', 'binenler'],
           meful: ['binilen', 'binilenler']
-        }
-      },
-
-      // === 5. BAB (فَعُلَ - يَفْعُلُ) ===
-      hasune: {
-        id: 'hasune',
-        bab: 5,
-        name: 'Hasüne',
-        sub: 'Güzel olmak',
-        arRoot: 'حَسُنَ',
-        c1: 'ح', c2: 'س', c3: 'ن',
-        maziV: '\u064F', muzariV: '\u064F', emrV: '\u064F',
-        transitive: false,
-        tr: {
-          mazi: ['güzel oldu', 'güzel oldular', 'güzel oldun', 'güzel oldunuz', 'güzel oldum', 'güzel olduk'],
-          muzari: ['güzel oluyor / olur', 'güzel oluyorlar / olurlar', 'güzel oluyorsun / olursun', 'güzel oluyorsunuz / olursunuz', 'güzel oluyorum / olurum', 'güzel oluyoruz / oluruz'],
-          emrH: ['güzel ol!', 'güzel olun!'],
-          nehyH: ['güzel olma!', 'güzel olmayın!'],
-          emrG: ['güzel olsun', 'güzel olsunlar'],
-          nehyG: ['güzel olmasın', 'güzel olmasınlar'],
-          cahd: ['güzel olmadı', 'güzel olmadılar', 'güzel olmadın', 'güzel olmadınız', 'güzel olmadım', 'güzel olmadık'],
-          fail: ['güzel olan', 'güzel olanlar'],
-          meful: []
         }
       },
 
@@ -2994,32 +2987,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           { no: 23, core: false, siga: 'Fiil-i Taaccüb-i Evvel', ar: 'مَا أَرْكَبَهُ', meaning: 'Ne kadar da iyi bindi!' },
           { no: 24, core: false, siga: 'Fiil-i Taaccüb-i Sânî', ar: 'أَرْكِبْ بِهِ', meaning: 'Ne acayip bindi!' }
         ],
-        hasune: [
-          { no: 1, core: true, siga: 'Fiil-i Mâzî', ar: 'حَسُنَ', meaning: 'Güzel oldu' },
-          { no: 2, core: true, siga: 'Fiil-i Muzâri', ar: 'يَحْسُنُ', meaning: 'Güzel oluyor / olur' },
-          { no: 3, core: true, siga: 'Masdar', ar: 'حُسْنًا', meaning: 'Güzel olmak' },
-          { no: 4, core: true, siga: 'İsm-i Fâil (Sıfat-ı Müşebbehe)', ar: 'حَسَنٌ', meaning: 'Güzel olan' },
-          { no: 5, core: true, siga: 'Sıfat-ı Müşebbehe (Cem-i Mükesser)', ar: 'حِسَانٌ', meaning: 'Güzel olanlar' },
-          { no: 6, core: true, siga: 'Cahd-ı Mutlak (لَمْ)', ar: 'لَمْ يَحْسُنْ', meaning: 'Güzel olmadı' },
-          { no: 7, core: true, siga: 'Cahd-ı Müstağrak (لَمَّا)', ar: 'لَمَّا يَحْسُنْ', meaning: 'Henüz güzel olmadı' },
-          { no: 8, core: true, siga: 'Nefy-i Hâl (مَا)', ar: 'مَا يَحْسُنُ', meaning: 'Güzel olmuyor' },
-          { no: 9, core: true, siga: 'Nefy-i İstikbâl (لَا)', ar: 'لَا يَحْسُنُ', meaning: 'Güzel olmayacak / olmaz' },
-          { no: 10, core: true, siga: 'Tekîd-i Nefy-i İstikbâl (لَنْ)', ar: 'لَنْ يَحْسُنَ', meaning: 'Asla güzel olmayacak' },
-          { no: 11, core: true, siga: 'Emr-i Gâib', ar: 'لِيَحْسُنْ', meaning: 'Güzel olsun' },
-          { no: 12, core: true, siga: 'Nehy-i Gâib', ar: 'لَا يَحْسُنْ', meaning: 'Güzel olmasın' },
-          { no: 13, core: true, siga: 'Emr-i Hâzır', ar: 'اُحْسُنْ', meaning: 'Güzel ol!' },
-          { no: 14, core: true, siga: 'Nehy-i Hâzır', ar: 'لَا تَحْسُنْ', meaning: 'Güzel olma!' },
-          { no: 15, core: false, siga: 'İsm-i Zamân / Mekân', ar: 'مَحْسَنٌ', meaning: 'Güzel olma zamanı / yeri' },
-          { no: 16, core: false, siga: 'İsm-i Âlet', ar: 'مِحْسَنٌ', meaning: 'Güzel olma aleti' },
-          { no: 17, core: false, siga: 'Masdar-ı Binâ-i Merre', ar: 'حَسْنَةً', meaning: 'Bir kez güzel olmak' },
-          { no: 18, core: false, siga: "Masdar-ı Binâ-i Nev'", ar: 'حِسْنَةً', meaning: 'Bir çeşit güzel olmak' },
-          { no: 19, core: false, siga: 'İsm-i Tasğîr', ar: 'حُسَيْنٌ', meaning: 'Küçük güzel' },
-          { no: 20, core: false, siga: 'İsm-i Mensûb', ar: 'حُسْنِيٌّ', meaning: 'Güzelliğe mensup' },
-          { no: 21, core: false, siga: 'Mübâlağa-i İsm-i Fâil', ar: 'حَسَّانٌ', meaning: 'Çokça güzel olan' },
-          { no: 22, core: false, siga: 'İsm-i Tafdîl', ar: 'أَحْسَنُ', meaning: 'Daha güzel olan' },
-          { no: 23, core: false, siga: 'Fiil-i Taaccüb-i Evvel', ar: 'مَا أَحْسَنَهُ', meaning: 'Ne kadar da güzel oldu!' },
-          { no: 24, core: false, siga: 'Fiil-i Taaccüb-i Sânî', ar: 'أَحْسِنْ بِهِ', meaning: 'Ne acayip güzel oldu!' }
-        ],
         hasibe: [
           { no: 1, core: true, siga: 'Fiil-i Mâzî', ar: 'حَسِبَ', meaning: 'Zannetti' },
           { no: 2, core: true, siga: 'Fiil-i Muzâri', ar: 'يَحْسِبُ', meaning: 'Zannediyor / zanneder' },
@@ -3286,11 +3253,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       { cat: 'rakibe', ar: "يُسَلِّمُ <mark>الرَّاكِبُ</mark> عَلَى الْمَاشِي", src: "Muteber Kaynak: Sahîh-i Buhârî, İsti'zân, 5; Sahîh-i Müslim, Selâm, 1", meal: "Binekli olan (binen), yürüyene selam verir.", opts: ["İsm-i Fâil (Müfred Müzekker) – Binen", "İsm-i Mef'ûl – Binilen", "Mâzî – Bindi", "Masdar – Binmek"], ans: 0 },
 
       // === BÖLÜM 13: HASÜNE ===
-      { cat: 'hasune', ar: "وَ<mark>حَسُنَ</mark> أُولَئِكَ رَفِيقًا", src: "Nisâ Suresi, 69", meal: "Onlar ne güzel arkadaştır!", opts: ["Mâzî (Müfred Müzekker Gâib) – Güzel oldu", "Muzâri – Güzel olur", "Emr-i Hâzır – Güzel ol!", "İsm-i Fâil – Güzel olan"], ans: 0 },
-      { cat: 'hasune', ar: "وَ<mark>حَسُنَتْ</mark> مُرْتَفَقًا", src: "Kehf Suresi, 31", meal: "O (cennet) ne güzel bir dayanma / dinlenme yeridir!", opts: ["Mâzî (Müfred Müzekker Gâib) – (O erkek) güzel oldu", "Mâzî (Müfred Müennes Gâibe) – Güzel oldu", "Mâzî (Müfred Muhatab) – Güzel oldun", "Muzâri – Güzel olur"], ans: 1 },
-      { cat: 'hasune', ar: "<mark>حَسُنَتْ</mark> مُسْتَقَرًّا وَمُقَامًا", src: "Furkân Suresi, 76", meal: "O ne güzel bir yerleşim ve ikamet yeridir!", opts: ["Mâzî (Müfred Müennes Gâibe) – Güzel oldu", "Mâzî (Ben) – Güzel oldum", "Muzâri – Güzel olur", "Emr-i Hâzır – Güzel ol!"], ans: 0 },
-      { cat: 'hasune', ar: "مِنْ <mark>حُسْنِ</mark> إِسْلَامِ الْمَرْءِ تَرْكُهُ مَا لَا يَعْنِيهِ", src: "Muteber Kaynak: Sünen-i Tirmizî, Zühd, 11; İbn Mâce, Fiten, 12 (Hasen)", meal: "Kişinin kendisini ilgilendirmeyen şeyleri terk etmesi, Müslümanlığının güzelliğindendir.", opts: ["Masdar – Güzel olmak / güzellik", "Mâzî – Güzel oldu", "Sıfat-ı Müşebbehe – Güzel olan", "Emr-i Hâzır – Güzel ol!"], ans: 0 },
-      { cat: 'hasune', ar: "وَقُولُوا لِلنَّاسِ <mark>حُسْنًا</mark>", src: "Bakara Suresi, 83", meal: "İnsanlara güzel söz söyleyin.", opts: ["Masdar – Güzellik / güzel", "Mâzî – Güzel oldu", "Muzâri – Güzel olur", "Emr-i Hâzır – Güzel ol!"], ans: 0 },
 
       // === BÖLÜM 14: HASİBE ===
       { cat: 'hasibe', ar: "أَ<mark>حَسِبَ</mark> النَّاسُ أَنْ يُتْرَكُوا", src: "Ankebût Suresi, 2", meal: "İnsanlar bırakılacaklarını mı zannettiler?", opts: ["Muzâri (Müfred Gâib) – Zanneder", "Mâzî (Müfred Müzekker Gâib) – Zannetti", "Emr-i Hâzır – Zannet!", "İsm-i Fâil – Zanneden"], ans: 1 },
@@ -3550,7 +3512,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       stopMatchTimer();
       stopSurvivalTimer();
       if (typeof stopEscapeTimer === 'function') stopEscapeTimer();
-      ['welcome-screen', 'start-screen', 'quiz-screen', 'result-screen', 'muhtelife-screen', 'progress-screen', 'search-screen', 'grammar-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen'].forEach(id => {
+      ['welcome-screen', 'start-screen', 'quiz-screen', 'result-screen', 'muhtelife-screen', 'progress-screen', 'search-screen', 'grammar-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen', 'tablefill-screen', 'tables-screen'].forEach(id => {
         document.getElementById(id)?.classList.add('hidden');
       });
     }
@@ -7146,7 +7108,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const weakSigasEl = document.getElementById('prog-weak-sigas');
       if (weakSigasEl) {
         const allSigaEntries = Object.values(userProfile.sigaStats || {})
-          .filter(s => (s.total || 0) > 0)
+          .filter(s => (s.total || 0) > 0 && (!s.verbId || VERBS[s.verbId]))
           .map(s => {
             const wrong = (s.total || 0) - (s.correct || 0);
             const pct = Math.round(((s.correct || 0) / s.total) * 100);
@@ -10312,7 +10274,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function groupGames() {
     const hub = document.getElementById('welcome-hub-game'), grid = hub && hub.querySelector('.grid'); if (!grid || hub.querySelector('[data-ggrp]')) return;
     const pick = k => [...grid.children].filter(c => (k === 'live' ? c.id === 'live-card' : (c.getAttribute('onclick') || '').indexOf(k) >= 0));
-    const G = [['⚡', 'Hız ve seri', 'refleks, süre ve kesintisiz doğru serisi', '#047857', ['openSurvivalScreen', 'openEscapeScreen']], ['🧠', 'Bilgi ve eşleştirme', 'sîgaları eşleştir, ayet ve hadislerde bul', '#be123c', ['openMatchGameScreen', "openQuizSetup('ayet_hadis')"]], ['📱', 'Sınıfla birlikte (canlı)', 'öğretmen oyun kurar, öğrenciler telefonundan katılır', '#b45309', ['live']]];
+    const G = [['⚡', 'Hız ve seri', 'refleks, süre ve kesintisiz doğru serisi', '#047857', ['openSurvivalScreen', 'openEscapeScreen']], ['🧠', 'Bilgi ve eşleştirme', 'sîgaları eşleştir, ayet ve hadislerde bul', '#be123c', ['openMatchGameScreen', 'openTableFillScreen', "openQuizSetup('ayet_hadis')"]], ['📱', 'Sınıfla birlikte (canlı)', 'öğretmen oyun kurar, öğrenciler telefonundan katılır', '#b45309', ['live']]];
     const frag = document.createDocumentFragment();
     G.forEach(g => {
       const cards = g[4].reduce((a, k) => a.concat(pick(k)), []); if (!cards.length) return;
@@ -11216,6 +11178,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     ['gram', '📜 Gramer Kuralları Tekrarı', '[onclick*="openGrammarScreen"]'],
     ['surv', '⚡ 3 Canlı Hızlı Oyun', '[onclick*="openSurvivalScreen"]'],
     ['match', '🔗 Sîga–Anlam Eşleştirme', '[onclick*="openMatchGameScreen"]'],
+    ['tfill', '✍️ Tablo Doldurma', '[onclick*="openTableFillScreen"]'],
     ['ayet', '🕌 Ayet & Hadis Avı', '[onclick="openQuizSetup(\'ayet_hadis\')"]'],
     ['esc', '🏃 Büyük Kaçış', '[onclick*="openEscapeScreen"]'],
     ['live', '📱 Canlı oyun menüsü (PIN ile katılım linki yine çalışır)', '#aa-nav [data-k="live"],#live-card'],
@@ -11460,7 +11423,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
 })();
   </script>
   <script>
-(function(){function fix(){try{var n=Object.keys(VERBS).length;document.querySelectorAll('option,#welcome-bab-verb-badge').forEach(function(e){if(/\b18 Fiil/.test(e.textContent))e.textContent=e.textContent.replace(/\b18 Fiil/g,n+' Fiil')})}catch(e){}}
+(function(){function fix(){try{var n=Object.keys(VERBS).length;document.querySelectorAll('option,#welcome-bab-verb-badge').forEach(function(e){if(/\b(18|21) Fiil/.test(e.textContent))e.textContent=e.textContent.replace(/\b(18|21) Fiil/g,n+' Fiil')})}catch(e){}}
 if(document.readyState!=='loading')setTimeout(fix,0);else document.addEventListener('DOMContentLoaded',function(){setTimeout(fix,0)});})();
   </script>
 <script>
@@ -11516,8 +11479,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       } else return;
       save(d);
     }
-    const dueList = d => Object.entries(d.items).filter(([, v]) => (v.nextReviewAt || 0) <= Date.now()).sort((a, b) => a[1].nextReviewAt - b[1].nextReviewAt);
-    function boxCounts(d) { const c = [0, 0, 0, 0]; Object.values((d || load()).items).forEach(v => { const b = Math.min(4, Math.max(1, v.box || 1)); c[b - 1]++; }); return c; }
+    // uygulamadan kaldırılan fiillerin (ör. Hasüne) kayıtları sayılmaz
+    const live = v => !v.verbId || typeof VERBS === 'undefined' || !!VERBS[v.verbId];
+    const dueList = d => Object.entries(d.items).filter(([, v]) => (v.nextReviewAt || 0) <= Date.now() && live(v)).sort((a, b) => a[1].nextReviewAt - b[1].nextReviewAt);
+    function boxCounts(d) { const c = [0, 0, 0, 0]; Object.values((d || load()).items).filter(live).forEach(v => { const b = Math.min(4, Math.max(1, v.box || 1)); c[b - 1]++; }); return c; }
     function clear() {
       const c = codeOf(), all = readAll(); all[c] = { items: {} }; writeAll(all);
       try { localStorage.removeItem('siga_srs_v1_' + c); } catch (e) {}
@@ -11854,9 +11819,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-11';
+    const APP_VERSION = '2026.12.19-12';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-12', d: '2026-12-19', t: 'Tablo Doldurma oyunu', items: ['✍️ Yeni oyun: Tablo Doldurma — fiilin emsile-i muttaride tablosundaki boşlukları doğru çekimlerle doldur (Kolay / Orta / Zor)', '📚 Uygulama artık 20 fiille çalışıyor (14 Sülâsî Mücerred + 6 Mezîd)'] },
       { v: '2026.12.19-11', d: '2026-12-19', t: 'Küçük düzeltmeler', items: ['🔑 Kod değiştirince ya da çıkış yapınca günlük hedef ve tekrar rozetleri anında yenileniyor', '📶 Öğretmene giden özet bilgisi gönderilemezse uygulama kendiliğinden yeniden deniyor', '🕌 "Bu kökten diğer ayetler" listesi aynı ayeti daha güvenilir ayıklıyor', '🔍 Arama sonuçları da sırayla beliriyor', '🧩 Eşleştirme ve canlı oyunda küçük güvenlik düzeltmeleri'] },
       { v: '2026.12.19-10', d: '2026-12-19', t: 'Daha akıcı animasyonlar', items: ['🎬 Ekranlar yumuşak açılıyor; kartlar ve şıklar sırayla geliyor', '✨ Doğru cevapta Öğrenme Özeti\'ndeki kök–ek renkleri sırayla parlıyor; yanlışta kutu ve seçtiğin şık hafifçe titriyor', '🧩 Sîga Çözümleme\'de seçim değiştikçe önizleme yaylanıyor', '✅ Eşleştirme\'de doğru kartlar ✓ ile mühürlenip küçülüyor; yanlış eşleşmede temiz bir sarsıntı', '🤖 Robot Run ve yarış pistinde robot yaklaştıkça kızaran nabız, hızlanınca hız çizgileri', '💎 Hazine dalışında sayaç zıplıyor, kombo halkaları yumuşak genişliyor, mayında kısa renk kırılması', '🧘 ⋮ menüsünde ve tema panelinde Animasyon tercihi: Otomatik / Tam / Sakin'] },
       { v: '2026.12.19-9', d: '2026-12-19', t: 'Aralıklı tekrar, düello modu, görevler ve yedekleme', items: ['🧠 Günlük Tekrar artık 4 kutulu Leitner sistemi: yanlış yaptığın sîga Kutu 1\'e düşer, bildikçe 1 → 3 → 7 → 21 gün arayla yeniden sorulur; ana sayfada "Bugünün Tekrarı" butonu, Analiz ekranında kutu özeti', '🎯 Ana sayfada günlük hedef halkası: "Bugün 8 / 15 soru • 🔥 4 gün seri" (hedefi 10/15/20/30 yapabilirsin)', '⚔️ Yeni mod: Karıştırılanlar Düellosu — خَرَجَ↔أَخْرَجَ gibi aynı kökten farklı bablar ve نَصَرْتَ / نَصَرْتِ / نَصَرْتُ gibi hareke tuzakları', '🕌 Ayet & Hadis sorularında cevaptan sonra: fiilin Muhtelife kartları ve aynı kökten diğer ayetler', '📌 Öğretmenin gönderdiği görev linkiyle haftalık görev; bitince baraj sonucunu gösteren ve kopyalanabilen tamamlama kartı', '💾 Analiz ekranından profil yedeğini indirip geri yükleyebilirsin', '📶 Canlı oyunda bağlantı koparsa telefon kendiliğinden 4 kez yeniden bağlanmayı dener', '✈️ Yazı tipleri internetsiz de doğru görünür (çevrimdışı önbellek)'] },
@@ -13415,6 +13381,168 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function boot() { watchScreens(); entry(); setTimeout(() => stagger(document.querySelectorAll('#welcome-hub-main > *')), 60); }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
+  })();
+  </script>
+  <style id="tfill-css">
+    #tablefill-screen .tf-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.45rem .7rem;border-radius:.9rem;border:1px solid #e7e5e4;background:#fff}
+    html.dark #tablefill-screen .tf-row{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+    #tablefill-screen .tf-lbl{font-size:.75rem;font-weight:800;color:#44403c;line-height:1.25}
+    html.dark #tablefill-screen .tf-lbl{color:#d6d3d1}
+    #tablefill-screen .tf-cell{min-width:7.5rem;min-height:2.6rem;padding:.15rem .7rem;border-radius:.8rem;text-align:center;font-size:1.55rem;font-weight:700;border:2px solid transparent;background:#f5f5f4;transition:background .2s,border-color .2s}
+    html.dark #tablefill-screen .tf-cell{background:rgba(255,255,255,.06)}
+    #tablefill-screen .tf-blank{border:2px dashed #a8a29e;color:#a8a29e;cursor:pointer;background:transparent}
+    #tablefill-screen .tf-blank.sel{border-color:#d97706;border-style:solid;background:#fffbeb;color:#b45309;box-shadow:0 0 0 3px rgba(217,119,6,.18)}
+    html.dark #tablefill-screen .tf-blank.sel{background:rgba(217,119,6,.15)}
+    #tablefill-screen .tf-ok{border-color:#10b981;background:#ecfdf5}
+    #tablefill-screen .tf-late{border-color:#f59e0b;background:#fffbeb}
+    html.dark #tablefill-screen .tf-ok{background:rgba(16,185,129,.14)}
+    html.dark #tablefill-screen .tf-late{background:rgba(245,158,11,.14)}
+    #tablefill-screen .tf-chip{padding:.35rem .9rem;border-radius:.9rem;border:2px solid #d6d3d1;background:#fff;font-size:1.45rem;font-weight:700;transition:transform .12s,opacity .2s}
+    html.dark #tablefill-screen .tf-chip{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
+    #tablefill-screen .tf-chip:active{transform:scale(.95)}
+    #tablefill-screen .tf-chip.used{opacity:0;transform:scale(.6);pointer-events:none}
+    @keyframes tfIn{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
+    #tablefill-screen .tf-cell.tf-pop{animation:tfIn .38s cubic-bezier(.34,1.56,.64,1)}
+    #tablefill-screen .tf-shake{animation:mShake .38s ease-in-out}
+    #tablefill-screen .tf-pick{padding:.5rem .8rem;border-radius:.9rem;border:2px solid #e7e5e4;background:#fff;font-weight:800;font-size:.85rem}
+    #tablefill-screen .tf-pick.on{border-color:#047857;background:#047857;color:#fff}
+    html.dark #tablefill-screen .tf-pick{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);color:#e7e5e4}
+    html.dark #tablefill-screen .tf-pick.on{background:var(--btn-primary,#d97706);border-color:var(--btn-primary,#d97706);color:var(--btn-primary-text,#191919)}
+    #tablefill-screen .tf-bar{position:sticky;bottom:0;z-index:5;padding:.6rem;border-radius:1.1rem;background:rgba(255,255,255,.96);border:1px solid #e7e5e4;box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+    html.dark #tablefill-screen .tf-bar{background:rgba(28,25,23,.96);border-color:rgba(255,255,255,.12)}
+  </style>
+  <script>
+  // ===== OYUN: EMSİLE-İ MUTTARİDE TABLO DOLDURMA =====
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const shuf = a => (typeof shuffle === 'function' ? shuffle(a) : a.slice().sort(() => Math.random() - .5));
+    const LEVELS = { easy: { lbl: '🌱 Kolay', n: .3, d: 2 }, mid: { lbl: '🌿 Orta', n: .55, d: 3 }, hard: { lbl: '🔥 Zor', n: 1, d: 4 } };
+    const GROUPS = () => (typeof TENSE_GROUPS !== 'undefined' ? TENSE_GROUPS : []).filter(g => g.id !== 'all');
+    const S = { verb: null, group: 'mazi', level: 'mid' };
+    let G = null; // aktif oyun
+    const arHtml = (ar, vid) => (window.morphColorsOn && window.morphColorsOn() && window.highlightArabicMorphemes) ? window.highlightArabicMorphemes(ar, vid) : esc(ar);
+    function screen() {
+      let sc = $('tablefill-screen');
+      if (!sc) {
+        sc = document.createElement('div'); sc.id = 'tablefill-screen'; sc.className = 'hidden min-h-screen p-4 sm:p-6 max-w-3xl mx-auto animate-in';
+        const ref = $('match-screen'); if (ref && ref.parentNode) ref.parentNode.insertBefore(sc, ref.nextSibling); else document.body.appendChild(sc);
+      }
+      return sc;
+    }
+    function show() {
+      if (typeof stopTimer === 'function') stopTimer();
+      if (typeof hideAllScreens === 'function') hideAllScreens();
+      screen().classList.remove('hidden'); window.scrollTo(0, 0);
+      try { if (typeof syncAppStrip === 'function') syncAppStrip(); } catch (e) {}
+    }
+    function verbsByBab() {
+      const out = []; (typeof BAB_GROUPS !== 'undefined' ? BAB_GROUPS : []).forEach(bg => { const vs = Object.values(VERBS).filter(v => v.bab === bg.bab); if (vs.length) out.push({ bg, vs }); });
+      return out;
+    }
+    // ---------- kurulum ekranı ----------
+    function setup() {
+      if (G && G.iv) clearInterval(G.iv); G = null;
+      if (!S.verb || !VERBS[S.verb]) S.verb = Object.keys(VERBS)[0] || null;
+      const sc = screen();
+      if (!S.verb) { sc.innerHTML = '<div class="p-6 rounded-2xl bg-white border text-center font-bold">Şu an çalışılabilecek fiil yok.</div>'; return; }
+      const groups = GROUPS().filter(g => EMSILE_DB.some(x => x.verbId === S.verb && x.group === g.id));
+      if (!groups.some(g => g.id === S.group)) S.group = groups[0] ? groups[0].id : 'mazi';
+      sc.innerHTML = `<div class="space-y-4">
+        <div class="p-5 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-1"><div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700">Emsile-i Muttaride</div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-stone-900">✍️ Tablo Doldurma</h2><p class="text-sm text-stone-500">Tablodaki boş hücreleri seç, alttaki çekimlerden doğrusunu yerleştir. İlk denemede doğru: 10 puan.</p></div>
+        <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-3"><div class="text-sm font-extrabold">1. Fiil</div>
+          ${verbsByBab().map(({ bg, vs }) => `<div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-extrabold px-2 py-1 rounded-lg border ${bg.badge}">${esc(bg.title)}</span>${vs.map(v => `<button type="button" class="tf-pick${S.verb === v.id ? ' on' : ''}" data-v="${v.id}">${esc(v.name)} <span dir="rtl" class="arabic-text text-base">${esc(v.arRoot)}</span></button>`).join('')}</div>`).join('')}</div>
+        <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-2"><div class="text-sm font-extrabold">2. Tablo</div><div class="flex flex-wrap gap-2">
+          ${groups.map(g => `<button type="button" class="tf-pick${S.group === g.id ? ' on' : ''}" data-g="${g.id}">${esc(g.label)}</button>`).join('')}</div></div>
+        <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-2"><div class="text-sm font-extrabold">3. Zorluk</div><div class="flex flex-wrap gap-2">
+          ${Object.entries(LEVELS).map(([k, l]) => `<button type="button" class="tf-pick${S.level === k ? ' on' : ''}" data-l="${k}">${l.lbl}</button>`).join('')}</div></div>
+        <button type="button" id="tf-go" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md">🚀 Tabloyu Getir</button></div>`;
+      sc.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.v) { S.verb = b.dataset.v; setup(); } else if (b.dataset.g) { S.group = b.dataset.g; setup(); } else if (b.dataset.l) { S.level = b.dataset.l; setup(); } else if (b.id === 'tf-go') start();
+      };
+    }
+    // ---------- oyun ----------
+    function start() {
+      const v = VERBS[S.verb]; if (!v) return;
+      const rows = EMSILE_DB.filter(x => x.verbId === S.verb && x.group === S.group);
+      if (!rows.length) { showToast('⚠️ Bu tablo için çekim bulunamadı.'); return; }
+      try { if (typeof initializeAudio === 'function') initializeAudio(); } catch (e) {}
+      const L = LEVELS[S.level], n = Math.max(2, Math.min(rows.length, Math.round(rows.length * L.n)));
+      const hide = new Set(shuf(rows.map((_, i) => i)).slice(0, n));
+      const hiddenAr = rows.filter((_, i) => hide.has(i)).map(r => r.ar);
+      const others = shuf(EMSILE_DB.filter(x => x.verbId === S.verb && x.group !== S.group && !hiddenAr.includes(x.ar)).map(x => x.ar)).filter((a, i, arr) => arr.indexOf(a) === i).slice(0, L.d);
+      G = { v, rows, hide, cells: rows.map((r, i) => ({ r, i, hidden: hide.has(i), done: !hide.has(i), tries: 0 })), chips: shuf(hiddenAr.concat(others)).map((ar, k) => ({ k, ar, used: false })), sel: null, mistakes: 0, score: 0, t0: Date.now(), iv: null, stats: {} };
+      G.sel = G.cells.find(c => !c.done) || null;
+      render();
+      G.iv = setInterval(() => { const el = $('tf-time'); if (el && G) el.textContent = fmt(Date.now() - G.t0); }, 500);
+    }
+    const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    function render() {
+      const sc = screen(), v = G.v, grp = GROUPS().find(g => g.id === S.group), left = G.cells.filter(c => !c.done).length;
+      sc.innerHTML = `<div class="space-y-3">
+        <div class="p-4 rounded-2xl bg-white border border-stone-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2"><span dir="rtl" class="arabic-text text-2xl font-bold text-emerald-900">${esc(v.arRoot)}</span><div><div class="font-extrabold text-sm">${esc(v.name)} • ${esc(grp ? grp.label : '')}</div><div class="text-xs text-stone-500">${esc(LEVELS[S.level].lbl)} • ${left} boş hücre kaldı</div></div></div>
+          <div class="flex items-center gap-2 text-xs font-extrabold"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">⭐ ${G.score}</span><span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">✘ ${G.mistakes}</span><span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">⏱ <span id="tf-time">${fmt(Date.now() - G.t0)}</span></span><button type="button" id="tf-back" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200">⚙️ Ayarlar</button></div></div>
+        <div id="tf-table" class="space-y-1.5">${G.cells.map(c => `<div class="tf-row"><div class="tf-lbl">${esc(c.r.siga)}</div>${c.done
+          ? `<div dir="rtl" class="tf-cell arabic-text${c.hidden ? (c.tries ? ' tf-late' : ' tf-ok') : ''}" data-i="${c.i}">${arHtml(c.r.ar, v.id)}</div>`
+          : `<button type="button" dir="rtl" class="tf-cell tf-blank arabic-text${G.sel === c ? ' sel' : ''}" data-i="${c.i}" aria-label="${esc(c.r.siga)} boş hücre">؟</button>`}</div>`).join('')}</div>
+        <div class="tf-bar"><div class="text-[11px] font-extrabold text-stone-500 mb-1.5">${G.sel ? 'Seçili hücre: <b>' + esc(G.sel.r.siga) + '</b> — doğru çekime dokun' : 'Bir boş hücre seç'}</div>
+          <div class="flex flex-wrap justify-center gap-2" id="tf-chips">${G.chips.map(ch => `<button type="button" dir="rtl" class="tf-chip arabic-text${ch.used ? ' used' : ''}" data-k="${ch.k}">${esc(ch.ar)}</button>`).join('')}</div></div></div>`;
+      sc.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.id === 'tf-back') { setup(); return; }
+        if (b.classList.contains('tf-blank')) { G.sel = G.cells[+b.dataset.i]; render(); return; }
+        if (b.classList.contains('tf-chip')) place(G.chips[+b.dataset.k], b);
+      };
+    }
+    function stat(c, ok) {
+      const key = `${G.v.id}__${c.r.siga}`;
+      const st = G.stats[key] || (G.stats[key] = { verbId: G.v.id, siga: c.r.siga, ar: c.r.ar, correct: 0, total: 0 });
+      if (st.total === 0) { st.total = 1; if (ok) st.correct = 1; }
+    }
+    function place(ch, btn) {
+      if (!G || !ch || ch.used) return;
+      if (!G.sel) { showToast('Önce bir boş hücre seç.'); return; }
+      const c = G.sel;
+      if (ch.ar === c.r.ar) { // aynı yazılışlı iki sîga varsa ikisine de uyar
+        ch.used = true; c.done = true; if (!c.tries) G.score += 10; else G.score += 4;
+        stat(c, !c.tries);
+        try { playTone('correct'); } catch (e) {}
+        G.sel = G.cells.find(x => !x.done && x.i > c.i) || G.cells.find(x => !x.done) || null;
+        render();
+        const cell = document.querySelector('#tf-table [data-i="' + c.i + '"]'); if (cell) cell.classList.add('tf-pop');
+        if (!G.sel) finish();
+      } else {
+        c.tries++; G.mistakes++; stat(c, false);
+        try { playTone('wrong'); } catch (e) {} try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+        const cell = document.querySelector('#tf-table [data-i="' + c.i + '"]');
+        [btn, cell].forEach(el => { if (!el) return; el.classList.remove('tf-shake'); void el.offsetWidth; el.classList.add('tf-shake'); });
+        const m = document.querySelector('#tablefill-screen .bg-rose-100'); if (m) m.textContent = '✘ ' + G.mistakes;
+      }
+    }
+    function finish() {
+      clearInterval(G.iv); const ms = Date.now() - G.t0;
+      const blanks = G.cells.filter(c => c.hidden), first = blanks.filter(c => !c.tries).length, total = blanks.length, pct = Math.round(first / total * 100);
+      try { playTone('finish'); } catch (e) {}
+      const vs = {}; vs[G.v.id] = { correct: first, total };
+      try { if (window.CloudAuth && typeof window.CloudAuth.saveQuizResult === 'function') window.CloudAuth.saveQuizResult({ modeId: 'tablo_doldurma', mode: '✍️ Tablo Doldurma', verb: G.v.id, score: G.score, correct: first, total, percent: pct, verbStats: vs, sigaStats: G.stats }); } catch (e) { console.error(e); }
+      const wrong = blanks.filter(c => c.tries);
+      const sc = screen(), box = document.createElement('div');
+      box.className = 'p-5 rounded-3xl bg-white border-2 border-emerald-300 shadow-md text-center space-y-2 mt-3 animate-in';
+      box.innerHTML = `<div class="text-5xl">${pct >= 85 ? '🏆' : pct >= 60 ? '🌟' : '💪'}</div><h3 class="text-xl font-extrabold">Tablo tamamlandı!</h3>
+        <div class="text-sm font-bold text-stone-600">${total} boşluğun ${first} tanesini ilk denemede bildin (%${pct}) • ⏱ ${fmt(ms)} • ⭐ ${G.score} puan</div>
+        ${wrong.length ? `<div class="text-left text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-2.5">Tekrar et: ${wrong.map(c => esc(c.r.siga) + ' <span dir="rtl" class="arabic-text text-base">' + esc(c.r.ar) + '</span>').join(' • ')}</div>` : ''}
+        <div class="flex flex-wrap justify-center gap-2 pt-1"><button type="button" id="tf-again" class="px-5 py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">🔄 Aynı Tabloyu Tekrar</button><button type="button" id="tf-next" class="px-5 py-3 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-950 font-extrabold text-sm">➡️ Sonraki Tablo</button><button type="button" id="tf-set" class="px-5 py-3 rounded-2xl bg-stone-100 text-stone-800 font-extrabold text-sm">⚙️ Ayarlar</button></div>`;
+      sc.firstElementChild.appendChild(box); box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.querySelector('#tf-again').onclick = () => start();
+      box.querySelector('#tf-set').onclick = () => setup();
+      box.querySelector('#tf-next').onclick = () => { const gs = GROUPS().filter(g => EMSILE_DB.some(x => x.verbId === S.verb && x.group === g.id)); const i = gs.findIndex(g => g.id === S.group); S.group = gs[(i + 1) % gs.length].id; start(); };
+      const bar = sc.querySelector('.tf-bar'); if (bar) bar.remove();
+    }
+    window.openTableFillScreen = function (verbId) { if (verbId && VERBS[verbId]) S.verb = verbId; show(); setup(); };
+    window.__tfill = { state: () => G, S };
   })();
   </script>
 </body>
