@@ -445,7 +445,9 @@
     #more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:none;flex-direction:column;gap:6px;padding:8px;
       background:#fff;border:1px solid rgba(120,113,108,.3);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15);min-width:150px}
     #more-menu.open{display:flex}
-    #more-menu button{width:100%;justify-content:flex-start}
+    #more-menu button{width:100%;justify-content:flex-start;gap:8px;white-space:nowrap}
+    .snd-lbl{display:none;font-size:13px;font-weight:800}
+    #more-menu .snd-lbl{display:inline}
     @media (max-width:640px){
       #quiz-screen{padding:8px!important}
       #quiz-screen .flex-1.flex-col.justify-between{padding:12px!important}
@@ -3482,9 +3484,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     function updateSoundIcon() {
       const btn = document.getElementById('sound-toggle-btn');
       if (!btn) return;
-      btn.innerHTML = soundEnabled
+      btn.title = soundEnabled ? 'Ses: Açık' : 'Ses: Kapalı';
+      btn.innerHTML = (soundEnabled
         ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>'
-        : '<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>';
+        : '<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>') + '<span class="snd-lbl">' + (soundEnabled ? '🔊 Ses: Açık' : '🔇 Ses: Kapalı') + '</span>';
     }
 
     function toggleFullscreen() {
@@ -6401,8 +6404,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           updateMatchHeader();
           const wrongAr = document.getElementById(`match-ar-${matchSelectedArId}`);
           const wrongSiga = document.getElementById(`match-siga-${matchSelectedSigaId}`);
-          wrongAr?.classList.add('border-rose-500', 'bg-rose-50');
-          wrongSiga?.classList.add('border-rose-500', 'bg-rose-50');
+          [wrongAr, wrongSiga].forEach(el => { if (!el) return; el.classList.remove('border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-300', 'border-stone-200', 'bg-white'); el.classList.add('border-rose-500', 'bg-rose-50'); });
           matchMismatchTimeout = setTimeout(() => {
             matchSelectedArId = null;
             matchSelectedSigaId = null;
@@ -6416,6 +6418,12 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
     // ================= 10. 3 CANLI HIZLI OYUN (HAYATTA KALMA) MOTORU =================
     const SURVIVAL_BEST_KEY = 'siga_avi_survival_best_v1';
+    let survVS = {}, survSS = {};
+    function survStat(q, ok) {
+      if (!q) return;
+      if (q.verbId) { const v = survVS[q.verbId] || (survVS[q.verbId] = { correct: 0, total: 0 }); v.total++; if (ok) v.correct++; }
+      if (q.sigaKey) { const g = survSS[q.sigaKey] || (survSS[q.sigaKey] = { verbId: q.verbId, siga: q.sigaLabel || q.sigaKey, ar: q.arText || '', correct: 0, total: 0 }); g.total++; if (ok) g.correct++; }
+    }
     let survLives = 3;
     let survStreak = 0;
     let survRunMaxStreak = 0;
@@ -6499,8 +6507,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       // Aynı koşuda aynı soru (aynı Arapça ifade) ikinci kez gelmesin; havuz tükenirse yeniden başlar.
       const keyOf = q => (q.verbId || '') + '|' + (q.arText || q.displayHtml || q.prompt);
       let q = null;
-      for (let i = 0; i < 80; i++) { q = _buildSingleSurv(poolOverride, verbOverride, forceSiga); if (!SURV_SEEN.has(keyOf(q))) break; q = null; }
-      if (!q) { const last = window.__lastSurvKey; SURV_SEEN.clear(); for (let i = 0; i < 20; i++) { q = _buildSingleSurv(poolOverride, verbOverride, forceSiga); if (keyOf(q) !== last) break; } }
+      for (let i = 0; i < 80; i++) { q = _buildSingleSurv(poolOverride, verbOverride, forceSiga); if (q && !SURV_SEEN.has(keyOf(q))) break; q = null; }
+      if (!q) { const last = window.__lastSurvKey; SURV_SEEN.clear(); for (let i = 0; i < 20; i++) { q = _buildSingleSurv(poolOverride, verbOverride, forceSiga); if (q && keyOf(q) !== last) break; } }
+      if (!q) q = _buildSingleSurv('muttaride', verbOverride, forceSiga);
       SURV_SEEN.add(keyOf(q)); window.__lastSurvKey = keyOf(q);
       return q;
     }
@@ -6526,7 +6535,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           meta: `${q.src}${verbObj ? ` • ${verbObj.name}` : ''}`,
           prompt: 'Vurgulanan kelimenin sîgası ve anlamı hangisidir?',
           displayHtml: `<div dir="rtl" class="arabic-text text-2xl sm:text-4xl font-bold text-emerald-950 leading-loose">${q.ar}</div>`,
-          arText: String(q.ar).replace(/<[^>]*>/g, '').trim(),
+          arText: String(q.ar).trim(),
           options: indexed.map(o => ({ text: o.text, isArabic: false })),
           correctIdx: indexed.findIndex(o => o.isCorrect)
         };
@@ -6535,7 +6544,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (chosenType === 'muhtelife') {
         const vIds = verbId === 'all' ? Object.keys(VERBS) : [verbId];
         const chosenVid = vIds[Math.floor(Math.random() * vIds.length)];
-        const list = MUHTELIFE_DB[chosenVid] || MUHTELIFE_DB.nasara;
+        const list = (MUHTELIFE_DB[chosenVid] && MUHTELIFE_DB[chosenVid].length ? MUHTELIFE_DB[chosenVid] : Object.values(MUHTELIFE_DB).find(l => l && l.length)) || [];
+        if (!list.length) return null;
         const item = list[Math.floor(Math.random() * list.length)];
         const distractors = shuffle(list.filter(x => x.ar !== item.ar && x.siga !== item.siga)).slice(0, 3);
         const optsRaw = shuffle([item, ...distractors]);
@@ -6601,7 +6611,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       survLives = 3;
       survStreak = 0;
       survRunMaxStreak = 0;
-      window.__survN = 0; window.__survOk = 0;
+      window.__survN = 0; window.__survOk = 0; survVS = {}; survSS = {};
       survScore = 0;
 
       document.getElementById('survival-setup-panel')?.classList.add('hidden');
@@ -6714,7 +6724,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (survStreak > survRunMaxStreak) survRunMaxStreak = survStreak;
         const bonus = Math.min(20, Math.floor(survStreak / 3) * 5);
         const pts = Math.round((10 + bonus) * (window.speedMult ? window.speedMult(SURVIVAL_TURN_SEC) : 1));
-        window.__survN = (window.__survN || 0) + 1; window.__survOk = (window.__survOk || 0) + 1; if (window.__runTrack) window.__runTrack(true);
+        window.__survN = (window.__survN || 0) + 1; window.__survOk = (window.__survOk || 0) + 1; if (window.__runTrack) window.__runTrack(true); survStat(survQuestion, true);
         survScore += pts;
         saveSurvivalBest();
         playTone('correct');
@@ -6727,7 +6737,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       } else {
         survLives = Math.max(0, survLives - 1);
         survStreak = 0;
-        window.__survN = (window.__survN || 0) + 1; if (window.__runTrack) window.__runTrack(false);
+        window.__survN = (window.__survN || 0) + 1; if (window.__runTrack) window.__runTrack(false); survStat(survQuestion, false);
         playTone('wrong');
         updateSurvivalHud();
         if (fb) {
@@ -6764,7 +6774,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       survLives = Math.max(0, survLives - 1);
       survStreak = 0;
-      window.__survN = (window.__survN || 0) + 1; if (window.__runTrack) window.__runTrack(false);
+      window.__survN = (window.__survN || 0) + 1; if (window.__runTrack) window.__runTrack(false); survStat(survQuestion, false);
       updateSurvivalHud();
 
       const fb = document.getElementById('surv-feedback-bar');
@@ -6801,7 +6811,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
       try {
         const n = window.__survN || 0, ok = window.__survOk || 0;
-        if (n > 0 && window.CloudAuth && typeof window.CloudAuth.saveQuizResult === 'function') window.CloudAuth.saveQuizResult({ modeId: 'survival', mode: '❤️ 3 Canlı Oyun', verb: 'all', score: survScore, correct: ok, total: n, percent: Math.round(ok / n * 100), verbStats: {}, sigaStats: {} });
+        if (n > 0 && window.CloudAuth && typeof window.CloudAuth.saveQuizResult === 'function') window.CloudAuth.saveQuizResult({ modeId: 'survival', mode: '❤️ 3 Canlı Oyun', verb: (document.getElementById('surv-verb-select') || {}).value || 'all', score: survScore, correct: ok, total: n, percent: Math.round(ok / n * 100), verbStats: survVS, sigaStats: survSS });
         window.__survN = 0; window.__survOk = 0;
       } catch (e) {}
     }
@@ -7311,7 +7321,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         localStorage.removeItem(LOCAL_HISTORY_KEY);
       } catch (e) {}
       try { const lc = JSON.parse(localStorage.getItem('siga_avi_ogrenci_kodu') || '""'); if (lc) localStorage.removeItem('siga_live_hist_' + lc); } catch (e) {}
+      try { localStorage.removeItem('siga_avi_survival_best_v1'); if (typeof loadSurvivalBest === 'function') loadSurvivalBest(); } catch (e) {}
       const saved = saveLocalCache();
+      try { if (window.__siga_store_now) window.__siga_store_now(); } catch (e) {}
       renderProgressUI();
       try { if (window.__liveHistRender) window.__liveHistRender(); } catch (e) {}
       return saved;
@@ -7414,7 +7426,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   (function () {
     const orig = renderMenus;
     renderMenus = function () { orig.apply(this, arguments); updateSetupSummary(); };
-    ['selectCount','selectGameMode','selectTeamCount','selectTimerMode','selectDuration','selectTense'].forEach(function (n) {
+    ['selectCount','selectGameMode','selectTeamCount','selectTimerMode','selectDuration','selectTense','handleCustomDurationInput'].forEach(function (n) {
       const f = window[n]; if (typeof f !== 'function') return;
       window[n] = function () { const r = f.apply(this, arguments); updateSetupSummary(); return r; };
     });
@@ -7519,7 +7531,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     window.__siga_store_now = () => store();
     window.__sigaCode = {
       get: () => code, newCode: () => newCode(), norm: v => norm(v), exists: c => !!rd(MAP_KEY, {})[norm(c)],
-      set: c => { c = norm(c); const m = rd(MAP_KEY, {}); if (m[GUEST] && !m[c]) { m[c] = m[GUEST]; delete m[GUEST]; wr(MAP_KEY, m); } switchTo(c); },
+      set: c => { c = norm(c); const m = rd(MAP_KEY, {}); if (!code && !m[c]) { code = c; wr(CODE_KEY, c); store(); const m2 = rd(MAP_KEY, {}); delete m2[GUEST]; wr(MAP_KEY, m2); card(); return; } switchTo(c); },
       logout: () => { switchTo(''); }
     };
     function switchTo(newKey) { // newKey: '' = misafir
@@ -7559,7 +7571,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const m = rd(MAP_KEY, {});
       if (!m[c] && !confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) return;
       switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c);
-      try { const ret = sessionStorage.getItem('siga_live_return') === '1'; sessionStorage.removeItem('siga_live_return'); const lp = sessionStorage.getItem('siga_live_pin'); if (ret && lp && typeof window.openLiveJoin === 'function') setTimeout(() => window.openLiveJoin(lp), 80); } catch (e) {}
+      try { const ret = sessionStorage.getItem('siga_live_return') === '1'; sessionStorage.removeItem('siga_live_return'); const lp = sessionStorage.getItem('siga_live_pin'); if (ret && typeof window.openLiveJoin === 'function') setTimeout(() => window.openLiveJoin(lp || ''), 80); } catch (e) {}
     }
     function menuClose() { document.getElementById('app-menu-pop')?.classList.add('hidden'); document.getElementById('app-menu-btn')?.setAttribute('aria-expanded', 'false'); }
     function menuInit() {
@@ -8881,10 +8893,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     } else if (m.t === 'left') {
       const p = players.get(c.__key); if (!p || p.out) return; p.leaves = (p.leaves || 0) + 1; p.awayMs = (p.awayMs || 0) + Math.max(0, Math.min(600000, +m.ms || 0));
       let lock = 5, pen = 0, kick = false;
-      if (liveAway === 'pen') { lock = 15; if (H && H.tt && (p.gems || 0) > 0) { pen = Math.min(3, p.gems); p.gems -= pen; } }
+      if (liveAway === 'pen') { lock = 15; if (H && H.tt && (p.gems || 0) > 0) { pen = Math.min(3, p.gems); p.gems -= pen; try { if (H.rr && H.rr.tt) H.rr.tt.dirty = true; RRScene.ttSet(p.key, p.gems, 0); } catch (e) {} try { ttHud(); } catch (e) {} } }
       else if (liveAway === 'kick') { if (p.leaves >= 3) kick = true; else lock = 10; }
       send(c, { t: 'away_ack', n: p.leaves, lock, pen, mode: liveAway, rest: liveAway === 'kick' ? Math.max(0, 3 - p.leaves) : -1 });
-      try { rrToast('⚠️ ' + p.name + ' oyundan çıktı (' + p.leaves + '. kez)' + (pen ? ' · −' + pen + ' 💎' : '') + (kick ? ' · oyundan çıkarıldı' : ''), 'danger', true); } catch (e) {}
+      try { const msg = '⚠️ ' + p.name + ' oyundan çıktı (' + p.leaves + '. kez)' + (pen ? ' · −' + pen + ' 💎' : '') + (kick ? ' · oyundan çıkarıldı' : ''); if (typeof showToast === 'function') showToast(msg); const f = $('rr-feed'); if (f) f.textContent = msg; } catch (e) {}
       if (kick) { p.out = true; setTimeout(() => { try { send(c, { t: 'kicked' }); } catch (e) {} }, 400); }
     } else if (m.t === 'rr_hint') { try { const q = H && H.qs && H.qs[m.qi]; if (q && q.options.length >= 4) { const ws = [0, 1, 2, 3].filter(k => k !== q.correctIdx && q.options[k] !== undefined); send(c, { t: 'rr_hint_res', qi: m.qi, k: ws[Math.floor(Math.random() * ws.length)] }); } } catch (e) {}
     } else if (m.t === 'rr_ans') { rrOnAns(c, m);
@@ -9059,7 +9071,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     } else p.rrStreak = 0;
   }
   function rrOnBoost(c) {
-    if (!H || H.tower || H.ck || H.tt || H.phase !== 'rr_play') return; const p = players.get(c.__key); if (!p || p.energy <= 0) return; const now = Date.now(), R = H.rr;
+    if (!H || H.tower || H.ck || H.tt || H.phase !== 'rr_play' || (H.rr && H.rr.mp)) return; const p = players.get(c.__key); if (!p || p.energy <= 0) return; const now = Date.now(), R = H.rr;
     if (now - p.lastB < RR_TICK * .66) return; p.lastB = now; p.energy -= RR_TICK; p.boostTicks++;   // gönderim hızı sınırlı: istemci 150 ms'de bir yollar
     if (!R.paused) R.bar = Math.min(1, R.bar + 1 / (Math.max(1, online().length) * RR_BOOST));
     RRScene.boost(p.key, 320);
@@ -9111,6 +9123,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   }
   function towerTick() {
     if (!H || !H.tower || H.phase !== 'rr_play') return; const R = H.rr, T = R.tw, now = Date.now();
+    if (R.mp) return;
     if (now >= R.endAt) return towerFinish();
     towerHud();
     if (T.dirty && now - T.lastS >= 1000) { T.dirty = false; T.lastS = now; bcast({ t: 'tw_state', hs: T.teams.map(t => t.h), left: Math.max(0, R.endAt - now) }); }
@@ -9256,7 +9269,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const f = $('rr-feed'); if (f) f.textContent = `🤿 ${p.name} hazine avına daldı (${k}/3 doğru → ${sec} sn)`; ttHud();
   }
   function ttOnGot(c, m) {
-    if (!H || !H.tt || H.phase !== 'rr_play') return; const p = players.get(c.__key); if (!p || !p.dive || p.dive.id !== m.id) return;
+    if (!H || !H.tt || H.phase !== 'rr_play' || (H.rr && H.rr.mp)) return; const p = players.get(c.__key); if (!p || !p.dive || p.dive.id !== m.id) return;
     const d = p.dive; p.dive = null; try { RRScene.ttDive(p.key, false); } catch (e) {}
     if (Date.now() > d.until) return;
     const g = Math.max(0, Math.min(d.sec * 9, Math.round(+m.gems || 0)));     // dalış süresine göre üst sınır
@@ -9353,7 +9366,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const R = H.rr, K = R.ck, T = R.tw, t = T.teams[p.tw]; if (!t || p.tw > 1) return;
     if (ok) {
       p.correct++; if (p.rrDts.length < 200) p.rrDts.push(dt); p.rrStreak++; t.correct++; t.prog = (t.prog || 0) + 1; K.dirty = true;
-      if (!K.freeze && t.prog >= ckNeed(t.i) && !K.pend.has(p.key) && p.conn) {
+      if (!K.freeze && t.prog >= ckNeed(t.i) && !K.pend.has(p.key) && p.conn && ckAuto(t.i)) {
         t.prog = 0; K.pend.set(p.key, { team: t.i, until: Date.now() + CK_PEND + 1500 });
         send(p.conn, { t: 'ck_flag', grid: ckStr(K.grid), left: Math.round(CK_PEND / 1000) }); const f = $('rr-feed'); if (f) f.textContent = `🚩 ${t.emoji} ${p.name} bayrak hakkı kazandı!`;
       }
@@ -9386,7 +9399,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     return best;
   }
   function ckOnPlace(c, m) {
-    if (!H || !H.ck || H.phase !== 'rr_play') return; const p = players.get(c.__key), K = H.rr.ck; if (!p) return; const pe = K.pend.get(p.key); if (!pe || K.freeze) return;
+    if (!H || !H.ck || H.phase !== 'rr_play' || (H.rr && H.rr.mp)) return; const p = players.get(c.__key), K = H.rr.ck; if (!p) return; const pe = K.pend.get(p.key); if (!pe || K.freeze) return;
     const x = m.x, y = m.y; if (!Number.isInteger(x) || !Number.isInteger(y)) return;
     if (ckValid(K.grid, pe.team, x, y)) { K.pend.delete(p.key); send(c, { t: 'ck_res', ok: true }); ckApply(pe.team, x, y, p); }
     else send(c, { t: 'ck_flag', grid: ckStr(K.grid), left: Math.max(2, Math.round((pe.until - Date.now()) / 1000) - 1) });
@@ -9396,7 +9409,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     if (R.mp) return;
     if (now >= R.endAt) return ckFinish();
     if (K.freeze && now >= K.freeze) ckNewRound();
-    K.pend.forEach((pe, key) => { if (now >= pe.until && !K.freeze) { K.pend.delete(key); const p = players.get(key), xy = ckAuto(pe.team); if (p && xy) { if (p.conn) send(p.conn, { t: 'ck_cancel' }); ckApply(pe.team, xy[0], xy[1], p); } } });
+    K.pend.forEach((pe, key) => { if (now >= pe.until && !K.freeze) { K.pend.delete(key); const p = players.get(key), xy = ckAuto(pe.team); if (p && p.conn) send(p.conn, { t: 'ck_cancel' }); if (p && xy) ckApply(pe.team, xy[0], xy[1], p); } });
     ckHud(); if (now - K.lastS >= 1000) { K.lastS = now; K.dirty = false; bcast(ckState()); }
   }
   function ckEndInfo(p) {
@@ -9750,9 +9763,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function rrHud2() { const t = P && P.team; if (t && t.tt && P.tt) return `<div class="flex justify-between text-[11px] font-extrabold text-stone-600"><span>💎 <span id="tt-gems">${P.tt.gems || 0}</span> hazine</span><span>🏅 <span id="tt-rank">${P.tt.rank ? P.tt.rank + '/' + P.tt.np : '—'}</span></span><span>⏱ <span id="rr-left">${fmt(t.left)}</span></span></div>`; if (t && t.ck && P.ck) { const C = P.ck, mt = C.teams[C.i] || { n: '', e: '', c: '#888' }; return `<div class="flex justify-between text-[11px] font-extrabold text-stone-600"><span style="color:${mt.c}">${esc(mt.e)} ${esc(mt.n)}</span><span>🚩 <span id="ck-prog">${C.prog[C.i] || 0}/${C.need[C.i] || 3}</span></span><span>🟫 <span id="ck-tiles">${C.tiles[C.i]}-${C.tiles[1 - C.i]}</span> 🏆 <span id="ck-tro">${C.tro[C.i]}-${C.tro[1 - C.i]}</span></span><span>⏱ <span id="rr-left">${fmt(t.left)}</span></span></div>`; } if (t && t.tw && P.tw) { const T = P.tw, me2 = T.teams[T.i] || { n: '', e: '', c: '#888' }; return `<div class="flex justify-between text-[11px] font-extrabold text-stone-600"><span style="color:${me2.c}">${esc(me2.e)} ${esc(me2.n)}</span><span>🧱 <span id="tw-my">${T.hs[T.i] || 0}</span></span><span>🏆 <span id="tw-best">${Math.max(0, ...T.hs)}</span></span><span>⏱ <span id="rr-left">${fmt(t.left)}</span></span></div>`; } return t ? `<div class="flex justify-between text-[11px] font-extrabold text-stone-600"><span>🚪 Aşama ${t.stage}</span><span>${'❤️'.repeat(Math.max(0, t.lives))}</span><span>Ekip %${t.bar}</span><span>⏱ <span id="rr-left">${fmt(t.left)}</span></span></div>` : ''; }
   function rrReady() { clearInterval(pTimer); clearInterval(holdT); set(pCard(`<div class="text-5xl">🚀</div>${me()}<h2 class="text-xl font-extrabold">Hazır ol!</h2><p class="text-sm text-stone-600">Sorular telefonuna yüklendi. Öğretmen başlatınca kendi hızında çözmeye başla.</p>`)); }
   function rrNext() {
-    clearInterval(pTimer); clearInterval(holdT); holdT = null; if (!P || !P.pool) return; if (P.flagOn || P.diveOn) return;
+    clearInterval(pTimer); clearInterval(holdT); holdT = null; if (!P || !P.pool || !P.pool.length || !(P.validIdx && P.validIdx.length)) return; if (P.flagOn || P.diveOn) return;
     if (P.endAt && Date.now() > P.endAt + 1500) return rrReady();
-    if (!P.queue.length) { P.queue = shuf(P.pool.map((_, i) => i)); if (P.queue.length > 1 && P.queue[0] === P.cur) P.queue.push(P.queue.shift()); }
+    if (!P.queue.length) { P.queue = shuf(P.validIdx.slice()); if (P.queue.length > 1 && P.queue[0] === P.cur) P.queue.push(P.queue.shift()); }
     const idx = P.queue.shift(), q = P.pool[idx]; P.cur = idx; P.t0 = Date.now(); P.locked = false;
     const dots = [0, 1, 2].map(i => `<i style="display:inline-block;width:26px;height:8px;border-radius:4px;background:${i < (P.tt ? P.tt.n : P.streak) ? (P.tt ? '#0891b2' : '#2563eb') : '#d6d3d1'}"></i>`).join(' ');
     set(pCard(`${rrHud2()}<div class="flex items-center justify-between"><span>${me()}</span>${P.ck ? '<span></span>' : '<span class="text-xs font-extrabold">' + (P.tt ? '🤿' : P.tw ? '⭐' : '⚡') + ' ' + dots + '</span>'}</div>
@@ -9778,7 +9791,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const n = $('rr-note'); if (n) { n.textContent = P.tt ? (P.tt.n >= 2 ? (ok ? '✅ Doğru! 🤿 Hazine avına dalıyorsun…' : '❌ Yanlış — 🤿 hazine avına dalıyorsun…') : ok ? '✅ Doğru! Dalışın uzuyor' : '❌ Yanlış — sıradaki soruya geç') : P.ck ? (ok ? '✅ Doğru! Krallığın bayrağa yaklaşıyor' : '❌ Yanlış — sıradaki soruya geç') : P.tw ? (ok ? (P.streak >= 2 ? '⭐ ALTIN BLOK! Kuleye +2' : '✅ Doğru! Kuleye +1 blok') : '❌ Yanlış — kule sallandı') : (ok ? '✅ Doğru!' : '❌ Yanlış'); n.style.color = ok ? '#15803d' : '#be123c'; }
     const ttDiving = P.tt ? ++P.tt.n >= 3 : false; if (ttDiving) P.tt.n = 0;
     if (ok) P.streak++; else P.streak = 0;
-    try { const MYs = P.my; if (ok && MYs && MYs.run >= 3) { const nn = $('rr-note'); if (nn) nn.textContent = '🔥 ' + MYs.run + ' soruluk seri!'; } } catch (e) {}
+    try { const MYs = P.my; if (ok && MYs && MYs.run >= 3) { const nn = $('rr-note'); if (nn) nn.textContent += ' · 🔥 ' + MYs.run + ' seri!'; } } catch (e) {}
     clearTimeout(rrNextT);
     rrNextT = setTimeout(() => { if (!P) return; if (P.streak >= 3) { P.streak = 0; if (P.tw || P.ck || P.tt) rrNext(); else rrBoostView(); } else rrNext(); }, ttDiving ? 2500 : ok ? 650 : 1300);
   }
@@ -9841,7 +9854,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
     function frame(now) {
       if (!document.body.contains(cv) || !P || P.diveOn !== id) return; requestAnimationFrame(frame);
-      const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+      const dt = (P && P.paused) ? 0 : Math.min(.05, (now - last) / 1000); last = now; t += dt;
       if (Math.abs(cv.getBoundingClientRect().width - W) > 2) fit();
       if (phase === 'intro' && t > 1.7) { phase = 'play'; t = 0; msg.innerHTML = ''; ttTone(440, 880, .2, .06); }
       if (phase === 'play') { const left = sec - t; const te = $('dv-t'); if (te) te.textContent = Math.max(0, Math.ceil(left)); spawnT -= dt; if (spawnT <= 0 && left > .6) { spawn(); if (Math.random() < .3 + k * .07) spawn(); spawnT = every * R(.75, 1.25); } if (left <= 0) finish(); }
@@ -10001,7 +10014,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function myReviewHtml() {
     const MY = P && P.my; if (!MY || !MY.tot) return '';
     const wr = Object.values(MY.wr).slice(0, 8), acc = Math.round(100 * MY.ok / MY.tot);
-    const cards = wr.map(q => `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-left text-xs"><div class="font-bold text-stone-700">${esc(q.prompt)}</div><div>${safeHtml(q.html)}</div><div class="mt-1 text-emerald-800 font-extrabold">✔ ${optInner(q.options[q.ci])}</div></div>`).join('');
+    const cards = wr.map(q => `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-left text-xs"><div class="font-bold text-stone-700">${esc(q.prompt)}</div><div>${safeHtml(q.html)}</div><div class="mt-1 text-emerald-800 font-extrabold">✔ ${q.options && q.options[q.ci] ? optInner(q.options[q.ci]) : ''}</div></div>`).join('');
     return `<div id="my-review" class="mt-3 space-y-2"><div class="flex justify-center gap-2 text-[11px] font-extrabold"><span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-900">🎯 %${acc} doğru</span><span class="px-2 py-1 rounded-full bg-amber-100 text-amber-900">🔥 en uzun seri ${MY.best}</span><span class="px-2 py-1 rounded-full bg-sky-100 text-sky-900">📝 ${MY.tot} soru</span>${P.leaves ? `<span class="px-2 py-1 rounded-full bg-rose-100 text-rose-900">🚪 ${P.leaves}× çıktın</span>` : ''}</div>${wr.length ? '<div class="text-sm font-extrabold text-rose-800">📚 Tekrar kartların</div>' + cards : '<div class="text-sm font-extrabold text-emerald-800">Hiç yanlışın yok! 🌟</div>'}<div class="flex justify-center gap-2"><button type="button" id="my-copy" class="px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs font-extrabold">📋 Raporumu kopyala</button><button type="button" id="my-dl" class="px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs font-extrabold">⬇️ Dosya olarak kaydet</button></div></div>`;
   }
   const plainQ = q => { const d = document.createElement('div'); d.innerHTML = safeHtml(q.html || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim() || q.prompt || ''; };
@@ -10034,7 +10047,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       ${top.length ? '<div class="text-xs font-extrabold text-rose-800 mt-2">Sık yanlış yaptığın sîgalar</div><ul class="text-xs list-disc pl-5">' + top.map(([key, n]) => `<li dir="auto">${E(key.replace('→', ' → '))} <b>(${n}×)</b></li>`).join('') + '</ul>' : ''}`;
   };
   // ---- oyundan çıkma koruması ----
-  const pActive = () => !!(P && role === 'player' && !P.over && (P.qSeen || P.team));
+  const pActive = () => !!(P && role === 'player' && !P.over && !P.paused && (P.qSeen || P.team));
   window.__livePlayerActive = pActive;
   let lockIv = null;
   function clearOverlays() {
@@ -10094,7 +10107,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     else if (m.t === 'rr_hint_res' && P && m.qi === P.cur && !P.locked) { const bt = document.querySelector('#rr-opts [data-i="' + (+m.k) + '"]'); if (bt) bt.style.display = 'none'; const nt = $('rr-note'); if (nt) nt.textContent = '🤝 Sana yardım: bir yanlış şık elendi'; }
     else if (m.t === 'end' && P) pView('end', m);
     else if (m.t === 'lobby' && P) { P.team = null; P.over = false; P.qSeen = 0; P.leaves = 0; const ao = $('p-away'); if (ao) ao.remove(); P.histDone = 0; P.my = null; P.wrongRun = 0; P.paused = false; const po = $('p-pause'); if (po) po.remove(); P.tw = null; P.ck = null; P.tt = null; P.diveOn = false; P.flagOn = false; clearTimeout(rrNextT); clearInterval(holdT); P.pool = null; P.streak = 0; pView('wait'); }
-    else if (m.t === 'rr_pool' && P && Array.isArray(m.questions)) { P.team = null; P.over = false; P.leaves = 0; P.histDone = 0; P.my = null; P.wrongRun = 0; P.pool = m.questions.filter(q => q && Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 4 && Number.isInteger(q.ci)); P.queue = shuf(P.pool.map((_, i) => i)); P.streak = 0; }
+    else if (m.t === 'rr_pool' && P && Array.isArray(m.questions)) { P.team = null; P.over = false; P.leaves = 0; P.histDone = 0; P.my = null; P.wrongRun = 0; P.pool = m.questions.map(q => (q && Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 4) ? q : null); P.validIdx = P.pool.map((q, i) => q ? i : -1).filter(i => i >= 0); P.queue = shuf(P.validIdx.slice()); P.streak = 0; }
     else if (m.t === 'rr_wait' && P) { P.team = null; rrReady(); }
     else if (m.t === 'rr_phase' && P && P.pool) { if (m.phase === 'minigame') rrMiniView(Math.max(1, +m.sec || 14), Array.isArray(m.zones) ? m.zones.map(n => +n || 0).slice(0, 3) : []); else if (m.phase === 'run') { stopJoy(); P.mg = null; rrNext(); } }
     else if (m.t === 'rr_toast' && P) rrToastShow(m);
@@ -10177,7 +10190,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const gr = document.createElement('div'); gr.className = 'grid grid-cols-1 md:grid-cols-2 gap-3.5'; cards.forEach(c => gr.appendChild(c));
       sec.appendChild(h); sec.appendChild(gr); frag.appendChild(sec);
     });
-    grid.parentNode.insertBefore(frag, grid); [...grid.children].forEach(c => { const sec = hub.querySelector('[data-ggrp]:last-of-type .grid') || null; });
+    grid.parentNode.insertBefore(frag, grid);
     if (!grid.children.length) grid.remove();
   }
 
@@ -10260,7 +10273,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   (function () {
     const wrap = (name, pre, post) => { const f = window[name]; if (typeof f !== 'function') return; window[name] = function () { if (pre) pre.apply(this, arguments); const r = f.apply(this, arguments); if (post) post.apply(this, arguments); return r; }; };
     // 3.5 özel süre yazılınca özet çubuğu güncellensin
-    wrap('handleCustomDurationInput', null, () => { if (typeof updateSetupSummary === 'function') updateSetupSummary(); });
+    // (handleCustomDurationInput özet güncellemesi yukarıdaki ortak sarmalayıcıda)
     // 3.6 Tek Kart: fiil/kategori değişince başa dön, cevap kapalı
     // (Tek Kart sıfırlaması artık selectMuhtelifeVerb / selectMuhtelifeCategory içinde)
     // 3.6 Sîga Çözümleme: şahıs/cinsiyet çelişkisini temizle
@@ -11542,9 +11555,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-4';
+    const APP_VERSION = '2026.12.19-5';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-5', d: '2026-12-19', t: 'Canlı oyun düzeltmesi', items: ['🚨 Canlı oyunlarda öğrenci telefonuna soru gelmemesi hatası giderildi', '⏸️ Öğretmen duraklattığında tüm oyunlar ve dalış süresi tamamen duruyor; duraklatmada ekranı kapanan öğrenci ceza almıyor', '📣 "Oyundan çıktı" bildirimi artık yalnızca öğretmen ekranında', '♜ Krallıklar: bitişik boş kare yoksa bayrak hakkı verilmiyor', '❤️ 3 Canlı Oyun sonuçları fiil ve sîga istatistikleriyle kaydediliyor', '🧩 Eşleştirmede yanlış kart rengi düzeltildi; ⋯ menüsünde ses düğmesi yazılı'] },
       { v: '2026.12.19-4', d: '2026-12-19', t: 'Düzeltmeler ve iyileştirmeler', items: ['🕌 Ayet & Hadis: aynı ayette farklı kelimeleri soran sorular artık elenmiyor (139 sorunun tamamı geliyor)', '🎯 Anlam → Sîga ve Sîga → Anlam sorularında her soru tek bir zamirin anlamını soruyor', '📚 Emsile-i Muhtelife tablosunda her sîganın altında Türkçe anlamı', '✏️ Fiil adları: Alleme, Katele; Alak 14 ve Ahzâb 33 sorularında düzeltme', '🔍 Aramada ة/ه ve ى/ي farkı gözetilmiyor', '💡 İpucu düğmeleri hız çarpanıyla gerçek kazanılacak puanı gösteriyor', '🧹 Çalışmayan "Ana Menü" düğmeleri kaldırıldı, sayılar güncellendi'] },
       { v: '2026.12.19-3', d: '2026-12-19', t: 'Genel kod denetimi', items: ['🧹 Uygulama baştan sona denetlendi: tüm ekranlar ve oyun modları test edildi', '💾 Telefonda önbelleğin zamanla şişmesine yol açan hata düzeltildi', '📶 İnternet yokken uygulamanın açılması daha güvenilir', '🎨 Tasarım dosyası yüklenemediğinde çıkan hata giderildi'] },
       { v: '2026.12.19-2', d: '2026-12-19', t: 'Güncelleme sonrası bilgi ekranı', items: ['✅ "Güncelle" düğmesine basınca uygulama en yeni sürümle açılır ve yapılan değişiklikler hemen ekrana gelir', '⚡ Güncelleme artık tarayıcının eski kopyasına takılmaz'] },
