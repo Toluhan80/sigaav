@@ -11530,11 +11530,16 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.18-4';
+    const APP_VERSION = '2026.12.19-1';
+    // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
-      { v: '2026.12.18-4', items: ['🎆 Test sonu ilerleme çubuğu artık canlı: dolan çubuk, kıvılcımlar, ⭐ ara hedefler, puan sayacı, ses efektleri', '🎉 Seviye atlayınca altın parlama, "SEVİYE ATLADIN!" yazısı, konfeti yağmuru ve rütbe kartının dönmesi'] },
-      { v: '2026.12.18-3', items: ['🏆 Ortak sıralama: haftalık/aylık puan, 🔥 yükselişte ve 🔻 düşüşte işaretleri, seri rozetleri', '🎖️ Rütbe sayısı 7\'den 15\'e çıktı; rütbene dokununca sonraki rütbeye kalan puanı görürsün', '📊 Her test sonunda ilerleme çubuğu ve seviye atlama kutlaması', '⚡ Kısa süre seçene daha çok puan (8 sn ×2, 10 sn ×1,75, 12 sn ×1,5, 15 sn ×1,25)', '🚫 Bir testte aynı soru iki kez gelmez', '🔑 Yeni giriş ekranı: Üye kaydı · Üye girişi · Yönetici girişi', '🎮 Oyun kartlarında hareketli simgeler, daha şık aydınlık mod'] },
-      { v: '2026.12.18-2', items: ['🎨 Oyun hissi: Tallest Tower gökyüzü geçişi, Hazine Sandığı kombo, Eşleştirme titreme/zıplama, Ateş Modu, yüzen puanlar'] }
+      { v: '2026.12.19-1', d: '2026-12-19', t: 'Güncellemeler sekmesi', items: ['🗞️ Yeni "Güncellemeler ve Yenilikler" sekmesi: uygulamada yapılan tüm değişiklikler tarih tarih burada', '🔴 Okumadığın yenilik olunca ana sayfadaki 🆕 düğmesinde kırmızı nokta çıkar', '🌐 Uygulama yeni adrese taşındı: toluhan80.github.io/sigaav'] },
+      { v: '2026.12.18-4', d: '2026-12-18', t: 'Canlı ilerleme çubuğu', items: ['🎆 Test sonu ilerleme çubuğu artık canlı: dolan çubuk, kıvılcımlar, ⭐ ara hedefler, puan sayacı ve ses efektleri', '🎉 Seviye atlayınca altın parlama, "SEVİYE ATLADIN!" yazısı, konfeti yağmuru ve dönen rütbe kartı', '📱 Animasyonları kapalı telefonlarda da çubuk hareketli çalışır'] },
+      { v: '2026.12.18-3', d: '2026-12-18', t: 'Sıralama, rütbeler ve yeni giriş ekranı', items: ['🏆 Ortak sıralama: bu hafta / bu ay / tüm zamanlar, 🔥 yükselişte ve 🔻 düşüşte işaretleri, seri rozetleri', '🎖️ Rütbe sayısı 7\'den 15\'e çıktı; rütbene dokununca sonraki rütbeye kalan puanı görürsün', '📊 Her test sonunda ilerleme çubuğu ve seviye atlama kutlaması', '⚡ Kısa süre seçene daha çok puan (8 sn ×2, 10 sn ×1,75, 12 sn ×1,5, 15 sn ×1,25)', '🚫 Bir testte aynı soru iki kez gelmez', '🔑 Yeni giriş ekranı: Üye kaydı · Üye girişi · Yönetici girişi; kodsuz giriş yok', '❤️ 3 Canlı Oyun puanları da artık rütbene eklenir', '🎮 Oyun kartlarında hareketli simgeler, daha şık aydınlık mod'] },
+      { v: '2026.12.18-2', d: '2026-12-18', t: 'Oyun hissi', items: ['🌅 Tallest Tower: kule yükseldikçe gökyüzü gündüzden gün batımına, oradan uzaya geçer; bloklar oturunca toz kalkar', '💎 Hazine Sandığı: 3\'lü taş kombosu, ışık halkaları ve kabarcıklar; sandıklar taş düşünce esner', '🃏 Eşleştirme: doğru kartlar zıplar, yanlışlar titrer (telefon da titreşir)', '🔥 3 Canlı Oyun: 5 doğru seride "Ateş Modu" çerçevesi', '➕ Yüzen puan yazıları ve son 5 saniyede hızlanan gerilim sesi'] },
+      { v: '2026.12.18-1', d: '2026-12-18', t: 'Günlük tekrar ve canlı oyun yenilikleri', items: ['🔁 Günlük Tekrar: yanlış yaptığın sîgalar aralıklı olarak yeniden karşına çıkar', '🔥 Günlük seri ve 🎯 haftalık hedef', '🦁 Canlı oyuna katılırken emoji simge seçebilirsin', '📂 Öğretmen için oda şablonları ve 📈 geçmiş oturumlar', '🔒 Canlı oyunda doğru cevap artık telefonlara gönderilmiyor (hile engeli)', '📶 İnternet kesilince uygulama son görülen hâliyle açılır'] },
+      { v: '2026.12.17-2', d: '2026-12-17', t: 'Düzeltmeler ve iyileştirmeler', items: ['✏️ Katele masdarı ve ezhebe çevirisi düzeltildi', '🌙 Karanlık modda menü, rapor ve yönetici paneli daha okunaklı', '⏸️ Duraklatma sırasında süreler kaymıyor; geç katılanlar da duraklatmayı görüyor', '🏠 Canlı oyundan çıkarken onay soruluyor', '🔙 Kodla giriş yapınca canlı odaya geri dönülüyor'] },
+      { v: '2026.12.17-1', d: '2026-12-17', t: 'Canlı oyun koruması ve düzen', items: ['🛡️ Canlı oyunda ekrandan çıkan öğrenciye uyarı, bekleme cezası veya oyundan çıkarma seçenekleri', '👥 Canlı oyunlar Bireysel ve Takımlı olarak ikiye ayrıldı', '🗂️ Oyun Modu ekranı gruplara ayrıldı', '📋 Her öğrenciye özel rapor ve canlı oyun geçmişi', '🔑 Canlı oyuna katılmak için öğrenci kodu gerekiyor', '🩹 Bazı Android telefonlarda açılış ekranında takılma sorunu giderildi'] }
     ];
     window.SIGA_APP_VERSION = APP_VERSION;
     const $ = id => document.getElementById(id);
@@ -11864,18 +11869,56 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
 
     // ================= 10) SÜRÜM / YENİLİK BİLDİRİMİ =================
+    const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    const trDate = d => { const [y, m, g] = String(d).split('-').map(Number); const dt = new Date(y, m - 1, g); return g + ' ' + AYLAR[m - 1] + ' ' + y + ' · ' + GUNLER[dt.getDay()]; };
+    const READ_KEY = 'siga_upd_read';
+    const unread = () => rd(READ_KEY, '') !== APP_VERSION;
+    function markRead() { wr(READ_KEY, APP_VERSION); updDot(); }
+    function updDot() { const on = unread(); ['nt-upd-pill', 'nt-upd-card'].forEach(id => { const e = $(id); if (e) { const d = e.querySelector('.nt-dot'); if (d) d.style.display = on ? 'inline-block' : 'none'; } }); const mi = $('nt-mi-new'); if (mi) mi.textContent = '🗞️ Güncellemeler ve Yenilikler' + (on ? ' 🔴' : ''); }
+    function entryHtml(c, isNew) {
+      return `<div class="nt-row" style="position:relative;margin:0 0 10px 18px;padding:11px 12px;border-radius:14px;background:#fafaf9;border:1px solid #e7e5e4">
+        <span style="position:absolute;left:-25px;top:14px;width:12px;height:12px;border-radius:50%;background:${isNew ? '#f59e0b' : '#10b981'};box-shadow:0 0 0 3px ${isNew ? 'rgba(245,158,11,.25)' : 'rgba(16,185,129,.2)'}"></span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:14px;min-width:0">${esc(c.t || 'Güncelleme')}</b><span style="display:flex;gap:4px;align-items:center">${isNew ? '<span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:#f59e0b;color:#fff">YENİ</span>' : ''}<span class="nt-sub" style="font-size:10px;font-family:monospace;color:#78716c;white-space:nowrap">v${esc(c.v)}</span></span></div>
+        ${c.items.map(i => `<div style="font-size:13px;line-height:1.45;padding:3px 0;font-weight:600">${esc(i)}</div>`).join('')}</div>`;
+    }
+    function openUpdates(fromV) {
+      const groups = []; CHANGELOG.forEach(c => { const g = groups[groups.length - 1]; if (g && g.d === c.d) g.list.push(c); else groups.push({ d: c.d, list: [c] }); });
+      const newCount = fromV ? CHANGELOG.filter(c => c.v > fromV).length : 0;
+      overlay(`<div style="text-align:center"><div style="font-size:38px">🗞️</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Güncellemeler ve Yenilikler</h2>
+          <div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:12px">Şu anki sürüm: <b>v${esc(APP_VERSION)}</b>${newCount ? ' · <b style="color:#d97706">' + newCount + ' yeni güncelleme</b>' : ''}</div></div>
+        <div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
+        ${groups.map(g => `<div style="margin:4px 0 8px 18px;font-size:12px;font-weight:900;color:#047857;letter-spacing:.02em">📅 ${esc(trDate(g.d))}</div>${g.list.map(c => entryHtml(c, !!fromV && c.v > fromV)).join('')}`).join('')}</div>
+        <button type="button" data-close style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Tamam</button>`);
+      markRead();
+    }
+    window.openUpdates = () => openUpdates(rd('siga_upd_prev', ''));
     function whatsNew(fromV) {
       const list = CHANGELOG.filter(c => !fromV || c.v > fromV); if (!list.length) return;
-      overlay(`<div style="text-align:center"><div style="font-size:38px">🆕</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Yenilikler</h2><div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:10px">Sürüm ${esc(APP_VERSION)}</div></div>
-        ${list.map(c => `<div style="margin:8px 0"><div class="nt-sub" style="font-size:11px;font-weight:800;color:#78716c">${esc(c.v)}</div>${c.items.map(i => `<div class="nt-row" style="padding:8px 10px;border-radius:12px;margin:4px 0;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;font-weight:700">${esc(i)}</div>`).join('')}</div>`).join('')}
-        <button type="button" data-close style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Harika!</button>`);
+      const ov = overlay(`<div style="text-align:center"><div style="font-size:42px">🎁</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Uygulama güncellendi!</h2><div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:10px">Son ziyaretinden bu yana ${list.length} güncelleme · v${esc(APP_VERSION)}</div></div>
+        ${list.slice(0, 3).map(c => `<div style="margin:8px 0"><div style="font-size:12px;font-weight:900;color:#047857">📅 ${esc(trDate(c.d))} — ${esc(c.t || '')}</div>${c.items.map(i => `<div class="nt-row" style="padding:8px 10px;border-radius:12px;margin:4px 0;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;font-weight:700">${esc(i)}</div>`).join('')}</div>`).join('')}
+        ${list.length > 3 ? '<div class="nt-sub" style="text-align:center;font-size:12px;color:#78716c">… ve ' + (list.length - 3) + ' güncelleme daha</div>' : ''}
+        <div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="wn-all" style="flex:1;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">🗞️ Tüm güncellemeler</button><button type="button" data-close style="flex:1;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Harika!</button></div>`, markRead);
+      ov.querySelector('#wn-all').onclick = () => { ov.remove(); openUpdates(fromV); };
     }
-    window.openWhatsNew = () => whatsNew('');
+    window.openWhatsNew = () => openUpdates('');
     function versionCheck() {
       let seen = rd('siga_seen_ver', ''); if (!seen && localStorage.getItem('siga_avi_profiller_v1')) seen = '2026.12.18-2';
-      if (seen === APP_VERSION) return; wr('siga_seen_ver', APP_VERSION); if (!seen) return;
+      if (seen === APP_VERSION) return; wr('siga_seen_ver', APP_VERSION); if (!seen) { wr(READ_KEY, APP_VERSION); return; }
+      wr('siga_upd_prev', seen); updDot();
       const ok = () => { const ws = $('welcome-screen'); return !$('siga-gate') && !$('siga-panel') && ws && !ws.classList.contains('hidden') && !/katil=/.test(location.hash) && !document.querySelector('.nt-ov'); };
       let n = 0; const iv = setInterval(() => { if (++n > 600) return clearInterval(iv); if (ok()) { clearInterval(iv); whatsNew(seen); } }, 1500);
+    }
+    function updUi() {
+      const pill = $('welcome-rank-pill');
+      if (pill && !$('nt-upd-pill')) { const p = document.createElement('button'); p.type = 'button'; p.id = 'nt-upd-pill'; p.className = 'relative text-xs font-bold px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 whitespace-nowrap'; p.title = 'Güncellemeler ve Yenilikler'; p.setAttribute('aria-label', 'Güncellemeler ve Yenilikler'); p.innerHTML = '🆕<span class="nt-dot" style="display:none;position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid #fff"></span>'; p.onclick = window.openUpdates; pill.parentNode.insertBefore(p, pill); }
+      const hub = $('welcome-hub-main');
+      if (hub && !$('nt-upd-card')) {
+        const c = document.createElement('button'); c.type = 'button'; c.id = 'nt-upd-card'; c.className = 'w-full mt-3 p-3.5 rounded-2xl border border-emerald-200 bg-white text-left flex items-center gap-3';
+        const last = CHANGELOG[0];
+        c.innerHTML = '<div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 text-lg flex items-center justify-center">🗞️</div><div class="flex-1 min-w-0"><div class="text-sm font-bold text-stone-900">Güncellemeler ve Yenilikler <span class="nt-dot" style="display:none;width:9px;height:9px;border-radius:50%;background:#ef4444;vertical-align:middle;margin-left:4px"></span></div><div class="text-xs text-stone-500 truncate">Son güncelleme: ' + esc(trDate(last.d).split(' · ')[0]) + ' — ' + esc(last.t) + '</div></div><span class="text-stone-400">›</span>';
+        c.onclick = window.openUpdates; hub.appendChild(c);
+      }
+      updDot();
     }
     let lastRemote = '';
     async function remoteCheck() {
@@ -11885,19 +11928,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const t = await r.text(), m = /const APP_VERSION = '([^']+)'/.exec(t); if (!m || m[1] === APP_VERSION || m[1] === lastRemote) return; lastRemote = m[1];
         if ($('nt-upd')) return; const u = document.createElement('div'); u.id = 'nt-upd';
         u.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:420;max-width:32rem;margin:0 auto;background:linear-gradient(90deg,#065f46,#047857);color:#fff;border-radius:16px;padding:12px 14px;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)';
-        u.innerHTML = '<span>🆕 Uygulamanın yeni sürümü yayında!</span><span style="display:flex;gap:6px"><button id="nt-upd-go" type="button" style="background:#fff;color:#065f46;border-radius:10px;padding:7px 12px;font-weight:900">Güncelle</button><button id="nt-upd-x" type="button" aria-label="Kapat" style="background:transparent;color:#fff;padding:7px 6px;font-weight:900">✕</button></span>';
+        u.innerHTML = '<span>🆕 Uygulamanın yeni sürümü yayında! Güncelleyince yenilikleri göreceksin.</span><span style="display:flex;gap:6px"><button id="nt-upd-go" type="button" style="background:#fff;color:#065f46;border-radius:10px;padding:7px 12px;font-weight:900">Güncelle</button><button id="nt-upd-x" type="button" aria-label="Kapat" style="background:transparent;color:#fff;padding:7px 6px;font-weight:900">✕</button></span>';
         document.body.appendChild(u); $('nt-upd-go').onclick = () => location.reload(); $('nt-upd-x').onclick = () => u.remove();
       } catch (e) {}
     }
     function menuAdd() {
       const pop = $('app-menu-pop'); if (!pop || $('nt-mi-new')) return;
       const mk = (id, t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = t; b.style.cssText = 'display:block;width:100%;text-align:left;padding:9px 12px;font-weight:700;font-size:14px;border-radius:10px'; b.onclick = () => { pop.classList.add('hidden'); fn(); }; pop.appendChild(b); };
-      mk('nt-mi-lb', '🏆 Sıralama', () => lbOpen('w')); mk('nt-mi-new', '🆕 Yenilikler', () => whatsNew(''));
+      mk('nt-mi-lb', '🏆 Sıralama', () => lbOpen('w')); mk('nt-mi-new', '🗞️ Güncellemeler ve Yenilikler', () => window.openUpdates());
     }
 
     function boot() {
-      bindRank(); menuAdd(); versionCheck();
-      setInterval(() => { bindRank(); const hub = $('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) lbCard(); }, 1500);
+      bindRank(); menuAdd(); versionCheck(); updUi();
+      setInterval(() => { bindRank(); updUi(); const hub = $('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) lbCard(); }, 1500);
       setInterval(remoteCheck, 10 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) remoteCheck(); }); setTimeout(remoteCheck, 15000);
       if (codeNow()) setTimeout(lbPush, 4000);
     }
