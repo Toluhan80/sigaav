@@ -7586,22 +7586,24 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     window.__siga_store_now = () => store();
     window.__sigaCode = {
       get: () => code, newCode: () => newCode(), norm: v => norm(v), exists: c => !!rd(MAP_KEY, {})[norm(c)],
-      set: c => { c = norm(c); const m = rd(MAP_KEY, {}); if (!code && !m[c]) { code = c; wr(CODE_KEY, c); store(); const m2 = rd(MAP_KEY, {}); delete m2[GUEST]; wr(MAP_KEY, m2); card(); return; } switchTo(c); },
+      set: c => { c = norm(c); const m = rd(MAP_KEY, {}); if (!code && !m[c]) { code = c; wr(CODE_KEY, c); store(); const m2 = rd(MAP_KEY, {}); delete m2[GUEST]; wr(MAP_KEY, m2); card(); codeChanged(); return; } switchTo(c); },
       logout: () => { switchTo(''); }
     };
     function switchTo(newKey) { // newKey: '' = misafir
       store();
       code = newKey; wr(CODE_KEY, code);
       load(code || GUEST);
-      card();
+      card(); codeChanged();
     }
+    // Günlük Hedef, Bugünün Tekrarı ve Zayıf Sîgalar rozetleri yeni koda göre anında yenilensin
+    function codeChanged() { try { window.__leitnerRender && window.__leitnerRender(); } catch (e) {} try { window.refreshWeakUI && window.refreshWeakUI(); } catch (e) {} }
 
     function homeBtn() {
       const b = document.getElementById('home-code-btn'), t = document.getElementById('home-code-txt'); if (!b || !t) return;
       t.textContent = code ? code : 'Kod al'; t.style.fontFamily = code ? 'monospace' : ''; t.style.letterSpacing = code ? '.03em' : '';
       b.title = code ? 'Kodunu kopyalamak için dokun' : 'Öğrenci kodu oluştur';
       b.onclick = () => {
-        if (!code) { const c = newCode(); const m = rd(MAP_KEY, {}); delete m[GUEST]; wr(MAP_KEY, m); code = c; wr(CODE_KEY, c); store(); card(); toast('🔑 Kodun: ' + c + ' — bir yere not et. İlerlemen bu kodla bu cihazda saklanır.'); }
+        if (!code) { const c = newCode(); const m = rd(MAP_KEY, {}); delete m[GUEST]; wr(MAP_KEY, m); code = c; wr(CODE_KEY, c); store(); card(); codeChanged(); toast('🔑 Kodun: ' + c + ' — bir yere not et. İlerlemen bu kodla bu cihazda saklanır.'); }
         else { let ok = false; try { navigator.clipboard.writeText(code); ok = true; } catch (e) {} toast(ok ? '📋 Kodun kopyalandı: ' + code : '🔑 Kodun: ' + code); }
       };
     }
@@ -10252,7 +10254,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     else if (m.t === 'ck_res' && P && P.ck) { if (m.ok) { clearInterval(pTimer); set(pCard(`<div class="text-6xl">🚩</div><h2 class="text-xl font-extrabold">Bayrak dikildi!</h2>`)); clearTimeout(rrNextT); rrNextT = setTimeout(() => { if (!P) return; P.flagOn = false; rrNext(); }, 800); } }
     else if (m.t === 'ck_cancel' && P && P.ck) { if (P.flagOn) { P.flagOn = false; rrNext(); } }
     else if (m.t === 'tw_state' && P && P.tw && Array.isArray(m.hs)) { P.tw.hs = m.hs.slice(0, 4).map(n => +n || 0); if (P.team) { P.team.left = +m.left || 0; P.team.at = Date.now(); P.endAt = Date.now() + P.team.left; } const a1 = $('tw-my'), a2 = $('tw-best'); if (a1) a1.textContent = P.tw.hs[P.tw.i] || 0; if (a2) a2.textContent = Math.max(0, ...P.tw.hs); }
-    else if (m.t === 'rr_go' && P && P.pool) { P.flagOn = false; P.ck = null; P.tt = null; P.diveOn = false; P.endAt = Date.now() + (+m.left || 0); P.team = { stage: 1, lives: 3, bar: 25, left: +m.left || 0, at: Date.now() }; if (m.tw && Array.isArray(m.teams)) { P.tw = { i: Math.max(0, Math.min(3, +m.i || 0)), teams: m.teams.slice(0, 4).map(t => ({ n: String(t.n || '').slice(0, 12), e: String(t.e || '').slice(0, 4), c: /^#[0-9a-f]{6}$/i.test(t.c) ? t.c : '#888888' })), hs: m.teams.slice(0, 4).map(t => +t.h || 0) }; P.team = { tw: 1, left: +m.left || 0, at: Date.now() }; } else if (m.ck && Array.isArray(m.teams) && typeof m.grid === 'string') { P.tw = null; P.ck = { i: Math.max(0, Math.min(1, +m.i || 0)), teams: m.teams.slice(0, 2).map(t => ({ n: String(t.n || '').slice(0, 12), e: String(t.e || '').slice(0, 4), c: /^#[0-9a-f]{6}$/i.test(t.c) ? t.c : '#888888' })), cols: Math.max(3, Math.min(15, +m.cols || 11)), rows: Math.max(3, Math.min(15, +m.rows || 7)), castles: Array.isArray(m.castles) ? m.castles.slice(0, 2).map(c => [+c[0] || 0, +c[1] || 0]) : [], grid: m.grid, tiles: [1, 1], tro: [0, 0], prog: [0, 0], need: [3, 3] }; P.team = { ck: 1, left: +m.left || 0, at: Date.now() }; } else if (m.tt) { P.tw = null; P.tt = { gems: Math.max(0, +m.gems || 0), n: Math.max(0, Math.min(2, +m.n || 0)), rank: 0, np: 0 }; P.team = { tt: 1, left: +m.left || 0, at: Date.now() }; } else P.tw = null; rrNext(); }
+    else if (m.t === 'rr_go' && P && P.pool && Array.isArray(P.validIdx)) { P.flagOn = false; P.ck = null; P.tt = null; P.diveOn = false; P.endAt = Date.now() + (+m.left || 0); P.team = { stage: 1, lives: 3, bar: 25, left: +m.left || 0, at: Date.now() }; if (m.tw && Array.isArray(m.teams)) { P.tw = { i: Math.max(0, Math.min(3, +m.i || 0)), teams: m.teams.slice(0, 4).map(t => ({ n: String(t.n || '').slice(0, 12), e: String(t.e || '').slice(0, 4), c: /^#[0-9a-f]{6}$/i.test(t.c) ? t.c : '#888888' })), hs: m.teams.slice(0, 4).map(t => +t.h || 0) }; P.team = { tw: 1, left: +m.left || 0, at: Date.now() }; } else if (m.ck && Array.isArray(m.teams) && typeof m.grid === 'string') { P.tw = null; P.ck = { i: Math.max(0, Math.min(1, +m.i || 0)), teams: m.teams.slice(0, 2).map(t => ({ n: String(t.n || '').slice(0, 12), e: String(t.e || '').slice(0, 4), c: /^#[0-9a-f]{6}$/i.test(t.c) ? t.c : '#888888' })), cols: Math.max(3, Math.min(15, +m.cols || 11)), rows: Math.max(3, Math.min(15, +m.rows || 7)), castles: Array.isArray(m.castles) ? m.castles.slice(0, 2).map(c => [+c[0] || 0, +c[1] || 0]) : [], grid: m.grid, tiles: [1, 1], tro: [0, 0], prog: [0, 0], need: [3, 3] }; P.team = { ck: 1, left: +m.left || 0, at: Date.now() }; } else if (m.tt) { P.tw = null; P.tt = { gems: Math.max(0, +m.gems || 0), n: Math.max(0, Math.min(2, +m.n || 0)), rank: 0, np: 0 }; P.team = { tt: 1, left: +m.left || 0, at: Date.now() }; } else P.tw = null; rrNext(); }
     else if (m.t === 'rr_state' && P) { P.team = { stage: +m.stage || 1, lives: +m.lives || 0, bar: +m.bar || 0, left: +m.left || 0, at: Date.now() }; P.endAt = Date.now() + P.team.left; const e = $('rr-left'); if (e) e.textContent = fmt(P.team.left); }
     else if (m.t === 'kicked') { try { clearOverlays(); } catch (e) {} leave(false); joinView('', 'Öğretmen seni odadan çıkardı.'); }
     else if (m.t === 'noname') { leave(false); joinView(lastPin, 'Önce adını yaz.'); }
@@ -11852,9 +11854,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-10';
+    const APP_VERSION = '2026.12.19-11';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-11', d: '2026-12-19', t: 'Küçük düzeltmeler', items: ['🔑 Kod değiştirince ya da çıkış yapınca günlük hedef ve tekrar rozetleri anında yenileniyor', '📶 Öğretmene giden özet bilgisi gönderilemezse uygulama kendiliğinden yeniden deniyor', '🕌 "Bu kökten diğer ayetler" listesi aynı ayeti daha güvenilir ayıklıyor', '🔍 Arama sonuçları da sırayla beliriyor', '🧩 Eşleştirme ve canlı oyunda küçük güvenlik düzeltmeleri'] },
       { v: '2026.12.19-10', d: '2026-12-19', t: 'Daha akıcı animasyonlar', items: ['🎬 Ekranlar yumuşak açılıyor; kartlar ve şıklar sırayla geliyor', '✨ Doğru cevapta Öğrenme Özeti\'ndeki kök–ek renkleri sırayla parlıyor; yanlışta kutu ve seçtiğin şık hafifçe titriyor', '🧩 Sîga Çözümleme\'de seçim değiştikçe önizleme yaylanıyor', '✅ Eşleştirme\'de doğru kartlar ✓ ile mühürlenip küçülüyor; yanlış eşleşmede temiz bir sarsıntı', '🤖 Robot Run ve yarış pistinde robot yaklaştıkça kızaran nabız, hızlanınca hız çizgileri', '💎 Hazine dalışında sayaç zıplıyor, kombo halkaları yumuşak genişliyor, mayında kısa renk kırılması', '🧘 ⋮ menüsünde ve tema panelinde Animasyon tercihi: Otomatik / Tam / Sakin'] },
       { v: '2026.12.19-9', d: '2026-12-19', t: 'Aralıklı tekrar, düello modu, görevler ve yedekleme', items: ['🧠 Günlük Tekrar artık 4 kutulu Leitner sistemi: yanlış yaptığın sîga Kutu 1\'e düşer, bildikçe 1 → 3 → 7 → 21 gün arayla yeniden sorulur; ana sayfada "Bugünün Tekrarı" butonu, Analiz ekranında kutu özeti', '🎯 Ana sayfada günlük hedef halkası: "Bugün 8 / 15 soru • 🔥 4 gün seri" (hedefi 10/15/20/30 yapabilirsin)', '⚔️ Yeni mod: Karıştırılanlar Düellosu — خَرَجَ↔أَخْرَجَ gibi aynı kökten farklı bablar ve نَصَرْتَ / نَصَرْتِ / نَصَرْتُ gibi hareke tuzakları', '🕌 Ayet & Hadis sorularında cevaptan sonra: fiilin Muhtelife kartları ve aynı kökten diğer ayetler', '📌 Öğretmenin gönderdiği görev linkiyle haftalık görev; bitince baraj sonucunu gösteren ve kopyalanabilen tamamlama kartı', '💾 Analiz ekranından profil yedeğini indirip geri yükleyebilirsin', '📶 Canlı oyunda bağlantı koparsa telefon kendiliğinden 4 kez yeniden bağlanmayı dener', '✈️ Yazı tipleri internetsiz de doğru görünür (çevrimdışı önbellek)'] },
       { v: '2026.12.19-8', d: '2026-12-19', t: 'Zayıf sîga telafisi ve kök–ek renkleri', items: ['🎯 En çok zorlandığın sîgalardan (en fazla 15) özel telafi quizi: Analiz ekranında ve ana sayfada "Zayıf Sîgalarım" butonu', '🔁 Sonuç ekranında "Yalnızca Bu Yanlışları Tekrar Çöz" butonu ile hatalı soruları hemen yeniden çözebilirsin', '🎨 Cevaptan sonra açılan Öğrenme Özeti\'nde, hata tekrarında ve Emsile-i Muhtelife tablosunda kelimeler renkli: kök yeşil, ön ek ve edat mavi, kalıp eki mor, şahıs/çoğul eki turuncu', '🖌️ Emsile-i Muhtelife\'de "Kök–Ek Renkleri" düğmesiyle renkleri açıp kapatabilirsin'] },
@@ -12459,9 +12462,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const tq = up.totalQuestions || 0, tc = up.totalCorrect || 0, id = await sha(c);
         const lvl = typeof getLevelInfo === 'function' ? getLevelInfo(up.totalScore || 0).label : '';
         const body = { fields: { code: S(c, 40), name: S(window.__sigaName.get(c), 40), tot: I(up.totalScore), rk: S(lvl, 40), n: I(up.totalQuizzes), q: I(tq), acc: I(tq ? tc / tq * 100 : 0), last: TS(Date.now()), weak: S(JSON.stringify(weakList()), 1900), vs: S(JSON.stringify(verbList()), 1900), t: TS(Date.now()) } };
-        try { await fetch(BASE() + '/students/' + id + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) {}
+        // başarısız olursa (403 / ağ hatası) bayrak kalır; dakikalık döngü ve 'online' olayı yeniden dener
+        try { const r = await fetch(BASE() + '/students/' + id + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); sumPend(!r.ok); } catch (e) { sumPend(true); }
       }, 1500);
     }
+    const SUM_KEY = 'siga_sum_pending_v1';
+    function sumPend(v) { try { if (v) localStorage.setItem(SUM_KEY, '1'); else localStorage.removeItem(SUM_KEY); } catch (e) {} }
+    const sumPending = () => { try { return localStorage.getItem(SUM_KEY) === '1'; } catch (e) { return false; } };
     async function enqueue(r) {
       const c = codeNow(); if (!c || role() === 'admin' || !r) return;
       const it = { sid: await sha(c), code: c, name: window.__sigaName.get(c), mode: r.mode || r.modeId || '', modeId: r.modeId || '', verb: r.verb || 'all', score: r.score || 0, correct: r.correct || 0, total: r.total || 0, pct: r.percent != null ? r.percent : (r.total ? Math.round((r.correct || 0) / r.total * 100) : 0), t: Date.now() };
@@ -12591,7 +12598,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
 
     function boot() {
-      setInterval(nameCheck, 2500); setTimeout(flush, 5000); setInterval(flush, 60000);
+      setInterval(nameCheck, 2500); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
       if (codeNow() && role() !== 'admin') setTimeout(pushSummary, 6000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
@@ -12743,6 +12750,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function cloneQ(q) {
       const c = Object.assign({}, q);
+      // güvence: "(Seçiminiz: …)" eki soru metnine hiç yazılmaz; yine de varsa temizlenir ki tekrarda birikmesin
+      if (typeof c.reviewPrompt === 'string') c.reviewPrompt = c.reviewPrompt.replace(/(\s*\(Seçiminiz: [^)]*\))+$/, '');
       if (!q.isBuilder && Array.isArray(q.options) && q.options.length > 1) {
         const order = shuffle(q.options.map((_, i) => i));
         c.options = order.map(i => Object.assign({}, q.options[i]));
@@ -12995,9 +13004,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.__confusablesDebug = { PAIRS, counterpart };
 
     // =============== 2) AYET–KÖK KEŞFİ ===============
+    // <mark>, hareke ve boşluk farkları karşılaştırmayı etkilemesin
+    const normAy = t => { const s0 = String(t || '').replace(/<\/?mark>/g, ''); return (typeof normalizeArabicForSearch === 'function' ? normalizeArabicForSearch(s0) : strip(s0)).replace(/\s+/g, ' ').trim(); };
     function otherAyets(q) {
-      const cur = String(q.reviewPrompt || '').trim();
-      return AYET_HADIS_QUESTIONS.filter(a => a.cat === q.verbId && String(a.ar).replace(/<\/?mark>/g, '').trim() !== cur);
+      const cur = normAy(q.reviewPrompt);
+      return AYET_HADIS_QUESTIONS.filter(a => a.cat === q.verbId && normAy(a.ar) !== cur);
     }
     function showMuhtelifeModal(vid) {
       const v = VERBS[vid], list = MUHTELIFE_DB[vid] || []; if (!v || !list.length) return;
@@ -13303,7 +13314,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const MAP = {
       'welcome-hub-main': '#welcome-hub-main > *', 'welcome-hub-study': '#welcome-hub-study > *', 'welcome-hub-game': '#welcome-hub-game > *',
       'start-screen': '#test-mode-grid > *', 'progress-screen': '#progress-screen .p-5 > *', 'result-screen': '#result-screen .grid > div',
-      'muhtelife-screen': '#muhtelife-cards-grid > *', 'grammar-screen': '#grammar-screen .grid > *', 'search-screen': '#search-screen .grid > *'
+      'muhtelife-screen': '#muhtelife-cards-grid > *', 'grammar-screen': '#grammar-screen .grid > *', 'search-screen': '#quick-search-results > *'
     };
     function watchScreens() {
       Object.keys(MAP).forEach(id => {
@@ -13359,6 +13370,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try { const n = [...document.querySelectorAll('#match-arabic-col > button')], m = [...document.querySelectorAll('#match-siga-col > button')], mix = []; for (let i = 0; i < Math.max(n.length, m.length); i++) { if (n[i]) mix.push(n[i]); if (m[i]) mix.push(m[i]); } stagger(mix, 14); } catch (e) {}
       return r;
     };
+    const _stm = window.stopMatchTimer;
+    if (typeof _stm === 'function') window.stopMatchTimer = function () { const r = _stm.apply(this, arguments); try { document.querySelectorAll('#match-screen [data-miss]').forEach(e => e.removeAttribute('data-miss')); } catch (e) {} return r; };
     const _smc = window.selectMatchCard;
     if (typeof _smc === 'function') window.selectMatchCard = function (side, pairId) {
       const before = matchMatchedIds ? matchMatchedIds.size : 0, mis = matchMistakes;
