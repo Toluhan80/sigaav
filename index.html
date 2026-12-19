@@ -514,7 +514,9 @@
   function setMuhtelifeView(v) { muhtelifeView = v; muhtelifeCardRevealed = false; renderMuhtelifeScreen(); }
   function renderMuhtelifeViewToggle() {
     const b = (id, label) => `<button type="button" onclick="setMuhtelifeView('${id}')" class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition ${muhtelifeView === id ? 'bg-emerald-700 border-emerald-700 text-white' : 'bg-white border-stone-200 text-stone-700 hover:border-emerald-400'}">${label}</button>`;
-    return `<div class="flex gap-2 pb-1">${b('table', '📋 Tablo')}${b('card', '🃏 Tek Kart')}</div>`;
+    const mOn = window.morphColorsOn ? window.morphColorsOn() : false;
+    const mBtn = `<button type="button" id="muh-morph-toggle" onclick="toggleMorphColors()" aria-pressed="${mOn}" class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition ${mOn ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400'}">🎨 Kök–Ek Renkleri</button>`;
+    return `<div class="flex flex-wrap gap-2 pb-1">${b('table', '📋 Tablo')}${b('card', '🃏 Tek Kart')}${mBtn}</div>${mOn && window.morphLegendHtml ? window.morphLegendHtml() : ''}`;
   }
   function renderMuhtelifeFlash(list) {
     if (!list.length) return '';
@@ -523,7 +525,7 @@
     return `
       <div class="rounded-3xl border-2 border-emerald-200 bg-white p-5 sm:p-8 text-center space-y-4">
         <div class="text-xs font-extrabold text-stone-500">${muhtelifeCardIdx + 1} / ${list.length}</div>
-        <div dir="rtl" class="arabic-text text-5xl sm:text-7xl font-bold text-emerald-950 py-2">${it.ar}</div>
+        <div dir="rtl" class="arabic-text text-5xl sm:text-7xl font-bold text-emerald-950 py-2">${window.muhAr ? window.muhAr(it.ar, activeMuhtelifeVerb) : it.ar}</div>
         <div class="${muhtelifeCardRevealed ? '' : 'hidden'} space-y-1 p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
           <div class="text-sm sm:text-base font-extrabold text-stone-900">${escapeHtml(it.siga)}</div>
           <div class="text-sm font-semibold text-stone-700">${escapeHtml(it.meaning)}</div>
@@ -1358,7 +1360,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <button type="button" onclick="startQuiz(lastQuizCountOverride)"
+        <button type="button" onclick="repeatLastQuiz()"
           class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">
           🔄 Aynı Ayarlarla Tekrar Çöz
         </button>
@@ -3388,6 +3390,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     let activeMuhtelifeVerb = 'nasara';
     let activeMuhtelifeCategory = 'mucerred';
     let lastQuizCountOverride = null;
+    let quizCustomMeta = null;      // özel quiz (telafi / yanlış tekrarı) başlığı
+    let lastQuizCustom = null;      // son özel quiz: { meta, replay }
+    let wrongQuestionObjs = [];     // bu oturumda yanlış yapılan soru objeleri
 
     // Sîga Çözümleme durumu
     const BUILDER_TENSES = ['Mâzî', 'Muzâri', 'Emr-i Hâzır', 'Nehy-i Hâzır', 'Emr-i Gâib', 'Nehy-i Gâib', 'Cahd-ı Mutlak (لَمْ)'];
@@ -4199,8 +4204,11 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         wrongReviews.push({
           prompt: `${q.reviewPrompt} (Seçiminiz: ${userComboText})`,
           answer: q.reviewAnswer,
-          reason: 'Yanlış çözümleme'
+          reason: 'Yanlış çözümleme',
+          verbId: q.verbId || '',
+          ar: q.learnArabic || ''
         });
+        wrongQuestionObjs.push(q);
         playTone('wrong');
         if (fb) {
           fb.className = 'min-h-[44px] flex items-center text-sm sm:text-base font-extrabold px-4 py-2 rounded-2xl bg-rose-100 text-rose-900 border border-rose-300';
@@ -4518,12 +4526,23 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       });
     }
 
+    window.__bqBase = buildQuestions; // sarmalayıcısız ham soru üretici (telafi quizi için)
+
     // ================= QUİZ BAŞLATMA & SORU EKRANI =================
-    function startQuiz(countOverride = null) {
+    function startQuiz(countOverride = null, custom = null) {
       initializeAudio();
       lastQuizCountOverride = countOverride || null;
       const limit = countOverride || selectedCount;
-      let generated = buildQuestions(limit);
+      let generated;
+      if (custom && Array.isArray(custom.questions)) {
+        quizCustomMeta = custom.meta || null;
+        lastQuizCustom = { meta: custom.meta || null, replay: typeof custom.replay === 'function' ? custom.replay : null };
+        generated = custom.questions.slice();
+      } else {
+        quizCustomMeta = null;
+        lastQuizCustom = null;
+        generated = buildQuestions(limit);
+      }
 
       if (generated.length === 0) {
         showToast('⚠️ Seçilen filtrelere uygun soru bulunamadı.');
@@ -4547,6 +4566,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       answered = false;
       isPaused = false;
       wrongReviews = [];
+      wrongQuestionObjs = [];
       sessionVerbStats = {};
       sessionSigaStats = {};
       teamScores = Array(selectedTeamCount).fill(0);
@@ -4569,7 +4589,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         turnBanner?.classList.add('hidden');
       }
 
-      const modeObj = TEST_MODES.find(m => m.id === selectedTestMode);
+      const modeObj = quizCustomMeta || TEST_MODES.find(m => m.id === selectedTestMode);
       const modeBadge = document.getElementById('question-mode-badge');
       if (modeBadge && modeObj) modeBadge.textContent = `${modeObj.icon} ${modeObj.title}`;
 
@@ -4993,7 +5013,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         }
       } else {
         wrongCount++;
-        wrongReviews.push({ prompt: q.reviewPrompt, answer: q.reviewAnswer, reason: 'Yanlış cevap' });
+        wrongReviews.push({ prompt: q.reviewPrompt, answer: q.reviewAnswer, reason: 'Yanlış cevap', verbId: q.verbId || '', ar: q.learnArabic || '' });
+        wrongQuestionObjs.push(q);
         playTone('wrong');
         if (fb) {
           fb.className = 'min-h-[44px] flex items-center text-sm sm:text-base font-extrabold px-4 py-2 rounded-2xl bg-rose-100 text-rose-900 border border-rose-300';
@@ -5016,7 +5037,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const q = questions[currentIdx];
       recordQuestionStat(q, false);
       wrongCount++;
-      wrongReviews.push({ prompt: q.reviewPrompt, answer: q.reviewAnswer, reason: 'Süre doldu' });
+      wrongReviews.push({ prompt: q.reviewPrompt, answer: q.reviewAnswer, reason: 'Süre doldu', verbId: q.verbId || '', ar: q.learnArabic || '' });
+      wrongQuestionObjs.push(q);
       playTone('timeout');
 
       if (q.isBuilder) {
@@ -5063,11 +5085,19 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (bodyEl) bodyEl.textContent = q.learnBody || '';
       if (arEl) {
         if (q.learnArabic) {
-          arEl.textContent = q.learnArabic;
+          if (typeof window.highlightArabicMorphemes === 'function' && q.verbId) arEl.innerHTML = window.highlightArabicMorphemes(q.learnArabic, q.verbId);
+          else arEl.textContent = q.learnArabic;
           arEl.classList.remove('hidden');
         } else {
           arEl.classList.add('hidden');
         }
+      }
+      let lg = document.getElementById('learning-box-legend');
+      if (!lg && arEl && arEl.parentNode) { lg = document.createElement('div'); lg.id = 'learning-box-legend'; lg.className = 'w-full'; arEl.parentNode.appendChild(lg); }
+      if (lg) {
+        const show = !!(q.learnArabic && q.verbId && arEl && /morph-/.test(arEl.innerHTML));
+        lg.innerHTML = show && window.morphLegendHtml ? window.morphLegendHtml() : '';
+        lg.classList.toggle('hidden', !show);
       }
       box.classList.remove('hidden');
     }
@@ -5154,8 +5184,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         const modeObj = TEST_MODES.find(m => m.id === selectedTestMode);
         if (window.CloudAuth && typeof window.CloudAuth.saveQuizResult === 'function') {
           window.CloudAuth.saveQuizResult({
-            modeId: selectedTestMode,
-            mode: modeObj ? modeObj.title : selectedTestMode,
+            modeId: quizCustomMeta ? quizCustomMeta.id : selectedTestMode,
+            mode: quizCustomMeta ? `${quizCustomMeta.icon} ${quizCustomMeta.title}` : (modeObj ? modeObj.title : selectedTestMode),
             verb: selectedVerb,
             score,
             correct: correctCount,
@@ -5173,15 +5203,23 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (wrongReviews.length > 0 && revWrap && revList) {
         revWrap.classList.remove('hidden');
         if (revBadge) revBadge.textContent = `${wrongReviews.length} Soru`;
-        revList.innerHTML = wrongReviews.map(w => `
+        const retryN = wrongQuestionObjs.length;
+        const retryBtn = (retryN && gameMode !== 'team') ? `<button type="button" id="retry-wrong-btn" onclick="retryWrongQuestions()" class="w-full px-4 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-sm transition">🔁 Yalnızca Bu Yanlışları Tekrar Çöz (${retryN} Soru)</button>` : '';
+        const hasMorph = typeof window.highlightArabicMorphemes === 'function';
+        revList.innerHTML = retryBtn + wrongReviews.map(w => {
+          const colored = (hasMorph && w.ar && w.verbId) ? window.highlightArabicMorphemes(w.ar, w.verbId) : '';
+          const promptIsAr = w.ar && String(w.prompt).trim() === String(w.ar).trim();
+          return `
           <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <div dir="auto" class="font-extrabold text-sm sm:text-base text-stone-800">${escapeHtml(w.prompt)}</div>
+              ${promptIsAr && colored
+                ? `<div dir="rtl" class="arabic-text text-2xl font-bold text-stone-800">${colored}</div>`
+                : `<div dir="auto" class="font-extrabold text-sm sm:text-base text-stone-800">${escapeHtml(w.prompt)}</div>${colored ? `<div dir="rtl" class="arabic-text text-xl font-bold mt-1">${colored}</div>` : ''}`}
               <div class="text-xs sm:text-sm font-bold text-emerald-800 mt-0.5">✔ Doğru: ${escapeHtml(w.answer)}</div>
             </div>
             <span class="text-xs font-extrabold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-xl self-start sm:self-center shrink-0">${escapeHtml(w.reason)}</span>
           </div>
-        `).join('');
+        `; }).join('') + ((hasMorph && wrongReviews.some(w => w.ar && w.verbId)) ? window.morphLegendHtml() : '');
       } else if (revWrap) {
         revWrap.classList.add('hidden');
       }
@@ -5365,7 +5403,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <span class="min-w-0"><span class="block font-semibold text-sm sm:text-base text-stone-800">${escapeHtml(item.siga)}</span>${item.meaning ? `<span class="block text-xs sm:text-sm text-stone-500 mt-0.5">${escapeHtml(item.meaning)}</span>` : ''}</span>
             </div>
             <div dir="rtl" class="arabic-text text-2xl sm:text-3xl font-bold text-center px-3.5 py-1 rounded-xl min-w-[115px] sm:min-w-[160px] text-emerald-950 bg-stone-50 border border-stone-200/80 shrink-0">
-              ${item.ar}
+              ${window.muhAr ? window.muhAr(item.ar, activeVerbObj.id) : item.ar}
             </div>
           </div>
         `).join(''));
@@ -11563,9 +11601,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-7';
+    const APP_VERSION = '2026.12.19-8';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-8', d: '2026-12-19', t: 'Zayıf sîga telafisi ve kök–ek renkleri', items: ['🎯 En çok zorlandığın sîgalardan (en fazla 15) özel telafi quizi: Analiz ekranında ve ana sayfada "Zayıf Sîgalarım" butonu', '🔁 Sonuç ekranında "Yalnızca Bu Yanlışları Tekrar Çöz" butonu ile hatalı soruları hemen yeniden çözebilirsin', '🎨 Cevaptan sonra açılan Öğrenme Özeti\'nde, hata tekrarında ve Emsile-i Muhtelife tablosunda kelimeler renkli: kök yeşil, ön ek ve edat mavi, kalıp eki mor, şahıs/çoğul eki turuncu', '🖌️ Emsile-i Muhtelife\'de "Kök–Ek Renkleri" düğmesiyle renkleri açıp kapatabilirsin'] },
       { v: '2026.12.19-7', d: '2026-12-19', t: 'Canlı sıralama ekranı', items: ['🏆 Sıralamada ilk üçe yükselen podyum, düşen madalyalar ve uçuşan taç', '🔢 Puanlar sayarak artıyor, satırlar sırayla kayarak geliyor', '💚 Kendi satırın parlıyor ve otomatik olarak ekrana kayıyor; bir üst sıraya kaç puan kaldığını görüyorsun', '🎉 İlk üçteysen konfeti patlıyor'] },
       { v: '2026.12.19-6', d: '2026-12-19', t: 'Öğretmen için öğrenci sonuçları', items: ['👋 Kayıtta adını ve soyadını yazıyorsun; adın yalnızca öğretmene görünür, sıralamada çıkmaz', '📊 Çözdüğün testlerin sonuçları öğretmenine iletilir, böylece sana daha iyi yardım edebilir', '📶 İnternet yokken çözdüğün testler kaybolmaz, bağlantı gelince gönderilir'] },
       { v: '2026.12.19-5', d: '2026-12-19', t: 'Canlı oyun düzeltmesi', items: ['🚨 Canlı oyunlarda öğrenci telefonuna soru gelmemesi hatası giderildi', '⏸️ Öğretmen duraklattığında tüm oyunlar ve dalış süresi tamamen duruyor; duraklatmada ekranı kapanan öğrenci ceza almıyor', '📣 "Oyundan çıktı" bildirimi artık yalnızca öğretmen ekranında', '♜ Krallıklar: bitişik boş kare yoksa bayrak hakkı verilmiyor', '❤️ 3 Canlı Oyun sonuçları fiil ve sîga istatistikleriyle kaydediliyor', '🧩 Eşleştirmede yanlış kart rengi düzeltildi; ⋯ menüsünde ses düğmesi yazılı'] },
@@ -12300,6 +12339,200 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function boot() {
       setInterval(nameCheck, 2500); setTimeout(flush, 5000); setInterval(flush, 60000);
       if (codeNow() && role() !== 'admin') setTimeout(pushSummary, 6000);
+    }
+    if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
+  })();
+  </script>
+  <style id="morph-css">
+    .morph-root{color:#166534!important;font-weight:700}
+    .morph-prefix,.morph-edat{color:#1d4ed8!important}
+    .morph-infix{color:#7e22ce!important}
+    .morph-suffix{color:#b45309!important}
+    html.dark .morph-root{color:#4ade80!important}
+    html.dark .morph-prefix,html.dark .morph-edat{color:#60a5fa!important}
+    html.dark .morph-infix{color:#c084fc!important}
+    html.dark .morph-suffix{color:#fbbf24!important}
+    .morph-legend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2rem .8rem;font-size:11px;font-weight:800;color:#57534e;padding:.35rem 0 0}
+    html.dark .morph-legend{color:#d6d3d1}
+    .morph-legend span{white-space:nowrap}
+    .weak-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.55rem .85rem;border-radius:999px;font-weight:800;font-size:.8rem;background:#fff1f2;color:#9f1239;border:2px solid #fda4af;transition:transform .15s}
+    .weak-pill:hover{transform:translateY(-1px);background:#ffe4e6}
+    .weak-pill.hidden{display:none}
+    .weak-pill b{background:#e11d48;color:#fff;border-radius:999px;padding:0 .45rem;font-size:.72rem}
+    html.dark .weak-pill{background:rgba(225,29,72,.16);color:#fecdd3;border-color:rgba(251,113,133,.55)}
+  </style>
+  <script>
+  // ===== ZAYIF SÎGA TELAFİ QUIZI + HATA TEKRARI + KÖK–EK RENKLENDİRME =====
+  (function () {
+    // ---------- KÖK–EK (MORFEM) RENKLENDİRME ----------
+    const MARK_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+    const MARK_G = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+    const EDAT = new Set(['لم', 'لما', 'ما', 'لا', 'لن']);
+    const PREF = new Set(['ا', 'أ', 'إ', 'آ', 'ٱ', 'ي', 'ت', 'ن', 'ل', 'م', 'و', 'ف', 'س']);
+    const INFIX = new Set(['ا', 'و', 'ي']);
+    const esc = t => (typeof escapeHtml === 'function' ? escapeHtml(t) : String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
+    // harf + kendisini izleyen hareke/şedde/sükûn = tek küme
+    function clusters(w) { const out = []; for (const ch of w) { if (MARK_RE.test(ch) && out.length) out[out.length - 1].t += ch; else out.push({ b: ch, t: ch }); } return out; }
+    function findRoot(cl, r, strict) {
+      let best = null;
+      for (let i = 0; i < cl.length; i++) {
+        if (cl[i].b !== r[0]) continue;
+        const pre = cl.slice(0, i);
+        if (strict && (pre.length > 3 || pre.some(c => !PREF.has(c.b)))) continue;
+        for (let j = i + 1; j < cl.length && j - i - 1 <= 2; j++) {
+          if (cl[j].b !== r[1]) continue;
+          for (let k = j + 1; k < cl.length && k - j - 1 <= 2; k++) {
+            if (cl[k].b !== r[2]) continue;
+            const mid = cl.slice(i + 1, j).concat(cl.slice(j + 1, k));
+            if (strict && mid.some(c => !INFIX.has(c.b))) continue;
+            const sc = mid.length * 100 + k * 2 - i; // önce en az araya giren harf, sonra en kısa gövde
+            if (!best || sc < best.sc) best = { i, j, k, sc };
+          }
+        }
+      }
+      return best;
+    }
+    function paintWord(w, r) {
+      const cl = clusters(w);
+      const m = findRoot(cl, r, true) || findRoot(cl, r, false);
+      if (!m) return null;
+      const cls = cl.map((c, x) => x < m.i ? 'morph-prefix' : x > m.k ? 'morph-suffix' : (x === m.i || x === m.j || x === m.k) ? 'morph-root' : 'morph-infix');
+      let html = '', cur = null, buf = '';
+      cl.forEach((c, x) => { if (cls[x] !== cur) { if (buf) html += '<span class="' + cur + '">' + esc(buf) + '</span>'; cur = cls[x]; buf = ''; } buf += c.t; });
+      if (buf) html += '<span class="' + cur + '">' + esc(buf) + '</span>';
+      return html;
+    }
+    function highlightArabicMorphemes(arText, verbId) {
+      const raw = String(arText == null ? '' : arText).replace(/<\/?mark>/g, '').trim();
+      const v = (typeof VERBS !== 'undefined') ? VERBS[verbId] : null;
+      if (!raw || !v || !v.c1 || !v.c2 || !v.c3) return esc(raw);
+      const r = [v.c1, v.c2, v.c3];
+      const words = raw.split(/\s+/);
+      const out = []; let i = 0, done = false;
+      while (i < words.length - 1 && EDAT.has(words[i].replace(MARK_G, ''))) { out.push('<span class="morph-edat">' + esc(words[i]) + '</span>'); i++; }
+      for (; i < words.length; i++) {
+        if (!done) { const h = paintWord(words[i], r); if (h) { out.push(h); done = true; continue; } }
+        out.push(esc(words[i]));
+      }
+      return done ? out.join(' ') : esc(raw);
+    }
+    function morphLegendHtml() {
+      return '<div class="morph-legend" aria-label="Renk anahtarı"><span><span class="morph-root">●</span> Kök</span><span><span class="morph-prefix">●</span> Ön ek / Edat</span><span><span class="morph-infix">●</span> Kalıp eki</span><span><span class="morph-suffix">●</span> Şahıs / Çoğul eki</span></div>';
+    }
+    const MK = 'siga_morph_v1';
+    function morphColorsOn() { try { return localStorage.getItem(MK) !== '0'; } catch (e) { return true; } }
+    function toggleMorphColors() { try { localStorage.setItem(MK, morphColorsOn() ? '0' : '1'); } catch (e) {} if (typeof renderMuhtelifeScreen === 'function') renderMuhtelifeScreen(); }
+    window.highlightArabicMorphemes = highlightArabicMorphemes;
+    window.morphLegendHtml = morphLegendHtml;
+    window.morphColorsOn = morphColorsOn;
+    window.toggleMorphColors = toggleMorphColors;
+    window.muhAr = (ar, vid) => morphColorsOn() ? highlightArabicMorphemes(ar, vid) : ar;
+
+    // ---------- ZAYIF SÎGA TELAFİ ----------
+    function weakEntries() {
+      const st = (typeof userProfile !== 'undefined' && userProfile && userProfile.sigaStats) || {};
+      return Object.entries(st).map(([key, s]) => {
+        const total = +s.total || 0, correct = +s.correct || 0;
+        return { key, verbId: s.verbId, siga: s.siga || '', ar: s.ar || '', total, correct, wrong: total - correct, pct: total ? correct / total : 1 };
+      }).filter(s => s.wrong > 0 && s.verbId && VERBS[s.verbId])
+        .sort((a, b) => a.pct - b.pct || b.wrong - a.wrong);
+    }
+    function buildWeakSigaQuestions(limit) {
+      const list = weakEntries().slice(0, limit || 15);
+      if (!list.length) return [];
+      const base = window.__bqBase || buildQuestions;
+      const prev = { m: selectedTestMode, v: selectedVerb, t: selectedTense };
+      const cache = {};
+      const pool = (mode, verb) => {
+        const k = mode + '|' + verb;
+        if (!cache[k]) { selectedTestMode = mode; selectedVerb = verb; selectedTense = 'all'; let qs = []; try { qs = base(5000) || []; } catch (e) { console.error(e); } cache[k] = qs; }
+        return cache[k];
+      };
+      const out = [];
+      try {
+        list.forEach((s, idx) => {
+          const isMuh = /Muhtelife:/.test(s.key) || /Muhtelife:/.test(s.siga);
+          const modes = isMuh ? ['emsile_muhtelife']
+            : (idx % 2 ? ['ar_to_meaning', 'ar_to_siga'] : ['ar_to_siga', 'ar_to_meaning']).concat('ayet_hadis');
+          for (const m of modes) {
+            const q = pool(m, s.verbId).find(x => x && x.sigaKey === s.key);
+            if (q) { out.push(q); return; }
+          }
+          if (!isMuh && s.siga) {
+            const a = pool('ayet_hadis', s.verbId).find(x => x && x.options && x.options[x.correctIdx] && String(x.options[x.correctIdx].text).includes(s.siga));
+            if (a) out.push(Object.assign({}, a, { sigaKey: s.key, sigaLabel: s.siga }));
+          }
+        });
+      } finally { selectedTestMode = prev.m; selectedVerb = prev.v; selectedTense = prev.t; }
+      return typeof shuffle === 'function' ? shuffle(out) : out;
+    }
+    function startWeakSigaQuiz() {
+      const qs = buildWeakSigaQuestions(15);
+      if (!qs.length) { showToast(weakEntries().length ? '⚠️ Telafi soruları hazırlanamadı.' : '🎉 Henüz hatalı sîgan yok. Önce birkaç quiz çöz!'); return; }
+      gameMode = 'single';
+      startQuiz(qs.length, { questions: qs, meta: { id: 'weak_remedial', title: 'Zayıf Sîga Telafi', icon: '🎯' }, replay: startWeakSigaQuiz });
+    }
+    function cloneQ(q) {
+      const c = Object.assign({}, q);
+      if (!q.isBuilder && Array.isArray(q.options) && q.options.length > 1) {
+        const order = shuffle(q.options.map((_, i) => i));
+        c.options = order.map(i => Object.assign({}, q.options[i]));
+        c.correctIdx = order.indexOf(q.correctIdx);
+      }
+      return c;
+    }
+    function retryWrongQuestions() {
+      const src = [...new Set(wrongQuestionObjs || [])];
+      if (!src.length) { showToast('🎉 Tekrar edilecek yanlış soru yok.'); return; }
+      const run = () => { gameMode = 'single'; startQuiz(src.length, { questions: shuffle(src.map(cloneQ)), meta: { id: 'wrong_retry', title: 'Yanlışları Tekrar', icon: '🔁' }, replay: run }); };
+      run();
+    }
+    function repeatLastQuiz() {
+      if (lastQuizCustom && typeof lastQuizCustom.replay === 'function') return lastQuizCustom.replay();
+      return startQuiz(lastQuizCountOverride);
+    }
+    window.buildWeakSigaQuestions = buildWeakSigaQuestions;
+    window.startWeakSigaQuiz = startWeakSigaQuiz;
+    window.retryWrongQuestions = retryWrongQuestions;
+    window.repeatLastQuiz = repeatLastQuiz;
+    window.__weakEntries = weakEntries;
+
+    // ---------- GİRİŞ NOKTALARI ----------
+    function refreshWeakUI() {
+      const n = weakEntries().length, shown = Math.min(n, 15);
+      const wl = document.getElementById('prog-weak-sigas');
+      if (wl) {
+        let b = document.getElementById('prog-weak-cta');
+        if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'prog-weak-cta'; b.onclick = () => startWeakSigaQuiz(); b.className = 'mt-3 w-full px-4 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md transition'; wl.insertAdjacentElement('afterend', b); }
+        b.textContent = '🎯 Zayıf Sîgalarla Telafi Quizi Başlat (' + shown + ' Sîga)';
+        b.classList.toggle('hidden', n < 1);
+      }
+      const hb = document.querySelector('#welcome-screen [onclick="quickStartNow()"]');
+      if (hb) {
+        let p = document.getElementById('home-weak-pill');
+        if (!p) { p = document.createElement('button'); p.type = 'button'; p.id = 'home-weak-pill'; p.className = 'weak-pill'; p.onclick = () => startWeakSigaQuiz(); hb.insertAdjacentElement('afterend', p); }
+        p.innerHTML = '<span>🎯</span><span>Zayıf Sîgalarım</span><b>' + shown + '</b>';
+        p.setAttribute('aria-label', 'Zayıf sîgalarla telafi quizi (' + shown + ' sîga)');
+        p.classList.toggle('hidden', n < 3);
+      }
+    }
+    window.refreshWeakUI = refreshWeakUI;
+    const _rp = window.renderProgressUI;
+    if (typeof _rp === 'function') {
+      window.renderProgressUI = function () { const r = _rp.apply(this, arguments); try { refreshWeakUI(); } catch (e) { console.error(e); } return r; };
+      if (window.CloudAuth) window.CloudAuth.renderProgressUI = window.renderProgressUI;
+    }
+    function hookSave() {
+      if (!window.CloudAuth || typeof window.CloudAuth.saveQuizResult !== 'function') return setTimeout(hookSave, 100);
+      if (window.CloudAuth.__weakHook) return;
+      const o = window.CloudAuth.saveQuizResult;
+      window.CloudAuth.saveQuizResult = async function () { const out = await o.apply(this, arguments); try { refreshWeakUI(); } catch (e) {} return out; };
+      window.CloudAuth.__weakHook = true;
+    }
+    function boot() {
+      hookSave(); refreshWeakUI(); setTimeout(refreshWeakUI, 1500);
+      const ws = document.getElementById('welcome-screen');
+      if (ws) new MutationObserver(() => { if (!ws.classList.contains('hidden')) refreshWeakUI(); }).observe(ws, { attributes: true, attributeFilter: ['class'] });
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();
