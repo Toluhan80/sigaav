@@ -3330,6 +3330,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       { id: 'ar_to_siga', title: 'Arapça → Sîga', desc: 'Arapça fiil verilir, sîga istenir', icon: '📖' },
       { id: 'ar_to_meaning', title: 'Arapça → Anlam', desc: 'Arapça fiil verilir, anlam istenir', icon: '💬' },
       { id: 'siga_builder', title: 'Sîga Çözümleme', desc: 'Zaman + Sayı + Cinsiyet + Şahıs kur', icon: '🧩' },
+      { id: 'confusables', title: 'Karıştırılanlar Düellosu', desc: 'Aynı kökten farklı bablar ve hareke tuzakları', icon: '⚔️' },
       { id: 'emsile_muhtelife', title: 'Emsile-i Muhtelife', get desc() { return Object.keys(MUHTELIFE_DB).length + ' fiilin Muhtelife sîgaları'; }, icon: '📚' },
       { id: 'ayet_hadis', title: 'Ayet & Hadis', get desc() { return AYET_HADIS_QUESTIONS.length + ' soruluk Ayet/Hadis Sîga Avı'; }, icon: '🕌' }
     ];
@@ -4272,6 +4273,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     // İpucu sonrası kazanılacak gerçek puan (hız çarpanı dahil)
     function hintPts(base) { return Math.round(base * (timerEnabled && window.speedMult ? window.speedMult(questionDuration) : 1)); }
     function buildQuestions(countLimit) {
+      // 0. KARIŞTIRILANLAR DÜELLOSU (soru üretici: PAKETLER modülü)
+      if (selectedTestMode === 'confusables') {
+        return typeof window.buildConfusablesQuestions === 'function' ? window.buildConfusablesQuestions(countLimit) : [];
+      }
       // 1. AYET & HADİS MODU
       if (selectedTestMode === 'ayet_hadis') {
         const filtered = AYET_HADIS_QUESTIONS.filter(q => ayetMatches(q, selectedVerb));
@@ -5099,6 +5104,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         lg.innerHTML = show && window.morphLegendHtml ? window.morphLegendHtml() : '';
         lg.classList.toggle('hidden', !show);
       }
+      try { if (typeof window.__learnExtras === 'function') window.__learnExtras(q); } catch (e) {}
       box.classList.remove('hidden');
     }
 
@@ -7361,6 +7367,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       } catch (e) {}
       try { const lc = JSON.parse(localStorage.getItem('siga_avi_ogrenci_kodu') || '""'); if (lc) localStorage.removeItem('siga_live_hist_' + lc); } catch (e) {}
       try { localStorage.removeItem('siga_avi_survival_best_v1'); if (typeof loadSurvivalBest === 'function') loadSurvivalBest(); } catch (e) {}
+      try { if (window.__leitner) window.__leitner.clear(); } catch (e) {}
       const saved = saveLocalCache();
       try { if (window.__siga_store_now) window.__siga_store_now(); } catch (e) {}
       renderProgressUI();
@@ -8848,7 +8855,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     let opened = false;
     peer = new window.Peer(PREFIX + pin, ICE_CFG);
     peer.on('open', () => {
-      opened = true;
+      // sinyal sunucusuna yeniden bağlanınca PeerJS 'open'ı tekrar tetikler: oyunu SIFIRLAMA, yalnızca rozeti güncelle
+      if (opened) { hostNet('ok'); return; }
+      opened = true; hostNet('ok');
       players = new Map();
       H = { game: gameKind, mon: -MON_GAP, stats: [], kicked: new Set(), pin, count, dur, phase: 'lobby', qs: [], qi: -1, answers: new Map(), qStart: 0, trackLen: 0, rr: null, phoneOnly, tk: [], tower: towerMode && gameKind === 'rr', ck: ckMode && gameKind === 'rr', tt: ttMode && gameKind === 'rr' };
       lobby();
@@ -8858,8 +8867,18 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (!opened && e && e.type === 'unavailable-id' && attempt < 6) { try { peer.destroy(); } catch (x) {} return openRoom(count, dur, attempt + 1); }
       if (!opened) { const m = $('lh-msg'); if (m) m.textContent = 'Oda açılamadı: ' + ((e && e.type) || 'bağlantı hatası'); const g = $('lh-go'); if (g) g.disabled = false; }
     });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    peer.on('disconnected', () => { hostNet('re'); try { peer.reconnect(); } catch (e) {} });
   }
+  // Öğretmen ekranı bağlantı rozeti: 🟢 Oda Aktif / 🟡 Yeniden Bağlanıyor
+  function hostNet(st) {
+    let b = document.getElementById('lh-net');
+    if (st === 'off') { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'lh-net'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    b.className = st === 'ok' ? 'ok' : 're';
+    b.textContent = st === 'ok' ? '🟢 Oda Aktif' : '🟡 Yeniden Bağlanıyor…';
+  }
+  window.addEventListener('offline', () => { if (role === 'host' && H) hostNet('re'); });
+  window.addEventListener('online', () => { if (role === 'host' && H && peer && !peer.disconnected) hostNet('ok'); });
 
   function joinUrl() {
     let base = ''; try { base = localStorage.getItem('siga_live_url') || ''; } catch (e) {}
@@ -9779,20 +9798,53 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     if (pin.length === 4 && savedName() && autoJoin) setTimeout(() => $('lp-go') && $('lp-go').click(), 50);
     else if (pin.length === 4) setTimeout(() => $('lp-name') && $('lp-name').focus(), 50);
   }
-  async function connectTo(pin) {
-    lastPin = pin; try { sessionStorage.setItem('siga_live_pin', pin); } catch (e) {} $('lp-msg').textContent = 'Bağlanılıyor…'; $('lp-go').disabled = true;
-    try { await loadPeer(); } catch (e) { return joinView(pin, 'İnternet bağlantısı kurulamadı.'); }
+  // Otomatik yeniden bağlanma: 1 sn → 2 sn → 4 sn → 8 sn (en fazla 4 deneme)
+  const RC_DELAYS = [1000, 2000, 4000, 8000];
+  let connGen = 0, rcTry = 0, rcT = null;
+  function rcStrip(txt) {
+    let s = document.getElementById('lp-rc');
+    if (!txt) { if (s) s.remove(); return; }
+    if (!s) { s = document.createElement('div'); s.id = 'lp-rc'; s.setAttribute('role', 'status'); document.body.appendChild(s); }
+    s.textContent = txt;
+  }
+  function rcStop() { clearTimeout(rcT); rcT = null; rcTry = 0; rcStrip(''); }
+  function rcNext() {
+    clearTimeout(rcT);
+    if (role !== 'player' || !P || !lastPin) return rcStop();
+    if (rcTry >= RC_DELAYS.length) { rcStop(); return pView('lost'); }
+    const n = rcTry + 1; rcStrip('🔄 Yeniden bağlanılıyor (' + n + '/' + RC_DELAYS.length + ')…');
+    rcT = setTimeout(() => {
+      rcTry = n;
+      connectTo(lastPin, { silent: true, onOk: () => rcStop(), onFail: () => rcNext() });
+    }, RC_DELAYS[rcTry]);
+  }
+  window.__liveRc = { state: () => ({ tries: rcTry, active: !!rcT || !!document.getElementById('lp-rc') }) };
+  async function connectTo(pin, opt) {
+    const silent = !!(opt && opt.silent), gen = ++connGen;
+    lastPin = pin; try { sessionStorage.setItem('siga_live_pin', pin); } catch (e) {}
+    if (!silent) { rcStop(); const lm = $('lp-msg'), lg = $('lp-go'); if (lm) lm.textContent = 'Bağlanılıyor…'; if (lg) lg.disabled = true; }
+    try { await loadPeer(); } catch (e) { if (silent) return opt.onFail && opt.onFail(); return joinView(pin, 'İnternet bağlantısı kurulamadı.'); }
+    if (gen !== connGen) return;
     try { if (peer) peer.destroy(); } catch (e) {}
     peer = new window.Peer(undefined, ICE_CFG);
     myKey = getKey();
-    const fail = m => { clearTimeout(joinTimeout); try { peer && peer.destroy(); } catch (e) {} joinView(pin, m); };
-    joinTimeout = setTimeout(() => fail('Oda bulunamadı. PIN\'i kontrol et ya da ağ bağlantısı engelli olabilir.'), 12000);
+    let settled = false;
+    const fail = m => {
+      if (settled || gen !== connGen) return; settled = true;
+      clearTimeout(joinTimeout); try { peer && peer.destroy(); } catch (e) {}
+      if (silent) { if (opt.onFail) opt.onFail(); } else joinView(pin, m);
+    };
+    joinTimeout = setTimeout(() => fail('Oda bulunamadı. PIN\'i kontrol et ya da ağ bağlantısı engelli olabilir.'), silent ? 7000 : 12000);
     peer.on('error', e => { if (e && e.type === 'peer-unavailable') fail('Bu PIN ile açık bir oyun yok.'); else if (!conn || !conn.open) fail('Bağlantı hatası: ' + ((e && e.type) || '')); });
     peer.on('open', () => {
+      if (gen !== connGen) return;
       conn = peer.connect(PREFIX + pin, { reliable: true });
-      conn.on('open', () => { clearTimeout(joinTimeout); conn.send({ t: 'hello', key: myKey, name: cleanName((avatar() ? avatar() + ' ' : '') + savedName()) }); });
+      conn.on('open', () => { if (gen !== connGen) return; settled = true; clearTimeout(joinTimeout); conn.send({ t: 'hello', key: myKey, name: cleanName((avatar() ? avatar() + ' ' : '') + savedName()) }); if (silent && opt.onOk) opt.onOk(); });
       conn.on('data', onPlayerMsg);
-      conn.on('close', () => { if (role === 'player' && P) pView('lost'); });
+      conn.on('close', () => {
+        if (gen !== connGen) return; // eski bağlantı (yeni deneme başladı) — yok say
+        if (role === 'player' && P) { if (!settled) return; rcNext(); }
+      });
       conn.on('error', () => {});
     });
   }
@@ -10183,6 +10235,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     if (role === 'host' && notify) setTimeout(() => { try { pr && pr.destroy(); } catch (e) {} }, 500);
     else { try { pr && pr.destroy(); } catch (e) {} }
     players = new Map(); H = null; P = null;
+    hostNet('off'); rcStop();
   }
   const _home = window.goToHome;
   window.__liveConfirmLeave = function () {
@@ -11377,82 +11430,244 @@ window.addEventListener('error',function(e){bar((e.message||'bilinmeyen')+(e.lin
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('söz: '+((r&&r.message)||r))});})();
 </script>
   <!-- ========================================================= -->
-  <!-- GÜNLÜK TEKRAR (aralıklı tekrar) + SERİ + HAFTALIK HEDEF   -->
+  <!-- ARALIKLI TEKRAR (LEITNER, 4 KUTU) + GÜNLÜK HEDEF + SERİ   -->
   <!-- Yalnızca bu cihazda, öğrenci koduna bağlı; sunucu yok.     -->
   <!-- ========================================================= -->
   <script>
   (function () {
     'use strict';
-    const DAY = 864e5, STEPS = [0.5, 2, 5, 12];
+    const DAY = 864e5, BOX_DAYS = [1, 3, 7, 21], LKEY = 'siga_avi_leitner_v1', GOALS = [10, 15, 20, 30];
     const codeOf = () => { try { const c = JSON.parse(localStorage.getItem('siga_avi_ogrenci_kodu') || '""'); return c || 'yerel'; } catch (e) { return 'yerel'; } };
-    const KEY = () => 'siga_srs_v1_' + codeOf();
-    const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY()) || '{}'); return { items: d.items || {}, days: Array.isArray(d.days) ? d.days : [], goal: d.goal || 5 }; } catch (e) { return { items: {}, days: [], goal: 5 }; } };
-    const save = d => { try { d.days = d.days.slice(-90); localStorage.setItem(KEY(), JSON.stringify(d)); } catch (e) {} };
-    const dkey = (t) => { const x = new Date(t == null ? Date.now() : t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-    function streak(days) {
-      const set = new Set(days); let n = 0, t = Date.now();
-      if (!set.has(dkey(t))) t -= DAY;
-      while (set.has(dkey(t))) { n++; t -= DAY; }
-      return n;
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dkey = t => { const x = new Date(t == null ? Date.now() : t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    const readAll = () => { try { const a = JSON.parse(localStorage.getItem(LKEY) || '{}'); return a && typeof a === 'object' ? a : {}; } catch (e) { return {}; } };
+    const writeAll = a => { try { localStorage.setItem(LKEY, JSON.stringify(a)); } catch (e) {} };
+
+    // ---------- Leitner kutuları ----------
+    // Eski "Günlük Tekrar" (siga_srs_v1_<kod>) kayıtları ilk açılışta kutulara taşınır: basamak 0→K1, 1→K2, 2→K3, 3→K4
+    function migrate(d, c) {
+      try {
+        const old = JSON.parse(localStorage.getItem('siga_srs_v1_' + c) || 'null'); if (!old) return;
+        Object.entries(old.items || {}).forEach(([k, v]) => {
+          d.items[k] = { box: Math.min(4, (v.b || 0) + 1), nextReviewAt: v.d || Date.now(), verbId: v.v || '', ar: '', siga: v.l || k, modeId: v.m || '' };
+        });
+        d.oldDays = (old.days || []).slice(-90); d.migratedAt = Date.now();
+      } catch (e) {}
     }
-    function weekCount(days) { const set = new Set(days); let n = 0; for (let i = 0; i < 7; i++) if (set.has(dkey(Date.now() - i * DAY))) n++; return n; }
-    function rec(q, ok) {
-      if (!q || !q.sigaKey || !q.modeId) return;
-      const d = load(), today = dkey(); if (!d.days.includes(today)) d.days.push(today);
-      const it = d.items[q.sigaKey];
-      if (!ok) d.items[q.sigaKey] = { m: q.modeId, v: q.verbId || '', l: q.sigaLabel || q.sigaKey, b: 0, d: Date.now() + STEPS[0] * DAY };
-      else if (it) { it.b++; if (it.b >= STEPS.length) delete d.items[q.sigaKey]; else it.d = Date.now() + STEPS[it.b] * DAY; }
+    function load(code) {
+      const c = code || codeOf(), all = readAll();
+      let d = all[c];
+      if (!d || typeof d !== 'object') { d = { items: {} }; migrate(d, c); all[c] = d; writeAll(all); }
+      if (!d.items || typeof d.items !== 'object') d.items = {};
+      return d;
+    }
+    function save(d, code) { const all = readAll(); all[code || codeOf()] = d; writeAll(all); }
+    // Kutu geçişi: yanlış → Kutu 1 (+1 gün); vakti gelmiş doğru → bir üst kutu (K2 +3, K3 +7, K4 +21 gün)
+    function applyResult(key, info, ok, now) {
+      if (!key) return;
+      now = now || Date.now();
+      const d = load(), it = d.items[key];
+      if (!ok) {
+        d.items[key] = { box: 1, nextReviewAt: now + BOX_DAYS[0] * DAY, verbId: info.verbId || (it && it.verbId) || '', ar: info.ar || (it && it.ar) || '', siga: info.siga || (it && it.siga) || key, modeId: info.modeId || (it && it.modeId) || '' };
+      } else if (it && it.nextReviewAt <= now) {
+        it.box = Math.min(4, (it.box || 1) + 1);
+        it.nextReviewAt = now + BOX_DAYS[it.box - 1] * DAY;
+        if (info.ar && !it.ar) it.ar = info.ar;
+      } else return;
       save(d);
     }
-    const dueList = d => Object.entries(d.items).filter(([k, v]) => v.d <= Date.now()).sort((a, b) => a[1].d - b[1].d);
-    // yanlış yapılan soruyu kaydet
+    const dueList = d => Object.entries(d.items).filter(([, v]) => (v.nextReviewAt || 0) <= Date.now()).sort((a, b) => a[1].nextReviewAt - b[1].nextReviewAt);
+    function boxCounts(d) { const c = [0, 0, 0, 0]; Object.values((d || load()).items).forEach(v => { const b = Math.min(4, Math.max(1, v.box || 1)); c[b - 1]++; }); return c; }
+    function clear() {
+      const c = codeOf(), all = readAll(); all[c] = { items: {} }; writeAll(all);
+      try { localStorage.removeItem('siga_srs_v1_' + c); } catch (e) {}
+      try { if (typeof userProfile !== 'undefined' && userProfile) { userProfile.dailyLog = {}; userProfile.streakDays = 0; userProfile.dailyLogSeeded = true; } } catch (e) {}
+      last = ''; render();
+    }
+
+    // ---------- Günlük hedef + tek seri (userProfile.dailyLog) ----------
+    function prof() { return (typeof userProfile !== 'undefined' && userProfile) ? userProfile : null; }
+    function log() {
+      const p = prof(); if (!p) return {};
+      if (!p.dailyLog || typeof p.dailyLog !== 'object') p.dailyLog = {};
+      if (!p.dailyLogSeeded) { // eski Günlük Tekrar serisi kaybolmasın
+        try { (load().oldDays || []).forEach(k => { if (!p.dailyLog[k]) p.dailyLog[k] = 1; }); } catch (e) {}
+        p.dailyLogSeeded = true;
+      }
+      return p.dailyLog;
+    }
+    function streakDays() {
+      const L = log(); let n = 0, t = Date.now();
+      if (!(L[dkey(t)] > 0)) t -= DAY;
+      while (L[dkey(t)] > 0) { n++; t -= DAY; }
+      return n;
+    }
+    function goal() { const p = prof(); const g = p && +p.dailyGoal; return GOALS.includes(g) ? g : 15; }
+    function bumpDaily(n) {
+      const p = prof(); if (!p || !(n > 0)) return;
+      const L = log(), k = dkey(); L[k] = (L[k] || 0) + n;
+      const keys = Object.keys(L).sort(); while (keys.length > 120) delete L[keys.shift()];
+      if (!GOALS.includes(+p.dailyGoal)) p.dailyGoal = 15;
+      p.streakDays = streakDays();
+    }
+    function persist() { try { if (typeof saveLocalCache === 'function') saveLocalCache(); } catch (e) {} try { if (window.__siga_store_now) window.__siga_store_now(); } catch (e) {} }
+    function cycleGoal() { const p = prof(); if (!p) return; const i = GOALS.indexOf(goal()); p.dailyGoal = GOALS[(i + 1) % GOALS.length]; persist(); last = ''; render(); if (typeof showToast === 'function') showToast('🎯 Günlük hedef: ' + p.dailyGoal + ' soru'); }
+
+    // ---------- kayıt kancaları ----------
+    const recent = new Set();
+    const isTeam = () => { try { return gameMode === 'team'; } catch (e) { return false; } };
     const _rqs = window.recordQuestionStat;
-    if (typeof _rqs === 'function') window.recordQuestionStat = function (q, ok) { const r = _rqs.apply(this, arguments); try { rec(q, ok); } catch (e) {} return r; };
-    // enjekte edilebilir soru listesi
+    if (typeof _rqs === 'function') window.recordQuestionStat = function (q, ok) {
+      const r = _rqs.apply(this, arguments);
+      try { if (q && q.sigaKey && !isTeam()) { applyResult(q.sigaKey, { verbId: q.verbId, ar: q.learnArabic, siga: q.sigaLabel, modeId: q.modeId }, !!ok); recent.add(q.sigaKey); } } catch (e) {}
+      return r;
+    };
+    function hookSave() {
+      if (!window.CloudAuth || typeof window.CloudAuth.saveQuizResult !== 'function') return setTimeout(hookSave, 80);
+      if (window.CloudAuth.__leitnerHook) return;
+      const orig = window.CloudAuth.saveQuizResult;
+      window.CloudAuth.saveQuizResult = function (r) {
+        try {
+          if (r && r.total > 0) bumpDaily(r.total); // bireysel quiz, 3 canlı, büyük kaçış, canlı oyun → bugünün sayacı
+          // Soru soru kaydedilmeyen oyunlardan (ör. 3 Canlı, canlı oyun) gelen sîga sonuçları da kutulara işlenir
+          if (r && r.sigaStats && typeof r.sigaStats === 'object') Object.entries(r.sigaStats).forEach(([k, st]) => {
+            if (recent.has(k) || !st || !(st.total > 0)) return;
+            applyResult(k, { verbId: st.verbId, ar: st.ar, siga: st.siga, modeId: r.modeId }, (st.correct || 0) >= st.total);
+          });
+          recent.clear();
+        } catch (e) {}
+        const out = orig.apply(this, arguments); last = ''; setTimeout(render, 50); return out;
+      };
+      window.CloudAuth.__leitnerHook = true;
+    }
+    hookSave();
+    // eski sistemle uyum: enjekte edilebilir soru listesi
     const _bq = window.buildQuestions;
     if (typeof _bq === 'function') window.buildQuestions = function (n) { if (window.__injectQs) { const q = window.__injectQs; window.__injectQs = null; return q; } return _bq.apply(this, arguments); };
+
+    // ---------- Bugünün Tekrarı ----------
     function startReview() {
-      const d = load(), due = dueList(d).slice(0, 25);
+      const due = dueList(load()).slice(0, 15);
       if (!due.length) { if (typeof showToast === 'function') showToast('🎉 Bugün tekrar edilecek sîga yok. Harikasın!'); return; }
-      const want = new Set(due.map(x => x[0])), modes = [...new Set(due.map(x => x[1].m))].filter(m => TEST_MODES.some(t => t.id === m));
-      const prev = { m: selectedTestMode, v: selectedVerb, c: selectedCount, g: gameMode }, got = new Map();
-      try {
-        modes.forEach(m => { selectedTestMode = m; selectedVerb = 'all'; gameMode = 'single'; const qs = _bq(2000) || []; qs.forEach(q => { if (q.sigaKey && want.has(q.sigaKey) && !got.has(q.sigaKey)) got.set(q.sigaKey, q); }); });
-      } catch (e) {}
-      selectedVerb = prev.v; selectedCount = prev.c; gameMode = 'single';
-      const list = [...got.values()].slice(0, 15);
-      if (!list.length) { selectedTestMode = prev.m; if (typeof showToast === 'function') showToast('⚠️ Tekrar soruları hazırlanamadı.'); return; }
-      selectedTestMode = list[0].modeId || prev.m; window.__injectQs = list;
-      try { startQuiz(list.length); } catch (e) { window.__injectQs = null; }
+      const entries = due.map(([key, v]) => ({ key, verbId: v.verbId, siga: v.siga, modeId: v.modeId }));
+      const qs = typeof window.__buildForEntries === 'function' ? window.__buildForEntries(entries) : [];
+      if (!qs.length) { if (typeof showToast === 'function') showToast('⚠️ Tekrar soruları hazırlanamadı.'); return; }
+      window.startCustomQuiz(qs, { id: 'leitner_review', title: 'Bugünün Tekrarı', icon: '🧠' }, startReview);
     }
     window.__srsStart = startReview;
-    function cardHtml(d) {
-      const n = dueList(d).length, st = streak(d.days), wk = weekCount(d.days), goal = d.goal, pct = Math.min(100, Math.round(wk / goal * 100));
-      return '<div class="flex items-start gap-3"><div class="w-11 h-11 shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 text-xl flex items-center justify-center">🔁</div><div class="flex-1 min-w-0">'
-        + '<div class="flex items-center justify-between gap-2"><h3 class="text-base font-bold text-stone-900">Günlük Tekrar</h3><span class="text-xs font-extrabold px-2 py-0.5 rounded-full ' + (n ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900') + '">' + (n ? n + ' sîga seni bekliyor' : 'Bugün temiz ✅') + '</span></div>'
-        + '<p class="text-xs text-stone-500 mt-0.5">Yanlış yaptığın sîgalar aralıklı olarak yeniden karşına çıkar.</p>'
-        + '<div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-extrabold"><span class="px-2 py-1 rounded-full bg-orange-100 text-orange-900">🔥 ' + st + ' günlük seri</span><button type="button" id="srs-goal" class="px-2 py-1 rounded-full bg-sky-100 text-sky-900">🎯 Haftalık hedef: ' + wk + '/' + goal + ' gün ✎</button></div>'
-        + '<div class="mt-2 h-2 rounded-full bg-stone-200 overflow-hidden"><div style="width:' + pct + '%;height:100%;background:linear-gradient(90deg,#34d399,#059669)"></div></div></div></div>';
+    window.startLeitnerReview = startReview;
+    window.__streakDays = streakDays;
+    window.__leitner = {
+      load, save, boxCounts, clear, applyResult, BOX_DAYS,
+      due: () => dueList(load()),
+      exportData: () => load(),
+      importData: d => { if (d && typeof d === 'object' && d.items && typeof d.items === 'object') { save({ items: d.items }); last = ''; render(); return true; } return false; },
+      goal, streakDays, cycleGoal, todayCount: () => log()[dkey()] || 0
+    };
+
+    // ---------- arayüz ----------
+    const BOX_COL = ['#e11d48', '#f59e0b', '#0ea5e9', '#16a34a'];
+    function boxBar(c) {
+      const tot = c.reduce((a, b) => a + b, 0) || 1;
+      return '<div class="lt-bar">' + c.map((n, i) => n ? '<i style="width:' + (n / tot * 100) + '%;background:' + BOX_COL[i] + '"></i>' : '').join('') + '</div>';
+    }
+    function cardHtml() {
+      const d = load(), n = dueList(d).length, c = boxCounts(d), st = streakDays();
+      return '<div class="flex items-start gap-3"><div class="w-11 h-11 shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 text-xl flex items-center justify-center">🧠</div><div class="flex-1 min-w-0">'
+        + '<div class="flex items-center justify-between gap-2"><h3 class="text-base font-bold text-stone-900">Aralıklı Tekrar</h3><span class="text-xs font-extrabold px-2 py-0.5 rounded-full ' + (n ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900') + '">' + (n ? n + ' sîga seni bekliyor' : 'Bugün temiz ✅') + '</span></div>'
+        + '<p class="text-xs text-stone-500 mt-0.5">Yanlış yaptığın sîgalar Kutu 1\'e düşer; bildikçe 1 → 3 → 7 → 21 gün arayla yeniden sorulur.</p>'
+        + boxBar(c)
+        + '<div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">' + c.map((x, i) => '<span class="lt-chip" style="--c:' + BOX_COL[i] + '">K' + (i + 1) + ': ' + x + '</span>').join('') + '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900">🔥 ' + st + ' gün seri</span></div>'
+        + '</div></div>';
     }
     function ensureCard() {
-      const hub = document.getElementById('welcome-hub-game'); if (!hub) return;
+      const hub = document.getElementById('welcome-hub-game'); if (!hub) return null;
       let c = document.getElementById('srs-card');
       if (!c) {
         c = document.createElement('div'); c.id = 'srs-card'; c.className = 'p-4 rounded-2xl border border-emerald-200 bg-white shadow-sm cursor-pointer'; c.setAttribute('role', 'button'); c.tabIndex = 0;
-        c.onclick = e => { if (e.target && e.target.id === 'srs-goal') { const d = load(); d.goal = d.goal >= 7 ? 3 : d.goal + 1; save(d); render(); return; } startReview(); };
+        c.onclick = () => startReview();
         c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) startReview(); };
         hub.insertBefore(c, hub.children[1] || null);
       }
       return c;
     }
+    function ringSvg(pct, done) {
+      const r = 15, C = 2 * Math.PI * r, off = C * (1 - Math.min(1, pct));
+      return '<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="' + r + '" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/>'
+        + '<circle cx="19" cy="19" r="' + r + '" fill="none" stroke="' + (done ? '#f59e0b' : '#10b981') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 19 19)"/>'
+        + '<text x="19" y="23" text-anchor="middle" font-size="11" font-weight="900" fill="currentColor">' + (done ? '✓' : Math.round(Math.min(1, pct) * 100)) + '</text></svg>';
+    }
+    function welcomeBits() {
+      const ws = document.getElementById('welcome-screen'); if (!ws) return;
+      // günlük hedef halkası (başlığın üstünde)
+      const h1 = ws.querySelector('h1');
+      if (h1) {
+        let g = document.getElementById('daily-goal');
+        if (!g) { g = document.createElement('div'); g.id = 'daily-goal'; h1.parentNode.insertBefore(g, h1); g.addEventListener('click', e => { if (e.target.closest('#dg-edit')) cycleGoal(); }); }
+        const t = (log()[dkey()] || 0), G = goal(), done = t >= G, st = streakDays();
+        const h = ringSvg(t / G, done) + '<div class="dg-txt"><b>Bugün ' + t + ' / ' + G + ' soru</b><span>' + (done ? '✅ Günlük hedef tamam!' : 'Hedefe ' + (G - t) + ' soru kaldı') + ' • 🔥 ' + st + ' gün seri</span></div><button type="button" id="dg-edit" aria-label="Günlük hedefi değiştir">🎯 ' + G + ' ✎</button>';
+        if (g.__h !== h) { g.innerHTML = h; g.__h = h; g.classList.toggle('done', done); }
+      }
+      // "Bugünün Tekrarı" butonu (Hemen Başla'nın yanında)
+      const hb = ws.querySelector('[onclick="quickStartNow()"]');
+      if (hb) {
+        let b = document.getElementById('home-due-btn');
+        if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'home-due-btn'; b.className = 'due-pill'; b.onclick = () => startReview(); hb.insertAdjacentElement('afterend', b); }
+        const n = dueList(load()).length;
+        const h = '<span>🧠</span><span>Bugünün Tekrarı</span><b>' + n + ' Sîga</b>';
+        if (b.__h !== h) { b.innerHTML = h; b.__h = h; }
+        b.classList.toggle('hidden', !n);
+      }
+    }
+    function progressBits() {
+      const anchor = document.getElementById('sync-card'); if (!anchor) return;
+      let s = document.getElementById('leitner-summary');
+      if (!s) { s = document.createElement('div'); s.id = 'leitner-summary'; anchor.insertAdjacentElement('afterend', s); }
+      const d = load(), c = boxCounts(d), n = dueList(d).length, tot = c.reduce((a, b) => a + b, 0);
+      const lbl = ['Yeni hata · 1 gün', 'Tekrar · 3 gün', 'Gelişiyor · 7 gün', 'Pekişti · 21 gün'];
+      const h = '<div class="lt-card"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm sm:text-base font-extrabold text-stone-900">🧠 Leitner Kutu Özeti</h3>'
+        + '<span class="text-xs font-bold text-stone-500">' + tot + ' sîga takipte</span></div>'
+        + '<div class="lt-grid">' + c.map((x, i) => '<div class="lt-box" style="--c:' + BOX_COL[i] + '"><div class="lt-n">' + x + '</div><div class="lt-k">Kutu ' + (i + 1) + '</div><div class="lt-l">' + lbl[i] + '</div></div>').join('') + '</div>'
+        + (tot ? boxBar(c) : '<p class="text-xs text-stone-500 mt-2">Quiz çözdükçe yanlış yaptığın sîgalar burada kutulara yerleşecek.</p>')
+        + (n ? '<button type="button" id="lt-go" class="mt-3 w-full px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">🧠 Bugünün Tekrarı (' + n + ' Sîga)</button>' : '')
+        + '</div>';
+      if (s.__h !== h) { s.innerHTML = h; s.__h = h; const g = document.getElementById('lt-go'); if (g) g.onclick = () => startReview(); }
+    }
     let last = '';
-    function render() { const c = ensureCard(); if (!c) return; const h = cardHtml(load()); if (h !== last || !c.innerHTML) { c.innerHTML = h; last = h; } }
-    setInterval(() => { const hub = document.getElementById('welcome-hub-game'); if (hub && !hub.classList.contains('hidden')) render(); }, 1200);
+    function render() {
+      try {
+        const hub = document.getElementById('welcome-hub-game');
+        if (hub) { const c = ensureCard(); const h = cardHtml(); if (c && (h !== last || !c.innerHTML)) { c.innerHTML = h; last = h; } }
+        const ws = document.getElementById('welcome-screen'); if (ws && !ws.classList.contains('hidden')) welcomeBits();
+        const ps = document.getElementById('progress-screen'); if (ps && !ps.classList.contains('hidden')) progressBits();
+      } catch (e) { console.error(e); }
+    }
+    window.__leitnerRender = () => { last = ''; render(); };
+    setInterval(render, 1200);
     window.addEventListener('storage', () => { last = ''; });
+    if (document.readyState !== 'loading') setTimeout(render, 300); else document.addEventListener('DOMContentLoaded', () => setTimeout(render, 300));
   })();
   </script>
   <script>
-  (function () { try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); } catch (e) {} })();
+  // Service Worker: çevrimdışı açılış. Yeni sürüm kurulunca mevcut "Yeni sürüm yayında — Güncelle" şeridi gösterilir.
+  (function () {
+    try {
+      if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          function watch(w) {
+            if (!w) return;
+            w.addEventListener('statechange', function () {
+              if (w.state === 'installed' && navigator.serviceWorker.controller) { try { if (window.__remoteCheck) window.__remoteCheck(); } catch (e) {} }
+            });
+          }
+          watch(reg.installing);
+          reg.addEventListener('updatefound', function () { watch(reg.installing); });
+          document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+        }).catch(function () {});
+      });
+    } catch (e) {}
+  })();
   </script>
   <!-- ========================================================= -->
   <!-- OYUN HİSSİ: yüzen puanlar, Ateş Modu, gerilim sesi,        -->
@@ -11601,9 +11816,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-8';
+    const APP_VERSION = '2026.12.19-9';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-9', d: '2026-12-19', t: 'Aralıklı tekrar, düello modu, görevler ve yedekleme', items: ['🧠 Günlük Tekrar artık 4 kutulu Leitner sistemi: yanlış yaptığın sîga Kutu 1\'e düşer, bildikçe 1 → 3 → 7 → 21 gün arayla yeniden sorulur; ana sayfada "Bugünün Tekrarı" butonu, Analiz ekranında kutu özeti', '🎯 Ana sayfada günlük hedef halkası: "Bugün 8 / 15 soru • 🔥 4 gün seri" (hedefi 10/15/20/30 yapabilirsin)', '⚔️ Yeni mod: Karıştırılanlar Düellosu — خَرَجَ↔أَخْرَجَ gibi aynı kökten farklı bablar ve نَصَرْتَ / نَصَرْتِ / نَصَرْتُ gibi hareke tuzakları', '🕌 Ayet & Hadis sorularında cevaptan sonra: fiilin Muhtelife kartları ve aynı kökten diğer ayetler', '📌 Öğretmenin gönderdiği görev linkiyle haftalık görev; bitince baraj sonucunu gösteren ve kopyalanabilen tamamlama kartı', '💾 Analiz ekranından profil yedeğini indirip geri yükleyebilirsin', '📶 Canlı oyunda bağlantı koparsa telefon kendiliğinden 4 kez yeniden bağlanmayı dener', '✈️ Yazı tipleri internetsiz de doğru görünür (çevrimdışı önbellek)'] },
       { v: '2026.12.19-8', d: '2026-12-19', t: 'Zayıf sîga telafisi ve kök–ek renkleri', items: ['🎯 En çok zorlandığın sîgalardan (en fazla 15) özel telafi quizi: Analiz ekranında ve ana sayfada "Zayıf Sîgalarım" butonu', '🔁 Sonuç ekranında "Yalnızca Bu Yanlışları Tekrar Çöz" butonu ile hatalı soruları hemen yeniden çözebilirsin', '🎨 Cevaptan sonra açılan Öğrenme Özeti\'nde, hata tekrarında ve Emsile-i Muhtelife tablosunda kelimeler renkli: kök yeşil, ön ek ve edat mavi, kalıp eki mor, şahıs/çoğul eki turuncu', '🖌️ Emsile-i Muhtelife\'de "Kök–Ek Renkleri" düğmesiyle renkleri açıp kapatabilirsin'] },
       { v: '2026.12.19-7', d: '2026-12-19', t: 'Canlı sıralama ekranı', items: ['🏆 Sıralamada ilk üçe yükselen podyum, düşen madalyalar ve uçuşan taç', '🔢 Puanlar sayarak artıyor, satırlar sırayla kayarak geliyor', '💚 Kendi satırın parlıyor ve otomatik olarak ekrana kayıyor; bir üst sıraya kaç puan kaldığını görüyorsun', '🎉 İlk üçteysen konfeti patlıyor'] },
       { v: '2026.12.19-6', d: '2026-12-19', t: 'Öğretmen için öğrenci sonuçları', items: ['👋 Kayıtta adını ve soyadını yazıyorsun; adın yalnızca öğretmene görünür, sıralamada çıkmaz', '📊 Çözdüğün testlerin sonuçları öğretmenine iletilir, böylece sana daha iyi yardım edebilir', '📶 İnternet yokken çözdüğün testler kaybolmaz, bağlantı gelince gönderilir'] },
@@ -11866,7 +12082,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const lbUrl = id => { const f = FB(); return 'https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/leaderboard' + (id ? '/' + id : '') ; };
     async function sha(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('siga:' + s)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'h' + (h >>> 0).toString(16); } }
     const label = c => { const p = String(c).split('-'); return p.length >= 2 ? p[0] + '-' + p[1] + '-••' + String(p[2] || '').slice(-2) : c; };
-    function dayStreak() { try { const d = rd('siga_srs_v1_' + codeNow(), {}); const set = new Set(d.days || []); const k = t => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }; let n = 0, t = Date.now(); if (!set.has(k(t))) t -= 864e5; while (set.has(k(t))) { n++; t -= 864e5; } return n; } catch (e) { return 0; } }
+    function dayStreak() { try { if (typeof window.__streakDays === 'function') return window.__streakDays(); } catch (e) {} return 0; }
     let pushT = null;
     function lbPush() {
       clearTimeout(pushT); pushT = setTimeout(async () => {
@@ -12096,6 +12312,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       updDot();
     }
     let lastRemote = '';
+    window.__remoteCheck = () => remoteCheck();
     async function remoteCheck() {
       if (!/^https?:$/.test(location.protocol) || document.hidden) return;
       try {
@@ -12437,9 +12654,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       }).filter(s => s.wrong > 0 && s.verbId && VERBS[s.verbId])
         .sort((a, b) => a.pct - b.pct || b.wrong - a.wrong);
     }
-    function buildWeakSigaQuestions(limit) {
-      const list = weakEntries().slice(0, limit || 15);
-      if (!list.length) return [];
+    // Verilen sîga kayıtlarından ({ key, verbId, siga, modeId }) soru üretir: önce kaydın kendi modu,
+    // sonra Muhtelife / Arapça→Sîga / Arapça→Anlam / Ayet & Hadis — aynı sîga anahtarıyla eşleşen soru seçilir.
+    const CUSTOM_IDS = ['weak_remedial', 'wrong_retry', 'leitner_review', 'gorev', 'survival', 'robot_kacis'];
+    function buildQuestionsForEntries(list) {
+      if (!list || !list.length) return [];
       const base = window.__bqBase || buildQuestions;
       const prev = { m: selectedTestMode, v: selectedVerb, t: selectedTense };
       const cache = {};
@@ -12451,9 +12670,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const out = [];
       try {
         list.forEach((s, idx) => {
-          const isMuh = /Muhtelife:/.test(s.key) || /Muhtelife:/.test(s.siga);
-          const modes = isMuh ? ['emsile_muhtelife']
+          if (!s || !s.key || !s.verbId || !VERBS[s.verbId]) return;
+          const isMuh = /Muhtelife:/.test(s.key) || /Muhtelife:/.test(s.siga || '');
+          let modes = isMuh ? ['emsile_muhtelife']
             : (idx % 2 ? ['ar_to_meaning', 'ar_to_siga'] : ['ar_to_siga', 'ar_to_meaning']).concat('ayet_hadis');
+          if (s.modeId && !CUSTOM_IDS.includes(s.modeId) && TEST_MODES.some(t => t.id === s.modeId) && s.modeId !== 'siga_builder') modes = [s.modeId].concat(modes.filter(m => m !== s.modeId));
           for (const m of modes) {
             const q = pool(m, s.verbId).find(x => x && x.sigaKey === s.key);
             if (q) { out.push(q); return; }
@@ -12466,6 +12687,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       } finally { selectedTestMode = prev.m; selectedVerb = prev.v; selectedTense = prev.t; }
       return typeof shuffle === 'function' ? shuffle(out) : out;
     }
+    function buildWeakSigaQuestions(limit) {
+      return buildQuestionsForEntries(weakEntries().slice(0, limit || 15));
+    }
+    // Ortak özel quiz başlatıcı (telafi, yanlış tekrarı, Leitner tekrarı, görev)
+    function startCustomQuiz(qs, meta, replay) {
+      if (!qs || !qs.length) { showToast('⚠️ Soru hazırlanamadı.'); return; }
+      gameMode = 'single';
+      return startQuiz(qs.length, { questions: qs, meta: meta || null, replay: replay || null });
+    }
+    window.__buildForEntries = buildQuestionsForEntries;
+    window.startCustomQuiz = startCustomQuiz;
     function startWeakSigaQuiz() {
       const qs = buildWeakSigaQuestions(15);
       if (!qs.length) { showToast(weakEntries().length ? '⚠️ Telafi soruları hazırlanamadı.' : '🎉 Henüz hatalı sîgan yok. Önce birkaç quiz çöz!'); return; }
@@ -12533,6 +12765,424 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       hookSave(); refreshWeakUI(); setTimeout(refreshWeakUI, 1500);
       const ws = document.getElementById('welcome-screen');
       if (ws) new MutationObserver(() => { if (!ws.classList.contains('hidden')) refreshWeakUI(); }).observe(ws, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
+  })();
+  </script>
+  <style id="paket-css">
+    /* Günlük hedef halkası */
+    #daily-goal{display:inline-flex;align-items:center;gap:.6rem;padding:.4rem .5rem .4rem .45rem;margin-bottom:.6rem;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;max-width:100%}
+    #daily-goal.done{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+    #daily-goal .dg-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+    #daily-goal .dg-txt b{font-size:.85rem;font-weight:900}
+    #daily-goal .dg-txt span{font-size:.7rem;font-weight:700;opacity:.85}
+    #daily-goal #dg-edit{font-size:.7rem;font-weight:900;padding:.3rem .55rem;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid currentColor;color:inherit;white-space:nowrap}
+    html.dark #daily-goal{background:rgba(16,185,129,.12);border-color:rgba(52,211,153,.4);color:#a7f3d0}
+    html.dark #daily-goal.done{background:rgba(245,158,11,.14);border-color:rgba(251,191,36,.5);color:#fde68a}
+    html.dark #daily-goal #dg-edit{background:rgba(0,0,0,.25)}
+    /* Bugünün Tekrarı butonu */
+    .due-pill{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem .85rem;border-radius:999px;font-weight:800;font-size:.8rem;background:#eef2ff;color:#3730a3;border:2px solid #a5b4fc;transition:transform .15s;animation:duePulse 2.4s ease-in-out infinite}
+    .due-pill:hover{transform:translateY(-1px)}
+    .due-pill b{background:#4f46e5;color:#fff;border-radius:999px;padding:0 .45rem;font-size:.72rem}
+    .due-pill.hidden{display:none}
+    html.dark .due-pill{background:rgba(99,102,241,.18);color:#c7d2fe;border-color:rgba(129,140,248,.55)}
+    @keyframes duePulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.35)}50%{box-shadow:0 0 0 6px rgba(99,102,241,0)}}
+    /* Leitner */
+    .lt-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:rgba(120,113,108,.18);margin-top:.5rem}
+    .lt-bar i{display:block;height:100%}
+    .lt-chip{padding:.1rem .5rem;border-radius:999px;border:1px solid var(--c);color:var(--c)}
+    .lt-card{padding:1rem;border-radius:1rem;background:#fff;border:1px solid #e7e5e4}
+    html.dark .lt-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
+    .lt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
+    .lt-box{border-radius:.85rem;padding:.55rem .3rem;text-align:center;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 9%,transparent)}
+    .lt-n{font-size:1.5rem;font-weight:900;color:var(--c);line-height:1.1}
+    .lt-k{font-size:.72rem;font-weight:900}
+    .lt-l{font-size:.62rem;font-weight:700;opacity:.7}
+    /* Öğrenme özeti bağlantıları + modallar */
+    #learning-box-links{display:flex;flex-wrap:wrap;gap:.5rem;width:100%}
+    #learning-box-links button{font-size:.75rem;font-weight:800;padding:.4rem .7rem;border-radius:.75rem;background:#fff;border:1px solid #6ee7b7;color:#065f46}
+    html.dark #learning-box-links button{background:rgba(0,0,0,.2);color:#a7f3d0;border-color:rgba(52,211,153,.45)}
+    .pk-list{max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem;text-align:left}
+    .pk-row{padding:.65rem .8rem;border-radius:.9rem;border:1px solid #e7e5e4;background:#fafaf9}
+    html.dark .pk-row{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+    .pk-row mark{background:#fde68a;color:inherit;border-radius:.25rem;padding:0 .1rem}
+    html.dark .pk-row mark{background:rgba(251,191,36,.35)}
+    .pk-in{width:100%;padding:.6rem .75rem;border-radius:.75rem;border:1px solid #d6d3d1;font-weight:700;font-size:.85rem;background:#fff;color:#1c1917}
+    html.dark .pk-in{background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.2);color:#f5f5f4}
+    .pk-btn{padding:.65rem 1rem;border-radius:.9rem;font-weight:900;font-size:.85rem;background:#059669;color:#fff}
+    .pk-btn.alt{background:#f5f5f4;color:#292524;border:1px solid #d6d3d1}
+    html.dark .pk-btn.alt{background:rgba(255,255,255,.08);color:#f5f5f4;border-color:rgba(255,255,255,.2)}
+    /* Görev tamamlama kartı */
+    #gorev-card{border-radius:1.4rem;padding:1.1rem 1.1rem 1rem;text-align:left;border:2px solid #10b981;background:linear-gradient(160deg,#ecfdf5,#fff 60%);margin-bottom:1rem;position:relative;overflow:hidden}
+    #gorev-card.miss{border-color:#f59e0b;background:linear-gradient(160deg,#fffbeb,#fff 60%)}
+    html.dark #gorev-card{background:linear-gradient(160deg,rgba(16,185,129,.16),rgba(0,0,0,.1) 60%)}
+    html.dark #gorev-card.miss{background:linear-gradient(160deg,rgba(245,158,11,.16),rgba(0,0,0,.1) 60%)}
+    #gorev-card .gc-stamp{position:absolute;right:-8px;top:10px;transform:rotate(12deg);font-weight:900;font-size:.7rem;letter-spacing:.08em;padding:.25rem .9rem;border-radius:.4rem;border:2px solid currentColor;color:#059669;opacity:.85}
+    #gorev-card.miss .gc-stamp{color:#d97706}
+    #gorev-card .gc-bar{height:12px;border-radius:999px;background:rgba(120,113,108,.18);position:relative;overflow:visible;margin:.6rem 0 .2rem}
+    #gorev-card .gc-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#059669);transition:width 1s ease}
+    #gorev-card.miss .gc-fill{background:linear-gradient(90deg,#fcd34d,#f59e0b)}
+    #gorev-card .gc-mark{position:absolute;top:-5px;bottom:-5px;width:3px;border-radius:2px;background:#1c1917}
+    html.dark #gorev-card .gc-mark{background:#fafaf9}
+    #gorev-card dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .7rem;font-size:.78rem;margin-top:.5rem}
+    #gorev-card dt{font-weight:800;opacity:.65}
+    #gorev-card dd{font-weight:800;margin:0}
+    /* Canlı oyun: yeniden bağlanma şeridi ve oda rozeti */
+    #lp-rc{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483100;background:#1e293b;color:#fff;font-weight:800;font-size:13px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:rcPulse 1.2s ease-in-out infinite}
+    @keyframes rcPulse{0%,100%{opacity:1}50%{opacity:.7}}
+    #lh-net{position:fixed;left:10px;top:10px;z-index:2147483000;font-weight:900;font-size:12px;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    #lh-net.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+    #lh-net.re{background:#fef9c3;color:#713f12;border:1px solid #fde047;animation:rcPulse 1s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){.due-pill,#lp-rc,#lh-net.re{animation:none}}
+  </style>
+  <script>
+  // ===== PAKETLER: Karıştırılanlar Düellosu · Ayet–Kök Keşfi · Görev Linki · Yedekleme =====
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const strip = s => String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const shuf = a => (typeof shuffle === 'function' ? shuffle(a) : a.slice().sort(() => Math.random() - .5));
+    const bab = v => (typeof getBabLabel === 'function' ? getBabLabel(v.bab) : v.bab + '. Bab');
+    const codeNow = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || JSON.parse(localStorage.getItem('siga_avi_ogrenci_kodu') || '""') || ''; } catch (e) { return ''; } };
+    const isAdmin = () => { try { return sessionStorage.getItem('siga_role') === 'admin'; } catch (e) { return false; } };
+    function modal(html, cls) {
+      const ov = document.createElement('div'); ov.className = 'nt-ov';
+      ov.innerHTML = '<div class="nt-card ' + (cls || '') + '" role="dialog" aria-modal="true" style="max-width:34rem;width:100%">' + html + '</div>';
+      const close = () => { ov.remove(); document.removeEventListener('keydown', k); };
+      function k(e) { if (e.key === 'Escape') close(); }
+      ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+      document.addEventListener('keydown', k); document.body.appendChild(ov);
+      return { ov, close };
+    }
+    async function copyText(t) {
+      try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+      try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+    }
+
+    // =============== 1) KARIŞTIRILANLAR DÜELLOSU ===============
+    const PAIRS = [['harace', 'ehrace'], ['zehebe', 'ezhebe'], ['alime', 'allame'], ['semia', 'semmea'], ['ketebe', 'katebe'], ['gatele', 'katele']];
+    const forms = vid => EMSILE_DB.filter(x => x.verbId === vid);
+    function arCounts(list) { const m = {}; list.forEach(f => { m[f.ar] = (m[f.ar] || 0) + 1; }); return m; }
+    function verbOk(vid) {
+      const v = VERBS[vid], sel = selectedVerb; if (!v) return false;
+      return sel === 'all' || sel === vid || (sel === 'all_mucerred' && !v.mezidType) || (sel === 'all_mezid' && !!v.mezidType) || !VERBS[sel] && !/^all/.test(sel);
+    }
+    function finish(opts, correctText) {
+      const seen = new Set(), out = [];
+      opts.forEach(t => { if (t && !seen.has(t)) { seen.add(t); out.push(t); } });
+      const sh = shuf(out.slice(0, 4));
+      return { options: sh.map(t => ({ text: t, isArabic: false })), correctIdx: sh.indexOf(correctText) };
+    }
+    const bigAr = ar => `<div dir="rtl" class="arabic-text text-4xl sm:text-6xl font-bold text-emerald-950">${esc(ar)}</div>`;
+    // a) Aynı kökten farklı bablar
+    function duelQ(c) {
+      const { f, a, b, g, fa, fb } = c, va = VERBS[a], vb = VERBS[b];
+      const cnt = arCounts(fa);
+      const same = fa.filter(x => x.group === f.group && x.siga !== f.siga && x.ar !== f.ar && cnt[x.ar] === 1 && fb.some(y => y.siga === x.siga));
+      const s2 = same.length ? pick(same) : null, g2 = s2 ? fb.find(y => y.siga === s2.siga) : null;
+      const babQ = Math.random() < 0.5 && s2;
+      let opts, correct, prompt;
+      if (babQ) {
+        const lab = (v, s) => `${v.name} (${bab(v)}) – ${s}`;
+        correct = lab(va, f.siga); opts = [correct, lab(vb, f.siga), lab(va, s2.siga), lab(vb, s2.siga)];
+        prompt = 'İki bab karşı karşıya! Bu çekim hangi baba ve hangi sîgaya ait?';
+      } else {
+        correct = f.meaning;
+        const pad = shuf(fa.filter(x => x.ar !== f.ar && x.meaning !== f.meaning)).map(x => x.meaning);
+        opts = [correct, g.meaning, s2 && s2.meaning, g2 && g2.meaning].concat(pad).filter(t => t && (t === correct || t !== f.meaning));
+        prompt = 'Aynı kökten iki bab karşı karşıya! Bu çekimin anlamı hangisi?';
+      }
+      const fin = finish(opts, correct); if (fin.options.length < 3 || fin.correctIdx < 0) return null;
+      return Object.assign({
+        modeId: 'confusables', verbId: a, sigaKey: `${a}__${f.siga}`, sigaLabel: f.siga, prompt,
+        displayHtml: bigAr(f.ar), metaIcon: '⚔️',
+        metaText: `<span>Düello:</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${esc(va.arRoot)}</span><span>↔</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${esc(vb.arRoot)}</span>`,
+        learnTitle: '⚔️ Bab Farkı',
+        learnBody: `${va.name} (${bab(va)}) → ${f.meaning}  •  ${vb.name} (${bab(vb)}) → ${g.meaning}. Bu çekim: ${f.siga}.`,
+        learnArabic: f.ar, reviewPrompt: f.ar, reviewAnswer: `${va.name} (${bab(va)}) – ${f.siga}: ${f.meaning}`
+      }, fin);
+    }
+    // b) Yakın yazılışlı / hareke tuzaklı çekimler
+    const counterpart = (f, fs) => { const m = /^İsm-i (Fâil|Mef'ûl)(.*)$/.exec(f.siga); if (!m) return null; const o = 'İsm-i ' + (m[1] === 'Fâil' ? "Mef'ûl" : 'Fâil') + m[2]; return fs.find(x => x.siga === o) || null; };
+    function trapQ(c) {
+      const { f, vid, traps, fs } = c, v = VERBS[vid];
+      const trapSigas = shuf(traps.map(t => t.siga)).filter(s => s !== f.siga);
+      const pad = shuf(fs.filter(x => x.group === f.group && x.ar !== f.ar && x.siga !== f.siga)).map(x => x.siga);
+      const fin = finish([f.siga].concat(trapSigas.slice(0, 3), pad), f.siga);
+      if (fin.options.length < 3 || fin.correctIdx < 0) return null;
+      // seçeneklerden hiçbiri gösterilen kelimeyle birebir aynı yazılmamalı
+      if (fin.options.some(o => o.text !== f.siga && fs.some(x => x.siga === o.text && x.ar === f.ar))) return null;
+      const tr = traps.slice(0, 3).map(t => `${t.siga} (${t.ar})`).join(' • ');
+      return Object.assign({
+        modeId: 'confusables', verbId: vid, sigaKey: `${vid}__${f.siga}`, sigaLabel: f.siga,
+        prompt: 'Harekelere dikkat! Bu çekimin sîgası hangisi?', displayHtml: bigAr(f.ar), metaIcon: '🔍',
+        metaText: `<span>Hareke tuzağı • ${esc(v.name)}</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${esc(v.arRoot)}</span>`,
+        learnTitle: '🔍 Hareke / Yazılış Farkı',
+        learnBody: `${f.siga} — ${f.meaning}. Karıştırılan: ${tr}`,
+        learnArabic: f.ar, reviewPrompt: f.ar, reviewAnswer: `${f.siga} (${f.meaning})`
+      }, fin);
+    }
+    function buildConfusablesQuestions(limit) {
+      const A = [], B = [];
+      PAIRS.forEach(([x, y]) => {
+        if (!VERBS[x] || !VERBS[y] || !(verbOk(x) || verbOk(y))) return;
+        const fx = forms(x), fy = forms(y);
+        [[x, fx, y, fy], [y, fy, x, fx]].forEach(([a, fa, b, fb]) => {
+          const ca = arCounts(fa);
+          fa.forEach(f => { if (ca[f.ar] !== 1) return; const g = fb.find(z => z.siga === f.siga); if (g) A.push({ f, a, b, g, fa, fb }); });
+        });
+      });
+      Object.keys(VERBS).filter(verbOk).forEach(vid => {
+        const fs = forms(vid), cnt = arCounts(fs), sk = {};
+        fs.forEach(f => { const k = strip(f.ar); (sk[k] = sk[k] || []).push(f); });
+        fs.forEach(f => {
+          if (cnt[f.ar] !== 1) return;
+          const traps = (sk[strip(f.ar)] || []).filter(t => t.ar !== f.ar && t.siga !== f.siga);
+          const cp = counterpart(f, fs); if (cp && cp.ar !== f.ar && !traps.includes(cp)) traps.push(cp);
+          if (traps.length) B.push({ f, vid, traps, fs });
+        });
+      });
+      const want = Math.max(1, countLimitSafe(limit, A.length + B.length));
+      const sa = shuf(A), sb = shuf(B), out = [];
+      let i = 0, j = 0, turn = 0;
+      while (out.length < want && (i < sa.length || j < sb.length)) {
+        const useA = (turn++ % 2 === 0 && i < sa.length) || j >= sb.length;
+        const q = useA ? duelQ(sa[i++]) : trapQ(sb[j++]);
+        if (q) out.push(q);
+      }
+      return out;
+    }
+    const countLimitSafe = (n, max) => Math.min(max, n > 0 ? n : max);
+    window.buildConfusablesQuestions = buildConfusablesQuestions;
+    window.__confusablesDebug = { PAIRS, counterpart };
+
+    // =============== 2) AYET–KÖK KEŞFİ ===============
+    function otherAyets(q) {
+      const cur = String(q.reviewPrompt || '').trim();
+      return AYET_HADIS_QUESTIONS.filter(a => a.cat === q.verbId && String(a.ar).replace(/<\/?mark>/g, '').trim() !== cur);
+    }
+    function showMuhtelifeModal(vid) {
+      const v = VERBS[vid], list = MUHTELIFE_DB[vid] || []; if (!v || !list.length) return;
+      const ar = x => (window.morphColorsOn && window.morphColorsOn() && window.highlightArabicMorphemes) ? window.highlightArabicMorphemes(x, vid) : esc(x);
+      modal(`<div class="flex items-center justify-between gap-2"><h3 class="text-lg font-extrabold">📚 ${esc(v.name)} <span dir="rtl" class="arabic-text">${esc(v.arRoot)}</span> — Muhtelife</h3><button type="button" data-close class="pk-btn alt" style="padding:.4rem .7rem">✕</button></div>
+        ${window.morphLegendHtml && window.morphColorsOn && window.morphColorsOn() ? window.morphLegendHtml() : ''}
+        <div class="pk-list">${list.map(x => `<div class="pk-row flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-extrabold text-sm">${esc(x.siga)}</div><div class="text-xs opacity-70">${esc(x.meaning || '')}</div></div><div dir="rtl" class="arabic-text text-2xl font-bold shrink-0">${ar(x.ar)}</div></div>`).join('')}</div>`);
+    }
+    function showAyetModal(q) {
+      const v = VERBS[q.verbId], list = otherAyets(q); if (!v || !list.length) return;
+      modal(`<div class="flex items-center justify-between gap-2"><h3 class="text-lg font-extrabold">🕌 <span dir="rtl" class="arabic-text">${esc(v.arRoot)}</span> kökünden diğer örnekler</h3><button type="button" data-close class="pk-btn alt" style="padding:.4rem .7rem">✕</button></div>
+        <div class="pk-list">${list.map(a => `<div class="pk-row space-y-1"><div dir="rtl" class="arabic-text text-2xl font-bold leading-loose">${String(a.ar).split(/(<\/?mark>)/).map(p => /^<\/?mark>$/.test(p) ? p : esc(p)).join('')}</div><div class="text-xs font-bold opacity-70">${esc(a.src)}</div><div class="text-sm font-semibold">${esc(a.meal)}</div><div class="text-xs font-extrabold text-emerald-700">✔ ${esc(a.opts[a.ans])}</div></div>`).join('')}</div>`);
+    }
+    window.__learnExtras = function (q) {
+      const box = $('learning-box'); if (!box) return;
+      let l = $('learning-box-links');
+      if (!l) { l = document.createElement('div'); l.id = 'learning-box-links'; box.appendChild(l); }
+      if (!q || q.modeId !== 'ayet_hadis' || !q.verbId || !VERBS[q.verbId]) { l.innerHTML = ''; l.classList.add('hidden'); return; }
+      const muh = (MUHTELIFE_DB[q.verbId] || []).length, n = otherAyets(q).length;
+      l.innerHTML = (muh ? '<button type="button" data-k="muh">📚 Bu fiilin Muhtelife kartlarını gör</button>' : '') + (n ? '<button type="button" data-k="ay">🕌 Bu kökten diğer ayetler (' + n + ')</button>' : '');
+      l.classList.toggle('hidden', !(muh || n));
+      l.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === 'muh') showMuhtelifeModal(q.verbId); else showAyetModal(q); };
+    };
+
+    // =============== 3) GÖREV LİNKİ ===============
+    const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const b64d = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return JSON.parse(decodeURIComponent(escape(atob(s)))); };
+    function encodeTask(t) { return b64e({ v: 1, ttl: String(t.ttl || 'Haftalık Görev').slice(0, 60), m: t.m, vb: t.vb, t: t.t || 'all', n: t.n, b: t.b, te: t.te ? 1 : 0, d: t.d || 0, c: t.c || Date.now() }); }
+    function decodeTask(s) {
+      let o; try { o = b64d(s); } catch (e) { return null; }
+      if (!o || o.v !== 1 || !TEST_MODES.some(m => m.id === o.m)) return null;
+      const n = Math.round(+o.n), b = Math.round(+o.b);
+      if (!(n >= 3 && n <= 60) || !(b >= 0 && b <= 100)) return null;
+      return { ttl: String(o.ttl || 'Haftalık Görev').slice(0, 60), m: o.m, vb: String(o.vb || 'all'), t: String(o.t || 'all'), n, b, te: !!o.te, d: +o.d || 0, c: +o.c || 0 };
+    }
+    const taskLink = t => location.origin + location.pathname + '#gorev=' + encodeTask(t);
+    const modeTitle = id => { const m = TEST_MODES.find(x => x.id === id); return m ? m.icon + ' ' + m.title : id; };
+    const verbTitle = vb => VERBS[vb] ? VERBS[vb].name : vb === 'all_mucerred' ? 'Tüm Mücerred' : vb === 'all_mezid' ? 'Tüm Mezîd' : 'Tüm fiiller';
+    const tenseTitle = t => { const g = (typeof TENSE_GROUPS !== 'undefined' ? TENSE_GROUPS : []).find(x => x.id === t); return g ? g.label : 'Tümü'; };
+    const taskSummary = t => `${modeTitle(t.m)} • ${verbTitle(t.vb)}${t.t && t.t !== 'all' ? ' • ' + tenseTitle(t.t) : ''} • ${t.n} soru • Baraj %${t.b}`;
+    window.__gorev = { encodeTask, decodeTask, taskLink, taskSummary };
+
+    function loadQr() {
+      if (typeof window.qrcode === 'function') return Promise.resolve();
+      return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = () => res(); s.onerror = rej; document.head.appendChild(s); });
+    }
+    function openTaskBuilder() {
+      if (!isAdmin()) { showToast('🔒 Görev linkini yalnızca öğretmen oluşturabilir.'); return; }
+      const cur = { m: selectedTestMode, vb: selectedVerb, t: selectedTense, n: selectedCount, te: typeof timerEnabled !== 'undefined' ? !!timerEnabled : false, d: typeof questionDuration !== 'undefined' ? questionDuration : 0 };
+      const md = modal(`<div class="flex items-center justify-between gap-2"><h3 class="text-lg font-extrabold">📋 Ödev / Görev Linki</h3><button type="button" data-close class="pk-btn alt" style="padding:.4rem .7rem">✕</button></div>
+        <p class="text-xs opacity-70 mt-1">Quiz Kur ekranındaki mevcut seçimlerden link üretilir. Değiştirmek için pencereyi kapatıp ayarları düzenle.</p>
+        <div class="pk-row mt-2 text-sm font-bold">${esc(modeTitle(cur.m))}<br>${esc(verbTitle(cur.vb))}${cur.t !== 'all' ? ' • ' + esc(tenseTitle(cur.t)) : ''} • ${cur.n} soru${cur.te ? ' • ⏱️ ' + cur.d + ' sn' : ''}</div>
+        <label class="block text-xs font-extrabold mt-3">Görev başlığı</label><input id="gv-ttl" class="pk-in mt-1" maxlength="60" value="Haftalık Görev">
+        <label class="block text-xs font-extrabold mt-3">Hedef başarı barajı</label>
+        <select id="gv-b" class="pk-in mt-1">${[60, 70, 80, 85, 90, 100].map(x => `<option value="${x}"${x === 85 ? ' selected' : ''}>%${x}</option>`).join('')}</select>
+        <button type="button" id="gv-make" class="pk-btn w-full mt-3">🔗 Linki Oluştur</button>
+        <div id="gv-out" class="hidden mt-3 space-y-2"><input id="gv-link" class="pk-in" readonly><div class="flex gap-2"><button type="button" id="gv-copy" class="pk-btn flex-1">📋 Linki Kopyala</button><button type="button" id="gv-test" class="pk-btn alt">👁 Dene</button></div><div id="gv-qr" class="flex justify-center pt-1"></div></div>`);
+      md.ov.querySelector('#gv-make').onclick = () => {
+        if (cur.n < 3) cur.n = 10;
+        const t = Object.assign({}, cur, { ttl: md.ov.querySelector('#gv-ttl').value.trim() || 'Haftalık Görev', b: +md.ov.querySelector('#gv-b').value, c: Date.now() });
+        const link = taskLink(t); md.ov.querySelector('#gv-out').classList.remove('hidden'); md.ov.querySelector('#gv-link').value = link;
+        md.ov.querySelector('#gv-copy').onclick = async () => showToast(await copyText(link) ? '✅ Link kopyalandı — öğrencilere gönderebilirsin.' : '⚠️ Kopyalanamadı; linki elle seç.');
+        md.ov.querySelector('#gv-test').onclick = () => { md.close(); showTaskWelcome(decodeTask(encodeTask(t))); };
+        loadQr().then(() => { const q = window.qrcode(0, 'M'); q.addData(link); q.make(); md.ov.querySelector('#gv-qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); }).catch(() => { md.ov.querySelector('#gv-qr').innerHTML = '<span class="text-xs opacity-60">QR kod için internet gerekli.</span>'; });
+      };
+    }
+    window.openTaskBuilder = openTaskBuilder;
+    function taskEntryPoints() {
+      const admin = isAdmin();
+      const bar = $('start-bar');
+      if (bar) {
+        let b = $('gv-open');
+        if (!b && admin) { b = document.createElement('button'); b.type = 'button'; b.id = 'gv-open'; b.className = 'w-full mt-2 py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border-2 border-indigo-200 font-extrabold text-sm'; b.textContent = '📋 Ödev / Görev Linki Oluştur'; b.onclick = openTaskBuilder; bar.appendChild(b); }
+        if (b) b.classList.toggle('hidden', !admin);
+      }
+      const pop = $('app-menu-pop');
+      if (pop) {
+        let m = $('app-menu-gorev');
+        if (!m && admin) { m = document.createElement('button'); m.type = 'button'; m.id = 'app-menu-gorev'; m.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent'; m.textContent = '📋 Görev Linki'; m.onclick = () => { pop.classList.add('hidden'); if (typeof openQuizSetup === 'function') openQuizSetup(); setTimeout(openTaskBuilder, 150); }; pop.appendChild(m); }
+        if (m) m.style.display = admin ? 'block' : 'none';
+      }
+    }
+    let gorevActive = null;
+    function startTask(t) {
+      if (!t) return;
+      selectedTestMode = t.m;
+      selectedVerb = (VERBS[t.vb] || ['all', 'all_mucerred', 'all_mezid'].includes(t.vb)) ? t.vb : 'all';
+      if (!['emsile_muhtelife', 'ayet_hadis'].includes(t.m) && /^all_/.test(selectedVerb)) selectedVerb = 'all';
+      selectedTense = (typeof TENSE_GROUPS !== 'undefined' && TENSE_GROUPS.some(g => g.id === t.t)) ? t.t : 'all';
+      try { if (t.te && t.d) { timerEnabled = true; questionDuration = t.d; } else if (!t.te) timerEnabled = false; } catch (e) {}
+      gameMode = 'single';
+      let qs = []; try { window.__injectQs = null; qs = buildQuestions(t.n) || []; } catch (e) { console.error(e); }
+      if (!qs.length) { showToast('⚠️ Bu görev için soru bulunamadı (fiil kısıtlı olabilir).'); return; }
+      gorevActive = t;
+      window.startCustomQuiz(qs, { id: 'gorev', title: 'Görev: ' + t.ttl, icon: '📌' }, () => startTask(t));
+    }
+    function showTaskWelcome(t) {
+      if (!t) { showToast('⚠️ Görev linki bozuk ya da eksik.'); return; }
+      const md = modal(`<div class="text-center space-y-2"><div class="text-5xl">📌</div><div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-600">Haftalık Görev</div>
+        <h3 class="text-xl font-extrabold">${esc(t.ttl)}</h3>
+        <div class="pk-row text-sm font-bold text-left">${esc(modeTitle(t.m))}<br>${esc(verbTitle(t.vb))}${t.t !== 'all' ? ' • ' + esc(tenseTitle(t.t)) : ''}<br>${t.n} soru • 🎯 Hedef: <b>%${t.b}</b> başarı</div>
+        ${t.c ? '<div class="text-xs opacity-60">Oluşturulma: ' + new Date(t.c).toLocaleDateString('tr-TR') + '</div>' : ''}
+        <button type="button" id="gv-start" class="pk-btn w-full" style="padding:.9rem 1rem;font-size:1rem">🚀 Görevi Başlat</button>
+        <button type="button" data-close class="pk-btn alt w-full">Sonra</button></div>`);
+      md.ov.querySelector('#gv-start').onclick = () => { md.close(); startTask(t); };
+    }
+    // #gorev=... ile açılış: önce giriş kapısı (kod) kapanmalı
+    function checkHash() {
+      const m = /[#&]gorev=([A-Za-z0-9_\-]+)/.exec(location.hash); if (!m) return;
+      const t = decodeTask(m[1]);
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      if (!t) { setTimeout(() => showToast('⚠️ Görev linki bozuk ya da eksik.'), 600); return; }
+      try { sessionStorage.setItem('siga_gorev_pending', JSON.stringify(t)); } catch (e) {}
+      waitAndShow();
+    }
+    function waitAndShow() {
+      let t = null; try { t = JSON.parse(sessionStorage.getItem('siga_gorev_pending') || 'null'); } catch (e) {}
+      if (!t) return;
+      if ($('siga-gate') || document.querySelector('.nt-ov') || !codeNow() && !isAdmin()) return setTimeout(waitAndShow, 700);
+      try { sessionStorage.removeItem('siga_gorev_pending'); } catch (e) {}
+      if (typeof goToHome === 'function') try { goToHome(); } catch (e) {}
+      showTaskWelcome(t);
+    }
+    window.addEventListener('hashchange', checkHash);
+    // tamamlama kartı
+    function gorevCard() {
+      const old = $('gorev-card');
+      if (!(typeof quizCustomMeta !== 'undefined' && quizCustomMeta && quizCustomMeta.id === 'gorev' && gorevActive)) { if (old) old.remove(); return; }
+      const t = gorevActive, total = questions.length, ok = correctCount, pct = total ? Math.round(ok / total * 100) : 0, pass = pct >= t.b;
+      const code = codeNow(), name = (window.__sigaName && code) ? (window.__sigaName.get(code) || '') : '';
+      const now = new Date(), when = now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      const text = `📌 ${t.ttl}\n👤 ${name ? name + ' — ' : ''}${code || 'kodsuz'}\n📅 ${when}\n📝 ${taskSummary(t)}\n✅ Sonuç: ${ok}/${total} doğru (%${pct}) — ${pass ? 'Baraja ulaşıldı 🎉' : 'Baraja ulaşılamadı (%' + t.b + ')'}`;
+      const c = old || document.createElement('div'); c.id = 'gorev-card'; c.className = pass ? '' : 'miss';
+      c.innerHTML = `<div class="gc-stamp">${pass ? 'TAMAMLANDI' : 'TEKRAR DENE'}</div>
+        <div class="text-[11px] font-extrabold uppercase tracking-widest opacity-70">📌 Görev Tamamlama Kartı</div>
+        <div class="text-lg font-extrabold mt-0.5 pr-24">${esc(t.ttl)}</div>
+        <div class="text-3xl font-extrabold mt-1">${pass ? '🎉' : '💪'} %${pct} <span class="text-sm font-bold opacity-70">(${ok}/${total})</span></div>
+        <div class="gc-bar"><div class="gc-fill" style="width:0%"></div><div class="gc-mark" style="left:calc(${t.b}% - 1px)" title="Baraj %${t.b}"></div></div>
+        <div class="text-xs font-extrabold">${pass ? '✅ Hedef baraj %' + t.b + ' aşıldı!' : '⏳ Hedef baraj %' + t.b + ' — ' + Math.max(1, Math.ceil(t.b / 100 * total) - ok) + ' doğru daha lazımdı.'}</div>
+        <dl><dt>Öğrenci</dt><dd>${esc(name ? name + ' — ' : '')}${esc(code || 'kodsuz')}</dd><dt>Tarih</dt><dd>${esc(when)}</dd><dt>Görev</dt><dd>${esc(taskSummary(t))}</dd></dl>
+        <div class="flex flex-wrap gap-2 mt-3"><button type="button" id="gc-copy" class="pk-btn">📋 Sonucu Kopyala</button>${pass ? '' : '<button type="button" id="gc-again" class="pk-btn alt">🔁 Görevi Tekrar Çöz</button>'}</div>`;
+      if (!old) { const host = document.querySelector('#result-screen > div') || $('result-screen'); if (host) host.insertBefore(c, host.firstChild); }
+      setTimeout(() => { const f = c.querySelector('.gc-fill'); if (f) f.style.width = pct + '%'; }, 60);
+      c.querySelector('#gc-copy').onclick = async () => showToast(await copyText(text) ? '✅ Sonuç kopyalandı — öğretmenine mesajla gönderebilirsin.' : '⚠️ Kopyalanamadı.');
+      const ag = c.querySelector('#gc-again'); if (ag) ag.onclick = () => startTask(t);
+      window.__gorevLastText = text;
+    }
+    const _sr = window.showResults;
+    if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); try { gorevCard(); } catch (e) { console.error(e); } return r; };
+
+    // =============== 4) YEDEKLEME (JSON) ===============
+    const EXTRA = c => ({ survivalBest: 'siga_avi_survival_best_v1', kacisBest: 'siga_avi_kacis_best_v1', lb: 'siga_lb_v1_' + (c || 'yerel'), liveHist: 'siga_live_hist_' + c, morph: 'siga_morph_v1' });
+    function exportBackup() {
+      const code = codeNow(), ex = EXTRA(code), extra = {};
+      Object.entries(ex).forEach(([k, key]) => { try { const v = localStorage.getItem(key); if (v != null) extra[k] = v; } catch (e) {} });
+      const data = {
+        app: 'siga-avi', kind: 'backup', format: 1, appVersion: window.SIGA_APP_VERSION || '', exportedAt: new Date().toISOString(),
+        code, name: (window.__sigaName && code) ? (window.__sigaName.get(code) || '') : '',
+        userProfile, quizHistory, leitner: window.__leitner ? window.__leitner.exportData() : null,
+        daily: { dailyLog: userProfile.dailyLog || {}, dailyGoal: userProfile.dailyGoal || 15, streakDays: window.__streakDays ? window.__streakDays() : 0 },
+        extra
+      };
+      const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      const d = new Date(), ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      a.download = 'siga-avi-yedek-' + (code || 'misafir') + '-' + ds + '.json';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      showToast('⬇️ Yedek indirildi.');
+      return data;
+    }
+    function validateBackup(o) {
+      if (!o || typeof o !== 'object') return 'Dosya okunamadı.';
+      if (o.app !== 'siga-avi' || o.kind !== 'backup') return 'Bu dosya bir Sîga Avı yedeği değil.';
+      if (!o.userProfile || typeof o.userProfile !== 'object' || Array.isArray(o.userProfile)) return 'Yedekte profil verisi yok.';
+      if (o.quizHistory != null && !Array.isArray(o.quizHistory)) return 'Test geçmişi bozuk.';
+      if (o.format > 1) return 'Bu yedek daha yeni bir sürümle alınmış; önce uygulamayı güncelle.';
+      return '';
+    }
+    function applyBackup(o) {
+      const code = codeNow();
+      userProfile = Object.assign(getDefaultProfile(null), o.userProfile);
+      if (o.daily) { userProfile.dailyLog = o.daily.dailyLog || userProfile.dailyLog || {}; userProfile.dailyGoal = o.daily.dailyGoal || userProfile.dailyGoal || 15; userProfile.dailyLogSeeded = true; }
+      quizHistory = Array.isArray(o.quizHistory) ? o.quizHistory : [];
+      if (o.leitner && window.__leitner) window.__leitner.importData(o.leitner);
+      const ex = EXTRA(code);
+      Object.entries(o.extra || {}).forEach(([k, v]) => { if (ex[k] && typeof v === 'string') try { localStorage.setItem(ex[k], v); } catch (e) {} });
+      try { saveLocalCache(); } catch (e) {}
+      try { if (window.__siga_store_now) window.__siga_store_now(); } catch (e) {}
+      try { if (typeof loadSurvivalBest === 'function') loadSurvivalBest(); } catch (e) {}
+      try { renderProgressUI(); } catch (e) {}
+      try { if (window.__leitnerRender) window.__leitnerRender(); } catch (e) {}
+    }
+    function importBackupFile(file) {
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        let o = null; try { o = JSON.parse(r.result); } catch (e) {}
+        const err = validateBackup(o); if (err) { showToast('⚠️ ' + err); return; }
+        const code = codeNow(), p = o.userProfile;
+        const diff = o.code && code && o.code !== code;
+        const msg = `Bu yedek yüklensin mi?\n\nYedek: ${o.code || 'misafir'}${o.name ? ' (' + o.name + ')' : ''}\nTarih: ${o.exportedAt ? new Date(o.exportedAt).toLocaleString('tr-TR') : '?'}\nPuan: ${p.totalScore || 0} • Test: ${p.totalQuizzes || 0}\n${diff ? '\n⚠️ Yedek başka bir koda ait; şu anki hesabına (' + code + ') yüklenecek.\n' : ''}\nBu cihazdaki mevcut ilerlemenin yerine geçer.`;
+        if (!confirm(msg)) return;
+        applyBackup(o); showToast('✅ Yedek geri yüklendi.');
+      };
+      r.readAsText(file);
+    }
+    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile };
+    function backupCard() {
+      const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
+      const wrap = anchor.parentNode;
+      const c = document.createElement('div'); c.id = 'backup-card'; c.className = 'lt-card';
+      c.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm sm:text-base font-extrabold text-stone-900">💾 Profil Yedeği</h3><p class="text-xs text-stone-500 mt-0.5">Puanların, test geçmişin, tekrar kutuların ve serin tek bir dosyada. Telefon değiştirirken işine yarar.</p></div>'
+        + '<div class="flex flex-wrap gap-2"><button type="button" id="bk-down" class="pk-btn">⬇️ Yedeği İndir</button><button type="button" id="bk-up" class="pk-btn alt">⬆️ Yedekten Yükle</button><input type="file" id="bk-file" accept="application/json,.json" class="hidden"></div></div>';
+      wrap.appendChild(c);
+      $('bk-down').onclick = exportBackup;
+      $('bk-up').onclick = () => $('bk-file').click();
+      $('bk-file').onchange = e => { importBackupFile(e.target.files[0]); e.target.value = ''; };
+    }
+
+    function boot() {
+      backupCard(); taskEntryPoints(); checkHash();
+      setInterval(taskEntryPoints, 2000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();

@@ -1,45 +1,67 @@
-// Sîga Avı — çevrimdışı önbellek (ağ öncelikli; internet kesilirse son görülen sürüm açılır)
-// v2: adres sonundaki ?v=... gibi ekler önbellekte ayrı kopya oluşturmaz (önbellek şişmesi düzeltildi).
-const CACHE = 'siga-avi-v2';
-const OK_HOSTS = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+// Sîga Avı — çevrimdışı önbellek (Service Worker v3)
+//  • Uygulama dosyaları (aynı site): AĞ ÖNCELİKLİ — her açılışta en güncel sürüm; internet yoksa son görülen sürüm.
+//  • Google Fonts: ÖNBELLEK ÖNCELİKLİ — yazı tipleri değişmez; bir kez inince internetsiz de Arapça doğru görünür.
+//  • CDN kütüphaneleri (Tailwind, PeerJS, QR): AĞ ÖNCELİKLİ, internet yoksa önbellekteki kopya.
+//  • Adres sonundaki ?v=... gibi ekler önbellekte ayrı kopya oluşturmaz.
+const SHELL = 'siga-avi-v3';
+const FONTS = 'siga-avi-fonts-v1';
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
+const KEEP = [SHELL, FONTS];
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  // uygulama kabuğunu önceden indir (başarısız olursa sorun değil; ilk açılışta zaten önbelleğe girer)
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(['./', './manifest.webmanifest']).catch(() => {})));
+});
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => KEEP.indexOf(k) < 0).map(k => caches.delete(k))))
     .then(() => self.clients.claim())
 ));
+self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 
-// Aynı sitedeki dosyalar için anahtar: sorgu eki olmadan adres (index.html?v=123 → index.html)
 function keyFor(req) {
   const u = new URL(req.url);
   if (u.origin === self.location.origin) { u.search = ''; u.hash = ''; return u.href; }
   return req.url;
+}
+const storable = res => res && (res.ok || res.type === 'opaque');
+
+function networkFirst(r, cacheName) {
+  const key = keyFor(r);
+  return fetch(r).then(res => {
+    if (storable(res)) { const c = res.clone(); caches.open(cacheName).then(ch => ch.put(key, c)).catch(() => {}); }
+    return res;
+  }).catch(async () => {
+    const ch = await caches.open(cacheName);
+    const hit = await ch.match(key);
+    if (hit) return hit;
+    if (r.mode === 'navigate') {
+      const base = new URL('./', self.location.href).href;
+      const nav = (await ch.match(base)) || (await ch.match(base + 'index.html'));
+      if (nav) return nav;
+    }
+    return Response.error();
+  });
+}
+async function cacheFirst(r, cacheName) {
+  const ch = await caches.open(cacheName);
+  const hit = await ch.match(r.url);
+  if (hit) return hit;
+  try {
+    const res = await fetch(r);
+    if (storable(res)) ch.put(r.url, res.clone()).catch(() => {});
+    return res;
+  } catch (e) { return Response.error(); }
 }
 
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (u.origin !== self.location.origin && OK_HOSTS.indexOf(u.hostname) < 0) return;
-  const key = keyFor(r);
-  e.respondWith(
-    fetch(r).then(res => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        const c = res.clone();
-        caches.open(CACHE).then(ch => ch.put(key, c)).catch(() => {});
-      }
-      return res;
-    }).catch(async () => {
-      const ch = await caches.open(CACHE);
-      const hit = await ch.match(key);
-      if (hit) return hit;
-      if (r.mode === 'navigate') {
-        const base = new URL('./', self.location.href).href;
-        const nav = (await ch.match(base)) || (await ch.match(base + 'index.html'));
-        if (nav) return nav;
-      }
-      return Response.error();
-    })
-  );
+  if (u.origin === self.location.origin) return e.respondWith(networkFirst(r, SHELL));
+  if (FONT_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(cacheFirst(r, FONTS));
+  if (CDN_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(networkFirst(r, SHELL));
+  // diğer her şey (PeerJS sinyal sunucusu, Firebase, Google girişi) doğrudan ağa gider
 });
