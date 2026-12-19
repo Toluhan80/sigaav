@@ -11361,7 +11361,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   function gateShell(inner) {
     let g = $('siga-gate');
     if (!g) { g = document.createElement('div'); g.id = 'siga-gate'; g.style.cssText = 'position:fixed;inset:0;z-index:300;overflow:auto;background:linear-gradient(160deg,#064e3b,#065f46 55%,#0f766e);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit'; document.body.appendChild(g); }
-    g.innerHTML = `<div style="width:100%;max-width:26rem;background:var(--bg-card,#fff);border-radius:24px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;color:var(--text-arabic,#1c1917)">${inner}</div>`;
+    g.innerHTML = `<div style="width:100%;max-width:26rem;background:#fff;border-radius:24px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;color:#1c1917">${inner}</div>`;
     return g;
   }
   function gateHome() {
@@ -11485,7 +11485,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   async function openPanel() {
     let ov = $('siga-panel'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'siga-panel';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:200;overflow:auto;background:var(--bg-main,#fafaf9);color:var(--text-arabic,#1c1917)';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:200;overflow:auto;background:#fafaf9;color:#1c1917';
     ov.innerHTML = '<div style="max-width:44rem;margin:0 auto;padding:16px 14px 90px"><p style="font-weight:700;padding:30px 0">⏳ Mevcut ayar alınıyor…</p></div>';
     document.body.appendChild(ov);
     let cfg = null, err = '';
@@ -11907,7 +11907,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     #welcome-hub-game #nt-lb-card .w-11{animation:ntBeat 1.6s ease-in-out 1}
     /* ---- pencereler ---- */
     .nt-ov{position:fixed;inset:0;z-index:400;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:ntIn .2s ease-out}
-    .nt-card{width:100%;max-width:27rem;max-height:88vh;overflow:auto;background:var(--bg-card,#fff);color:var(--text-arabic,#1c1917);border-radius:24px;padding:22px 18px;box-shadow:0 24px 70px rgba(0,0,0,.4);position:relative}
+    .nt-card{width:100%;max-width:27rem;max-height:88vh;overflow:auto;background:#fff;color:#1c1917;border-radius:24px;padding:22px 18px;box-shadow:0 24px 70px rgba(0,0,0,.4);position:relative}
     html.dark .nt-card{background:var(--bg-card,#1c1917);color:var(--text-arabic,#f5f5f4)}
     html.dark .nt-card .nt-sub{color:var(--text-secondary,#d6d3d1)!important}
     html.dark .nt-card .nt-row{background:var(--bg-card-hover,#292524)!important;border-color:var(--border-subtle,#44403c)!important}
@@ -11932,9 +11932,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-16';
+    const APP_VERSION = '2026.12.19-17';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-17', d: '2026-12-19', t: 'Yönetici paneli renk düzeltmesi', items: ['🎨 Yönetici paneli, giriş kapısı ve bildirim pencerelerinin açık moddaki renkleri eski haline getirildi.'] },
       { v: '2026.12.19-16', d: '2026-12-19', t: 'Akıcılık ve arayüz iyileştirmeleri', items: ['⚡ Boşta çalışan sürekli yenileme döngüleri tek bir merkezi zamanlayıcıya taşındı; telefon daha az pil harcar.', '🎮 Tablo Doldurma oyunu artık sadece değişen hücreyi günceller (takılma azaldı).', '🖼️ Arka plan ve zamanlayıcı çubukları, yarış botları GPU dostu hale getirildi.', '✨ Sonsuz dönen oyun ikonları bir kez oynar; Sakin mod sıralama kartında da tam uyumlu.', '📖 Yanlış cevapta Öğrenme Özeti’nde ön ek ve son ek vurgulanır; kök harfler altı çizili görünür.', '🧭 Ana ekran sadeleşti (Güncellemeler üstteki 🆕 simgesinde); ekranlar değişince sayfa en üste kaydırılır.', '🔤 Arapça yazılarda satır aralığı artırıldı, koyu modda kök rengi netleşti.'] },
       { v: '2026.12.19-15', d: '2026-12-19', t: 'Tablo indirme düzeltmesi', items: ['⬇️ Emsile-i Muttaride tablolarında İndir düğmesi yenilendi: PDF önce telefona indirilir, indirme başlamazsa PDF yeni sekmede açılır', '🏷️ Düğme artık “⬇️ İndir” yazıyor'] },
       { v: '2026.12.19-14', d: '2026-12-19', t: 'Gramer kuralları sadeleşti', items: ['🧹 Gramer Kuralları: uygulamada fiili bulunmayan 5. bab kartı ve ilgili soru kaldırıldı (11 kural, 15 soru)'] },
