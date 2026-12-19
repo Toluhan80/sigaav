@@ -8900,9 +8900,11 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       <div class="grid sm:grid-cols-2 gap-3">
         <button id="lv-host-ind" type="button" class="p-5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-left"><div class="font-extrabold text-emerald-900">👤 Bireysel Oyun Kur</div><div class="text-xs text-stone-600 mt-1">Herkes kendi adına yarışır, kişisel sıralama çıkar.</div></button>
         <button id="lv-host-team" type="button" class="p-5 rounded-2xl border-2 border-sky-300 bg-sky-50 text-left"><div class="font-extrabold text-sky-900">👥 Takımlı Oyun Kur</div><div class="text-xs text-stone-600 mt-1">Sınıf takımlara bölünür veya tek takım olur.</div></button>
+        <button id="lv-wheel" type="button" class="p-5 rounded-2xl border-2 border-violet-300 bg-violet-50 text-left sm:col-span-2"><div class="font-extrabold text-violet-900">🎡 Arkadaş Odası (çarkla başkan seç)</div><div class="text-xs text-stone-600 mt-1">Yönetici olmadan: arkadaşlar odaya girer, çark bir başkan seçer, başkan oyunu kurar.</div></button>
         <button id="lv-join" type="button" class="p-5 rounded-2xl border-2 border-amber-300 bg-amber-50 text-left sm:col-span-2"><div class="font-extrabold text-amber-900">🙋 Oyuna Katıl</div><div class="text-xs text-stone-600 mt-1">Telefonundan PIN'i yazıp katıl.</div></button>
       </div></div>`);
     $('lv-host-ind').onclick = () => hostSetup('ind'); $('lv-host-team').onclick = () => hostSetup('team'); $('lv-join').onclick = () => joinView('');
+    $('lv-wheel').onclick = () => { if (window.__sigaWheel) window.__sigaWheel.open(); };
   };
   window.openLiveJoin = function (pin) { show(); leave(true); autoJoin = !!pin; joinView(pin || ''); autoJoin = false; };
 
@@ -8990,6 +8992,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       // sinyal sunucusuna yeniden bağlanınca PeerJS 'open'ı tekrar tetikler: oyunu SIFIRLAMA, yalnızca rozeti güncelle
       if (opened) { hostNet('ok'); return; }
       opened = true; hostNet('ok');
+      try { window.dispatchEvent(new CustomEvent('siga:livehost', { detail: { pin } })); } catch (e) {}
       players = new Map();
       H = { game: gameKind, mon: -MON_GAP, stats: [], kicked: new Set(), pin, count, dur, phase: 'lobby', qs: [], qi: -1, answers: new Map(), qStart: 0, trackLen: 0, rr: null, phoneOnly, tk: [], tower: towerMode && gameKind === 'rr', ck: ckMode && gameKind === 'rr', tt: ttMode && gameKind === 'rr' };
       lobby();
@@ -10434,6 +10437,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   }
 
   // ===== Yedek STUN sunucuları (okul ağlarında bağlantı şansını artırır) =====
+  window.__liveNet = { loadPeer: () => loadPeer(), get ice() { return ICE_CFG; } };
   const ICE_CFG = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
   // ===== Geçmiş oturumlar (öğretmen cihazında) =====
   const HH_KEY = 'siga_host_hist_v1';
@@ -11958,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-21';
+    const APP_VERSION = '2026.12.20-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.20-1', d: '2026-12-20', t: 'En çok zorlanılanlar görevi ve Arkadaş Odası', items: ['🔥 Görev linki oluşturucuya "En çok zorlanılan yerler" bölümü eklendi: sınıfın en çok zorlandığı sîgalar seçilip göreve eklenebilir.', '📜 Gramer Kuralları soruları (5/10/15) göreve eklenebilir; kategori seçilebilir. Sîga ve gramer soruları karışık gelir.', '🎡 Canlı Oyun menüsüne "Arkadaş Odası" eklendi: yönetici olmadan arkadaşlar PIN ile odaya girer, çark bir başkan seçer.', '👑 Başkan bireysel veya takımlı canlı oyunu kurar; oyunun PIN\'i odadakilere otomatik gelir, tek dokunuşla katılırlar.'] },
       { v: '2026.12.19-21', d: '2026-12-19', t: 'Oturumum açık kalsın', items: ['🔓 Giriş ekranına "Oturumum açık kalsın" seçeneği eklendi (varsayılan açık). Seçiliyken uygulamayı kapatıp açınca yeniden giriş istemez; yönetici girişi dahil.', '🚪 Çıkış yapınca veya seçeneği kapatınca kayıtlı oturum silinir.'] },
       { v: '2026.12.19-20', d: '2026-12-19', t: 'Telefonda tablo indirme', items: ['📱 Tablolar telefonda da doğrudan PDF bağlantısıyla iner; "PDF görüntülenemiyor" hatası için dosya artık tarayıcı tarafından gerçek haliyle indirilir.'] },
       { v: '2026.12.19-19', d: '2026-12-19', t: 'Bilgisayarda tablo indirme', items: ['💻 Bilgisayarda Tablolar ⬇️ İndir düğmesi doğrudan PDF bağlantısını kullanır (Edge ve IDM gibi indirme yöneticileriyle uyumlu).', '📱 Telefonda indirme yöntemi aynı kaldı.', '📂 Uygulama dosyası bilgisayardan açılsa bile tablolar internet adresinden indirilir.'] },
@@ -12662,6 +12667,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const m = new Map(); DATA.students.forEach(st => (st.weakL || []).forEach(w => { const k = w.v + '|' + w.s; const o = m.get(k) || { s: w.s, v: w.v, ar: w.ar, c: 0, t: 0, n: 0 }; o.c += w.c; o.t += w.t; o.n++; m.set(k, o); }));
       return [...m.values()].sort((a, b) => (b.t - b.c) - (a.t - a.c) || (b.t - b.c) / b.t - (a.t - a.c) / a.t).slice(0, 12);
     }
+    window.__classWeakGet = async () => { if (!DATA) DATA = await loadAll(); return classWeak(); };
     function list() {
       const { students, results } = DATA, wk = Date.now() - 7 * 864e5;
       const active = new Set(results.filter(r => r.t >= wk).map(r => r.sid));
@@ -13151,19 +13157,43 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     // =============== 3) GÖREV LİNKİ ===============
     const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const b64d = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return JSON.parse(decodeURIComponent(escape(atob(s)))); };
-    function encodeTask(t) { return b64e({ v: 1, ttl: String(t.ttl || 'Haftalık Görev').slice(0, 60), m: t.m, vb: t.vb, t: t.t || 'all', n: t.n, b: t.b, te: t.te ? 1 : 0, d: t.d || 0, c: t.c || Date.now() }); }
+    function encodeTask(t) { const o = { v: 1, ttl: String(t.ttl || 'Haftalık Görev').slice(0, 60), m: t.m, vb: t.vb, t: t.t || 'all', n: t.n, b: t.b, te: t.te ? 1 : 0, d: t.d || 0, c: t.c || Date.now() };
+      if (Array.isArray(t.w) && t.w.length) o.w = t.w.slice(0, 12).map(x => [String(x[0]).slice(0, 30), String(x[1]).slice(0, 60)]);
+      if (t.g > 0) { o.g = Math.min(15, t.g | 0); o.gc = String(t.gc || 'all').slice(0, 20); }
+      return b64e(o); }
     function decodeTask(s) {
       let o; try { o = b64d(s); } catch (e) { return null; }
       if (!o || o.v !== 1 || !TEST_MODES.some(m => m.id === o.m)) return null;
       const n = Math.round(+o.n), b = Math.round(+o.b);
       if (!(n >= 3 && n <= 60) || !(b >= 0 && b <= 100)) return null;
-      return { ttl: String(o.ttl || 'Haftalık Görev').slice(0, 60), m: o.m, vb: String(o.vb || 'all'), t: String(o.t || 'all'), n, b, te: !!o.te, d: +o.d || 0, c: +o.c || 0 };
+      const w = Array.isArray(o.w) ? o.w.slice(0, 12).filter(x => Array.isArray(x) && x.length === 2).map(x => [String(x[0]).slice(0, 30), String(x[1]).slice(0, 60)]) : [];
+      const g = Math.max(0, Math.min(15, Math.round(+o.g) || 0));
+      return { ttl: String(o.ttl || 'Haftalık Görev').slice(0, 60), m: o.m, vb: String(o.vb || 'all'), t: String(o.t || 'all'), n, b, te: !!o.te, d: +o.d || 0, c: +o.c || 0, w, g, gc: String(o.gc || 'all').slice(0, 20) };
     }
     const taskLink = t => location.origin + location.pathname + '#gorev=' + encodeTask(t);
     const modeTitle = id => { const m = TEST_MODES.find(x => x.id === id); return m ? m.icon + ' ' + m.title : id; };
     const verbTitle = vb => VERBS[vb] ? VERBS[vb].name : vb === 'all_mucerred' ? 'Tüm Mücerred' : vb === 'all_mezid' ? 'Tüm Mezîd' : 'Tüm fiiller';
     const tenseTitle = t => { const g = (typeof TENSE_GROUPS !== 'undefined' ? TENSE_GROUPS : []).find(x => x.id === t); return g ? g.label : 'Tümü'; };
-    const taskSummary = t => `${modeTitle(t.m)} • ${verbTitle(t.vb)}${t.t && t.t !== 'all' ? ' • ' + tenseTitle(t.t) : ''} • ${t.n} soru • Baraj %${t.b}`;
+    const isMixTask = t => !!(t && ((t.w && t.w.length) || t.g > 0));
+    const mixTitle = t => '🔥 En çok zorlanılanlar' + (t.w && t.w.length ? ' • ' + t.w.length + ' sîga' : '') + (t.g > 0 ? ' • ' + t.g + ' gramer sorusu' : '');
+    const taskSummary = t => isMixTask(t) ? `${mixTitle(t)} • ${t.n} soru • Baraj %${t.b}` : `${modeTitle(t.m)} • ${verbTitle(t.vb)}${t.t && t.t !== 'all' ? ' • ' + tenseTitle(t.t) : ''} • ${t.n} soru • Baraj %${t.b}`;
+    // Gramer Kuralları sorularını quiz motoru biçimine çevirir (istatistiğe sîga olarak yazılmaz)
+    function grammarQs(count, cat) {
+      const bank = (typeof GRAMMAR_QUIZ_BANK !== 'undefined') ? GRAMMAR_QUIZ_BANK : [];
+      const pool = bank.filter(x => !cat || cat === 'all' || x.cat === cat);
+      return shuf(pool).slice(0, count).map(g => ({
+        modeId: 'grammar', prompt: g.q, metaIcon: '📜', metaText: `<span>Gramer Kuralı • ${esc(g.catLabel || '')}</span>`,
+        displayHtml: g.ar ? `<div dir="rtl" class="arabic-text text-3xl sm:text-4xl font-bold text-emerald-950 leading-relaxed">${esc(g.ar)}</div>` : '<div class="text-5xl">📜</div>',
+        options: g.opts.map(t => ({ text: t, isArabic: false })), correctIdx: g.ans,
+        learnTitle: '📜 Kural', learnBody: g.exp || '', learnArabic: g.ar || '', reviewPrompt: g.q, reviewAnswer: g.opts[g.ans]
+      }));
+    }
+    function buildMixQs(t) {
+      const entries = (t.w || []).filter(x => VERBS[x[0]]).map(x => ({ key: x[0] + '__' + x[1], verbId: x[0], siga: x[1] }));
+      let qs = entries.length && window.__buildForEntries ? window.__buildForEntries(entries) : [];
+      if (t.g > 0) qs = qs.concat(grammarQs(t.g, t.gc));
+      return shuf(qs);
+    }
     window.__gorev = { encodeTask, decodeTask, taskLink, taskSummary };
 
     function loadQr() {
@@ -13176,14 +13206,36 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const md = modal(`<div class="flex items-center justify-between gap-2"><h3 class="text-lg font-extrabold">📋 Ödev / Görev Linki</h3><button type="button" data-close class="pk-btn alt" style="padding:.4rem .7rem">✕</button></div>
         <p class="text-xs opacity-70 mt-1">Quiz Kur ekranındaki mevcut seçimlerden link üretilir. Değiştirmek için pencereyi kapatıp ayarları düzenle.</p>
         <div class="pk-row mt-2 text-sm font-bold">${esc(modeTitle(cur.m))}<br>${esc(verbTitle(cur.vb))}${cur.t !== 'all' ? ' • ' + esc(tenseTitle(cur.t)) : ''} • ${cur.n} soru${cur.te ? ' • ⏱️ ' + cur.d + ' sn' : ''}</div>
+        <div class="pk-row mt-3"><div class="text-xs font-extrabold">🔥 En çok zorlanılan yerler</div>
+          <label class="flex items-center gap-2 text-sm font-bold mt-2"><input type="checkbox" id="gv-weak"> 🧩 Sınıfın en çok zorlandığı sîgaları ekle</label>
+          <div id="gv-weaklist" class="hidden mt-2 text-xs space-y-1"></div>
+          <label class="block text-xs font-extrabold mt-3">📜 Gramer Kuralları soruları</label>
+          <div class="flex gap-2"><select id="gv-gn" class="pk-in mt-1" style="flex:0 0 38%">${[0, 5, 10, 15].map(x => `<option value="${x}">${x ? x + ' soru' : 'Yok'}</option>`).join('')}</select>
+          <select id="gv-gc" class="pk-in mt-1"><option value="all">Tüm kurallar</option>${[...new Map((typeof GRAMMAR_QUIZ_BANK !== 'undefined' ? GRAMMAR_QUIZ_BANK : []).map(x => [x.cat, x.catLabel])).entries()].map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select></div>
+          <p class="text-[11px] opacity-70 mt-2">Zayıf sîga veya gramer seçersen görev yalnızca bunlardan oluşur (Quiz Kur seçimi kullanılmaz).</p></div>
         <label class="block text-xs font-extrabold mt-3">Görev başlığı</label><input id="gv-ttl" class="pk-in mt-1" maxlength="60" value="Haftalık Görev">
         <label class="block text-xs font-extrabold mt-3">Hedef başarı barajı</label>
         <select id="gv-b" class="pk-in mt-1">${[60, 70, 80, 85, 90, 100].map(x => `<option value="${x}"${x === 85 ? ' selected' : ''}>%${x}</option>`).join('')}</select>
         <button type="button" id="gv-make" class="pk-btn w-full mt-3">🔗 Linki Oluştur</button>
         <div id="gv-out" class="hidden mt-3 space-y-2"><input id="gv-link" class="pk-in" readonly><div class="flex gap-2"><button type="button" id="gv-copy" class="pk-btn flex-1">📋 Linki Kopyala</button><button type="button" id="gv-test" class="pk-btn alt">👁 Dene</button></div><div id="gv-qr" class="flex justify-center pt-1"></div></div>`);
+      let weakItems = [];
+      md.ov.querySelector('#gv-weak').onchange = async e => {
+        const box = md.ov.querySelector('#gv-weaklist');
+        if (!e.target.checked) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden'); box.textContent = '⏳ Sınıf verisi alınıyor…';
+        try {
+          weakItems = (await window.__classWeakGet()).filter(w => VERBS[w.v]);
+          if (!weakItems.length) { box.textContent = 'Henüz sınıf verisi yok (öğrenciler test çözdükçe oluşur).'; e.target.checked = false; return; }
+          box.innerHTML = weakItems.map((w, i) => `<label class="flex items-center gap-2"><input type="checkbox" data-wi="${i}" ${i < 8 ? 'checked' : ''}> <span dir="rtl" class="arabic-text text-base">${esc(w.ar || '')}</span> <span class="font-bold">${esc(w.s)}</span> <span class="opacity-60">%${Math.round(w.c / w.t * 100)}</span></label>`).join('');
+        } catch (err) { box.textContent = '⚠️ Sınıf verisi alınamadı: ' + (err && err.message || 'bağlantı hatası'); e.target.checked = false; }
+      };
       md.ov.querySelector('#gv-make').onclick = () => {
+        const wsel = md.ov.querySelector('#gv-weak').checked ? [...md.ov.querySelectorAll('[data-wi]')].filter(x => x.checked).map(x => weakItems[+x.dataset.wi]).map(w => [w.v, w.s]) : [];
+        const gN = +md.ov.querySelector('#gv-gn').value;
+        const mix = wsel.length || gN > 0;
+        if (mix && wsel.length + gN < 3) { showToast('⚠️ En az 3 soru olmalı: daha fazla sîga seç ya da gramer sorusu ekle.'); return; }
         if (cur.n < 3) cur.n = 10;
-        const t = Object.assign({}, cur, { ttl: md.ov.querySelector('#gv-ttl').value.trim() || 'Haftalık Görev', b: +md.ov.querySelector('#gv-b').value, c: Date.now() });
+        const t = Object.assign({}, cur, mix ? { m: 'meaning_to_siga', vb: 'all', t: 'all', n: wsel.length + gN, w: wsel, g: gN, gc: md.ov.querySelector('#gv-gc').value } : {}, { ttl: md.ov.querySelector('#gv-ttl').value.trim() || 'Haftalık Görev', b: +md.ov.querySelector('#gv-b').value, c: Date.now() });
         const link = taskLink(t); md.ov.querySelector('#gv-out').classList.remove('hidden'); md.ov.querySelector('#gv-link').value = link;
         md.ov.querySelector('#gv-copy').onclick = async () => showToast(await copyText(link) ? '✅ Link kopyalandı — öğrencilere gönderebilirsin.' : '⚠️ Kopyalanamadı; linki elle seç.');
         md.ov.querySelector('#gv-test').onclick = () => { md.close(); showTaskWelcome(decodeTask(encodeTask(t))); };
@@ -13215,6 +13267,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       selectedTense = (typeof TENSE_GROUPS !== 'undefined' && TENSE_GROUPS.some(g => g.id === t.t)) ? t.t : 'all';
       try { if (t.te && t.d) { timerEnabled = true; questionDuration = t.d; } else if (!t.te) timerEnabled = false; } catch (e) {}
       gameMode = 'single';
+      if (isMixTask(t)) {
+        let mq = []; try { mq = buildMixQs(t); } catch (e) { console.error(e); }
+        if (!mq.length) { showToast('⚠️ Bu görev için soru bulunamadı.'); return; }
+        gorevActive = t; window.startCustomQuiz(mq, { id: 'gorev', title: 'Görev: ' + t.ttl, icon: '📌' }, () => startTask(t)); return;
+      }
       let qs = []; try { window.__injectQs = null; qs = buildQuestions(t.n) || []; } catch (e) { console.error(e); }
       if (!qs.length) { showToast('⚠️ Bu görev için soru bulunamadı (fiil kısıtlı olabilir).'); return; }
       gorevActive = t;
@@ -13224,7 +13281,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (!t) { showToast('⚠️ Görev linki bozuk ya da eksik.'); return; }
       const md = modal(`<div class="text-center space-y-2"><div class="text-5xl">📌</div><div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-600">Haftalık Görev</div>
         <h3 class="text-xl font-extrabold">${esc(t.ttl)}</h3>
-        <div class="pk-row text-sm font-bold text-left">${esc(modeTitle(t.m))}<br>${esc(verbTitle(t.vb))}${t.t !== 'all' ? ' • ' + esc(tenseTitle(t.t)) : ''}<br>${t.n} soru • 🎯 Hedef: <b>%${t.b}</b> başarı</div>
+        <div class="pk-row text-sm font-bold text-left">${isMixTask(t) ? esc(mixTitle(t)) : esc(modeTitle(t.m)) + '<br>' + esc(verbTitle(t.vb)) + (t.t !== 'all' ? ' • ' + esc(tenseTitle(t.t)) : '')}<br>${t.n} soru • 🎯 Hedef: <b>%${t.b}</b> başarı</div>
         ${t.c ? '<div class="text-xs opacity-60">Oluşturulma: ' + new Date(t.c).toLocaleDateString('tr-TR') + '</div>' : ''}
         <button type="button" id="gv-start" class="pk-btn w-full" style="padding:.9rem 1rem;font-size:1rem">🚀 Görevi Başlat</button>
         <button type="button" data-close class="pk-btn alt w-full">Sonra</button></div>`);
@@ -13741,6 +13798,198 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     window.openTableFillScreen = function (verbId) { if (verbId && VERBS[verbId]) S.verb = verbId; show(); setup(); };
     window.__tfill = { state: () => G, S };
+  })();
+  </script>
+  <script>
+  // 🎡 Arkadaş Odası: yönetici olmadan, çarkla başkan seçilir; başkan canlı oyunu kurar, diğerleri PIN ile katılır.
+  (function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const clean = v => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    const rnd = n => Math.floor(Math.random() * n);
+    const PFX = 'sigacark-', MAXM = 12, COLS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
+    const calm = () => document.documentElement.classList.contains('anim-calm');
+    const toast = m => { try { window.showToast && window.showToast(m); } catch (e) {} };
+    let peer = null, myConn = null, isHost = false, active = false, myKey = '', myName = '', pin = '', members = [], bossKey = '', gamePin = '', seq = 0, spinning = false, closed = false, rot = 0;
+    const conns = new Map();
+    let ov = null, chip = null;
+
+    const css = document.createElement('style');
+    css.textContent = `
+    #wh-ov{position:fixed;inset:0;z-index:190;overflow:auto;background:rgba(12,10,9,.72);display:flex;align-items:flex-start;justify-content:center;padding:14px}
+    #wh-ov .wh-card{width:100%;max-width:30rem;margin:auto;background:#fff;color:#1c1917;border-radius:24px;padding:18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+    html.dark #wh-ov .wh-card{background:var(--bg-card,#1c1917);color:var(--text-arabic,#f5f5f4)}
+    #wh-ov h2{font-size:1.2rem;font-weight:900;margin:0}
+    #wh-ov .wh-sub{font-size:.8rem;opacity:.7;margin:.2rem 0 .6rem}
+    #wh-ov .wh-btn{display:block;width:100%;padding:.8rem;border-radius:1rem;font-weight:800;background:#047857;color:#fff;margin-top:.5rem}
+    #wh-ov .wh-btn.alt{background:#f5f5f4;color:#1c1917;border:1px solid #d6d3d1}
+    html.dark #wh-ov .wh-btn.alt{background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.2)}
+    #wh-ov .wh-btn[disabled]{opacity:.5}
+    #wh-ov input{width:100%;box-sizing:border-box;padding:.7rem;border-radius:.9rem;border:2px solid #d6d3d1;font-weight:800;background:#fff;color:#1c1917;margin-top:.4rem}
+    #wh-pin{font-family:monospace;font-size:2.6rem;font-weight:900;letter-spacing:.2em;text-align:center}
+    #wh-wheelbox{position:relative;width:min(78vw,17rem);aspect-ratio:1;margin:.6rem auto}
+    #wh-wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+    #wh-ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #1c1917;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));z-index:2}
+    html.dark #wh-ptr{border-top-color:#fafaf9}
+    #wh-ov .wh-m{display:flex;align-items:center;gap:.5rem;padding:.45rem .7rem;border-radius:.8rem;border:1px solid rgba(120,113,108,.3);font-weight:800;font-size:.85rem;margin-top:.3rem}
+    #wh-ov .wh-m.boss{border-color:#f59e0b;background:rgba(245,158,11,.15)}
+    #wh-chip{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:85;padding:.35rem .8rem;border-radius:999px;background:#047857;color:#fff;font-weight:800;font-size:.75rem;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+    `;
+    document.head.appendChild(css);
+
+    // ---- ağ
+    function bcast(m) { conns.forEach(c => { try { if (c.open) c.send(m); } catch (e) {} }); handle(m); }
+    const nameOf = k => (members.find(x => x.k === k) || {}).n || '';
+    function pushRoster() { bcast({ t: 'roster', list: members, boss: bossKey }); }
+    async function net() { if (!window.__liveNet) throw new Error('hazır değil'); await window.__liveNet.loadPeer(); return window.__liveNet.ice; }
+
+    async function create() {
+      myName = clean($('wh-name').value); if (myName.length < 2) { say('Adını yaz (en az 2 harf).'); return; }
+      try { sessionStorage.setItem('siga_live_ad', myName); } catch (e) {}
+      say('Oda açılıyor…'); let ice; try { ice = await net(); } catch (e) { say('İnternet bağlantısı kurulamadı.'); return; }
+      const open = attempt => {
+        pin = String(1000 + rnd(9000));
+        peer = new window.Peer(PFX + pin, ice); let ok = false;
+        peer.on('open', () => { if (ok) return; ok = true; isHost = true; active = true; closed = false; myKey = 'h'; members = [{ k: 'h', n: myName }]; bossKey = ''; gamePin = ''; build(); });
+        peer.on('connection', c => {
+          c.on('data', m => {
+            if (!m || typeof m !== 'object') return;
+            if (m.t === 'hi') {
+              if (members.length >= MAXM) { try { c.send({ t: 'full' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 300); return; }
+              const k = 'p' + (++seq); c._k = k; conns.set(k, c);
+              members.push({ k, n: clean(m.n) || ('Oyuncu ' + seq) });
+              try { c.send({ t: 'you', k }); } catch (e) {}
+              if (gamePin) try { c.send({ t: 'pin', pin: gamePin, boss: nameOf(bossKey) }); } catch (e) {}
+              pushRoster();
+            } else if (m.t === 'pin' && c._k && c._k === bossKey && /^\d{4}$/.test(String(m.pin))) { gamePin = String(m.pin); bcast({ t: 'pin', pin: gamePin, boss: nameOf(bossKey) }); }
+          });
+          const gone = () => { if (!c._k) return; conns.delete(c._k); members = members.filter(x => x.k !== c._k); if (bossKey === c._k) bossKey = ''; c._k = ''; pushRoster(); };
+          c.on('close', gone); c.on('error', gone);
+        });
+        peer.on('error', e => { if (!ok && e && e.type === 'unavailable-id' && attempt < 6) { try { peer.destroy(); } catch (x) {} return open(attempt + 1); } if (!ok) say('Oda açılamadı: ' + ((e && e.type) || 'bağlantı hatası')); });
+        peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+      };
+      open(0);
+    }
+    async function join() {
+      myName = clean($('wh-name').value); const p = ($('wh-pinin').value || '').replace(/\D/g, '').slice(0, 4);
+      if (myName.length < 2) { say('Adını yaz (en az 2 harf).'); return; } if (p.length !== 4) { say('Oda PIN\'i 4 haneli.'); return; }
+      try { sessionStorage.setItem('siga_live_ad', myName); } catch (e) {}
+      say('Odaya bağlanılıyor…'); let ice; try { ice = await net(); } catch (e) { say('İnternet bağlantısı kurulamadı.'); return; }
+      peer = new window.Peer(undefined, ice); let done = false;
+      const fail = m => { if (done) return; done = true; say(m); try { peer.destroy(); } catch (e) {} };
+      const to = setTimeout(() => fail('Oda bulunamadı. PIN\'i kontrol et.'), 10000);
+      peer.on('open', () => {
+        const c = peer.connect(PFX + p, { reliable: true }); myConn = c;
+        c.on('open', () => { clearTimeout(to); done = true; isHost = false; active = true; closed = false; pin = p; c.send({ t: 'hi', n: myName }); });
+        c.on('data', m => { if (m && typeof m === 'object') handle(m); });
+        c.on('close', () => { if (active && !closed) { closed = true; active = false; toast('🎡 Oda kapandı.'); if (ov) { ov.remove(); ov = null; } setChip(); } });
+      });
+      peer.on('error', e => { clearTimeout(to); fail('Bağlanılamadı: ' + ((e && e.type) || 'bağlantı hatası')); });
+    }
+
+    // ---- gelen mesajlar
+    function handle(m) {
+      if (m.t === 'you') { myKey = m.k; }
+      else if (m.t === 'full') { say('Oda dolu (en fazla ' + MAXM + ' kişi).'); }
+      else if (m.t === 'roster') { members = m.list || []; bossKey = m.boss || ''; if (!isHost && !ov) return; build(); }
+      else if (m.t === 'spin') { spin(m); }
+      else if (m.t === 'boss') { bossKey = m.k; paint(); if (m.k === myKey) toast('👑 Başkan sensin! Oyunu sen kuracaksın.'); }
+      else if (m.t === 'pin') { gamePin = String(m.pin); paint(); if (bossKey !== myKey) toast('🎮 Oyun hazır! PIN: ' + gamePin); }
+    }
+
+    // ---- çark
+    function wheelSvg() {
+      const n = Math.max(members.length, 1), R = 100, a = 2 * Math.PI / n; let s = '';
+      members.forEach((m, i) => {
+        const a0 = i * a - Math.PI / 2, a1 = (i + 1) * a - Math.PI / 2, x0 = 100 + R * Math.cos(a0), y0 = 100 + R * Math.sin(a0), x1 = 100 + R * Math.cos(a1), y1 = 100 + R * Math.sin(a1);
+        const mid = (i + .5) * 360 / n;
+        s += n === 1 ? `<circle cx="100" cy="100" r="100" fill="${COLS[0]}"/>` : `<path d="M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A100 100 0 ${a > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${COLS[i % COLS.length]}" stroke="#fff" stroke-width="1.5"/>`;
+        s += `<text x="100" y="100" transform="rotate(${mid - 90} 100 100) translate(58 0)" text-anchor="middle" dominant-baseline="middle" font-size="${n > 8 ? 9 : 11}" font-weight="800" fill="#fff" style="paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:2px">${esc(m.n.length > 9 ? m.n.slice(0, 8) + '…' : m.n)}</text>`;
+      });
+      return `<svg id="wh-wheel" viewBox="0 0 200 200" style="transform:rotate(${rot}deg)">${s}</svg>`;
+    }
+    function spin(m) {
+      if (spinning) return; members = m.list || members; spinning = true; paintWheel(true);
+      const n = members.length, wi = Math.max(0, members.findIndex(x => x.k === m.win)), center = (wi + .5) * 360 / n;
+      const target = rot + 360 * 5 + ((360 - center) - (rot % 360) + 360) % 360, w = $('wh-wheel');
+      const status = $('wh-status'); if (status) status.textContent = '🎡 Çark dönüyor…';
+      const dur = calm() ? 700 : 5200;
+      if (w) { w.style.transition = calm() ? 'none' : 'transform ' + dur + 'ms cubic-bezier(.12,.7,.1,1)'; void w.getBoundingClientRect(); w.style.transform = 'rotate(' + target + 'deg)'; }
+      rot = target % 360;
+      setTimeout(() => { spinning = false; bossKey = m.win; if (isHost) bcast({ t: 'boss', k: m.win }); else paint(); if (w) { w.style.transition = 'none'; w.style.transform = 'rotate(' + rot + 'deg)'; } }, dur + 150);
+    }
+    function doSpin() {
+      if (!isHost || spinning) return; if (members.length < 2) { toast('Çark için en az 2 kişi gerekli.'); return; }
+      gamePin = ''; bcast({ t: 'spin', list: members, win: members[rnd(members.length)].k });
+    }
+
+    // ---- arayüz
+    function say(t) { const e = $('wh-msg'); if (e) e.textContent = t; }
+    function ensureOv() {
+      if (ov && document.body.contains(ov)) return ov;
+      ov = document.createElement('div'); ov.id = 'wh-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.addEventListener('click', e => { if (e.target === ov) hide(); }); document.body.appendChild(ov); return ov;
+    }
+    function hide() { if (ov) { ov.remove(); ov = null; } setChip(); }
+    function setChip() {
+      if (active && !ov) { if (!chip) { chip = document.createElement('button'); chip.id = 'wh-chip'; chip.type = 'button'; chip.onclick = () => build(); document.body.appendChild(chip); } chip.textContent = '🎡 Oda ' + pin + (bossKey ? ' · 👑 ' + nameOf(bossKey) : ''); }
+      else if (chip) { chip.remove(); chip = null; }
+    }
+    function startView() {
+      const o = ensureOv(); let nm = ''; try { nm = sessionStorage.getItem('siga_live_ad') || ''; } catch (e) {}
+      o.innerHTML = `<div class="wh-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>🎡 Arkadaş Odası</h2><button type="button" id="wh-x" aria-label="Kapat" style="font-size:1.3rem;font-weight:900;padding:.2rem .6rem">✕</button></div>
+        <p class="wh-sub">Yönetici gerekmez: arkadaşlarınla odaya girin, çarkla bir <b>başkan</b> seçin. Başkan canlı oyunu kurar (bireysel veya takımlı), herkes PIN ile katılır.</p>
+        <label style="font-weight:800;font-size:.8rem">Adın</label><input id="wh-name" maxlength="16" autocomplete="off" value="${esc(nm)}" placeholder="Adın">
+        <button type="button" id="wh-create" class="wh-btn">➕ Oda Kur</button>
+        <div style="text-align:center;font-size:.75rem;opacity:.6;margin:.6rem 0 0">— ya da —</div>
+        <input id="wh-pinin" inputmode="numeric" maxlength="4" placeholder="Oda PIN (4 hane)" style="text-align:center;font-family:monospace;font-size:1.2rem;letter-spacing:.2em">
+        <button type="button" id="wh-join" class="wh-btn alt">🙋 Odaya Katıl</button>
+        <div id="wh-msg" style="min-height:1.2rem;font-size:.8rem;font-weight:800;color:#be123c;margin-top:.5rem"></div></div>`;
+      $('wh-x').onclick = hide; $('wh-create').onclick = create; $('wh-join').onclick = join;
+      $('wh-pinin').onkeydown = e => { if (e.key === 'Enter') join(); };
+    }
+    function build() {
+      if (!active) return startView();
+      const o = ensureOv();
+      o.innerHTML = `<div class="wh-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>🎡 Arkadaş Odası</h2><button type="button" id="wh-x" aria-label="Küçült" style="font-size:1.3rem;font-weight:900;padding:.2rem .6rem">—</button></div>
+        <div class="wh-sub" style="text-align:center">Oda PIN'i — arkadaşların bunu yazarak katılır</div><div id="wh-pin">${esc(pin)}</div>
+        <div id="wh-wheelbox"><div id="wh-ptr"></div><div id="wh-wheelhold"></div></div>
+        <div id="wh-status" style="text-align:center;font-weight:900;min-height:1.5rem"></div>
+        <div id="wh-act"></div><div id="wh-list"></div>
+        <button type="button" id="wh-leave" class="wh-btn alt">🚪 Odadan çık</button></div>`;
+      $('wh-x').onclick = hide; $('wh-leave').onclick = leaveRoom;
+      paintWheel(false); paint();
+    }
+    function paintWheel() { const h = $('wh-wheelhold'); if (h) h.innerHTML = wheelSvg(); }
+    function paint() {
+      if (!$('wh-list')) { setChip(); return; }
+      if (!spinning) $('wh-status').textContent = bossKey ? '👑 Başkan: ' + nameOf(bossKey) : (members.length < 2 ? 'Arkadaşlarını bekle (en az 2 kişi)…' : 'Çarkı çevirmeye hazır!');
+      $('wh-list').innerHTML = members.map(m => `<div class="wh-m${m.k === bossKey ? ' boss' : ''}"><span>${m.k === bossKey ? '👑' : '👤'}</span><span style="flex:1">${esc(m.n)}${m.k === myKey ? ' (sen)' : ''}</span>${m.k === 'h' ? '<span style="font-size:.7rem;opacity:.6">oda sahibi</span>' : ''}</div>`).join('');
+      const act = $('wh-act'); let h = '';
+      if (isHost) h += `<button type="button" id="wh-spin" class="wh-btn" ${spinning || members.length < 2 ? 'disabled' : ''}>🎡 ${bossKey ? 'Çarkı Yeniden Çevir' : 'Çarkı Çevir'}</button>`;
+      if (bossKey && bossKey === myKey && !spinning) h += `<button type="button" id="wh-make" class="wh-btn" style="background:#b45309">🎮 Oyunu Ben Kuruyorum</button><div class="wh-sub" style="text-align:center">Oyunu kurunca PIN herkese otomatik gönderilir.</div>`;
+      if (gamePin && bossKey !== myKey && !spinning) h += `<button type="button" id="wh-go" class="wh-btn" style="background:#1d4ed8">🙋 Oyuna Katıl — PIN ${esc(gamePin)}</button>`;
+      if (gamePin && bossKey === myKey) h += `<div class="wh-sub" style="text-align:center;font-weight:800">✅ Oyun açık • PIN ${esc(gamePin)}</div>`;
+      act.innerHTML = h;
+      if ($('wh-spin')) $('wh-spin').onclick = doSpin;
+      if ($('wh-make')) $('wh-make').onclick = () => { hide(); if (typeof window.openLiveMenu === 'function') window.openLiveMenu(); };
+      if ($('wh-go')) $('wh-go').onclick = () => { hide(); if (typeof window.openLiveJoin === 'function') window.openLiveJoin(gamePin); };
+      setChip();
+    }
+    function leaveRoom() {
+      if (isHost && !confirm('Odayı kapatırsan herkes odadan düşer. Kapatılsın mı?')) return;
+      closed = true; active = false; try { if (isHost) conns.forEach(c => { try { c.close(); } catch (e) {} }); if (myConn) myConn.close(); peer && peer.destroy(); } catch (e) {}
+      conns.clear(); peer = null; myConn = null; members = []; bossKey = ''; gamePin = ''; isHost = false; hide();
+    }
+    // başkan oyun odasını açınca PIN'i arkadaşlara ilet
+    window.addEventListener('siga:livehost', e => {
+      const p = e && e.detail && e.detail.pin; if (!active || !p || bossKey !== myKey) return;
+      gamePin = String(p);
+      if (isHost) bcast({ t: 'pin', pin: gamePin, boss: nameOf(bossKey) }); else try { myConn && myConn.send({ t: 'pin', pin: gamePin }); } catch (x) {}
+    });
+    window.__sigaWheel = { open: () => { active ? build() : startView(); }, state: () => ({ active, isHost, members: members.length, boss: bossKey, pin }) };
   })();
   </script>
 </body>
