@@ -5323,8 +5323,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     async function downloadTablePdf(id) {
       const v = VERBS[id]; if (!v) return;
       const name = 'Emsile-i-Muttaride-' + String(v.name).replace(/[ÇçĞğİıÖöŞşÜü]/g, c => 'CcGgIiOoSsUu'['ÇçĞğİıÖöŞşÜü'.indexOf(c)]).replace(/[^A-Za-z0-9_-]+/g, '-') + '.pdf';
-      // Bilgisayar (fare): doğrudan bağlantı — tarayıcı ve IDM gibi indirme yöneticileri yakalayabilir
-      if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) {
+      // Doğrudan bağlantı — tarayıcı, telefon indirme yöneticisi ve IDM gerçek dosyayı kendisi indirir
+      if (!window.__tblBlob) { // varsayılan: doğrudan bağlantı (telefonda blob ile inen PDF'ler açılmıyordu); window.__tblBlob=true eski yöntemi açar
         const a = document.createElement('a');
         a.href = tablesUrl(id); a.download = name; a.rel = 'noopener'; a.style.display = 'none';
         document.body.appendChild(a); a.click();
@@ -11944,9 +11944,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-19';
+    const APP_VERSION = '2026.12.19-20';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-20', d: '2026-12-19', t: 'Telefonda tablo indirme', items: ['📱 Tablolar telefonda da doğrudan PDF bağlantısıyla iner; "PDF görüntülenemiyor" hatası için dosya artık tarayıcı tarafından gerçek haliyle indirilir.'] },
       { v: '2026.12.19-19', d: '2026-12-19', t: 'Bilgisayarda tablo indirme', items: ['💻 Bilgisayarda Tablolar ⬇️ İndir düğmesi doğrudan PDF bağlantısını kullanır (Edge ve IDM gibi indirme yöneticileriyle uyumlu).', '📱 Telefonda indirme yöntemi aynı kaldı.', '📂 Uygulama dosyası bilgisayardan açılsa bile tablolar internet adresinden indirilir.'] },
       { v: '2026.12.19-18', d: '2026-12-19', t: 'Tablo indirme güvenliği', items: ['📄 Tablo indirilirken dosyanın gerçekten PDF olduğu kontrol edilir; bozuksa PDF yeni sekmede açılır.', '⏱️ İndirme bağlantısı telefonlarda yarım kalmasın diye daha uzun süre açık tutulur.'] },
       { v: '2026.12.19-17', d: '2026-12-19', t: 'Yönetici paneli renk düzeltmesi', items: ['🎨 Yönetici paneli, giriş kapısı ve bildirim pencerelerinin açık moddaki renkleri eski haline getirildi.'] },
