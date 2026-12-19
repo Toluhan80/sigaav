@@ -2,6 +2,10 @@
 <html lang="tr">
 <head>
   <script>
+    // Oturumum açık kalsın: kayıtlı rol/yönetici anahtarını bu sekmenin oturumuna geri yükle (diğer betiklerden ÖNCE)
+    try { if (localStorage.getItem('siga_keep') !== '0') ['siga_role', 'siga_admin_tok'].forEach(function (k) { if (!sessionStorage.getItem(k)) { var v = localStorage.getItem('siga_keep_' + k); if (v) sessionStorage.setItem(k, v); } }); } catch (e) {}
+  </script>
+  <script>
     // Animasyon tercihi: 'auto' (cihaz ayarına uy) · 'full' (tam) · 'calm' (sakin). html.anim-calm sınıfı tüm hareketleri sadeleştirir.
     (function () {
       var d = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -7746,7 +7750,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (fsb) { const de = document.documentElement; if (!(de.requestFullscreen || de.webkitRequestFullscreen)) fsb.style.display = 'none'; else fsb.onclick = () => { menuClose(); toggleFullscreen(); }; }
       it.onclick = () => {
         menuClose();
-        if (code) { if (!confirm('Çıkış yapılsın mı? Tekrar girmek için kodun (' + code + ') gerekecek.')) return; switchTo(''); loginRow(false); try { sessionStorage.removeItem('siga_role'); } catch (e) {} location.reload(); return; }
+        if (code) { if (!confirm('Çıkış yapılsın mı? Tekrar girmek için kodun (' + code + ') gerekecek.')) return; switchTo(''); loginRow(false); try { sessionStorage.removeItem('siga_role'); localStorage.removeItem('siga_keep_siga_role'); } catch (e) {} location.reload(); return; }
         if (typeof goToHome === 'function') goToHome('main');
         loginRow(true);
         document.getElementById('home-login-row')?.scrollIntoView({ block: 'center' });
@@ -11306,7 +11310,11 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   const ROLE_KEY = 'siga_role', CFG_KEY = 'siga_cfg_v1', TOK_KEY = 'siga_admin_tok';
   const DOC = `https://firestore.googleapis.com/v1/projects/${SIGA_FB.projectId}/databases/(default)/documents/config/classroom`;
   const $ = id => document.getElementById(id);
-  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
+  const KEEPK = [ROLE_KEY, TOK_KEY];
+  const keepOn = () => { try { return localStorage.getItem('siga_keep') !== '0'; } catch (e) { return true; } };
+  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} if (KEEPK.indexOf(k) >= 0 && keepOn()) { try { localStorage.setItem('siga_keep_' + k, v); } catch (e) {} } },
+    del: k => { try { sessionStorage.removeItem(k); } catch (e) {} try { localStorage.removeItem('siga_keep_' + k); } catch (e) {} } };
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => { if (window.showToast) window.showToast(m); };
@@ -11373,7 +11381,13 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   function gateShell(inner) {
     let g = $('siga-gate');
     if (!g) { g = document.createElement('div'); g.id = 'siga-gate'; g.style.cssText = 'position:fixed;inset:0;z-index:300;overflow:auto;background:linear-gradient(160deg,#064e3b,#065f46 55%,#0f766e);display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit'; document.body.appendChild(g); }
+    if (/id="g-go"|id="g-google"/.test(inner)) {
+      const kb = `<label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:700;color:#44403c;margin:2px 0 10px;cursor:pointer"><input id="g-keep" type="checkbox" ${keepOn() ? 'checked' : ''} style="width:18px;height:18px;accent-color:#047857"> Oturumum açık kalsın</label>`;
+      inner = inner.indexOf('<button id="g-back"') >= 0 ? inner.replace('<button id="g-back"', kb + '<button id="g-back"') : inner + kb;
+    }
     g.innerHTML = `<div style="width:100%;max-width:26rem;background:#fff;border-radius:24px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;color:#1c1917">${inner}</div>`;
+    const kc = g.querySelector('#g-keep');
+    if (kc) kc.onchange = () => { try { localStorage.setItem('siga_keep', kc.checked ? '1' : '0'); if (!kc.checked) KEEPK.forEach(k => localStorage.removeItem('siga_keep_' + k)); } catch (e) {} };
     return g;
   }
   function gateHome() {
@@ -11944,9 +11958,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-20';
+    const APP_VERSION = '2026.12.19-21';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-21', d: '2026-12-19', t: 'Oturumum açık kalsın', items: ['🔓 Giriş ekranına "Oturumum açık kalsın" seçeneği eklendi (varsayılan açık). Seçiliyken uygulamayı kapatıp açınca yeniden giriş istemez; yönetici girişi dahil.', '🚪 Çıkış yapınca veya seçeneği kapatınca kayıtlı oturum silinir.'] },
       { v: '2026.12.19-20', d: '2026-12-19', t: 'Telefonda tablo indirme', items: ['📱 Tablolar telefonda da doğrudan PDF bağlantısıyla iner; "PDF görüntülenemiyor" hatası için dosya artık tarayıcı tarafından gerçek haliyle indirilir.'] },
       { v: '2026.12.19-19', d: '2026-12-19', t: 'Bilgisayarda tablo indirme', items: ['💻 Bilgisayarda Tablolar ⬇️ İndir düğmesi doğrudan PDF bağlantısını kullanır (Edge ve IDM gibi indirme yöneticileriyle uyumlu).', '📱 Telefonda indirme yöntemi aynı kaldı.', '📂 Uygulama dosyası bilgisayardan açılsa bile tablolar internet adresinden indirilir.'] },
       { v: '2026.12.19-18', d: '2026-12-19', t: 'Tablo indirme güvenliği', items: ['📄 Tablo indirilirken dosyanın gerçekten PDF olduğu kontrol edilir; bozuksa PDF yeni sekmede açılır.', '⏱️ İndirme bağlantısı telefonlarda yarım kalmasın diye daha uzun süre açık tutulur.'] },
