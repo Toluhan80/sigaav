@@ -435,7 +435,7 @@
     #app-strip .strip-title{flex:1;text-align:center;font-weight:800;font-size:14px;color:#1c1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #app-strip .strip-right{display:flex;gap:6px}
     #app-strip .strip-back{background:#fef3c7;border-color:#fcd34d}
-    #start-screen button[onclick="goToHome()"],#muhtelife-screen button[onclick="goToHome()"],#progress-screen button[onclick="goToHome()"],
+    #start-screen button[onclick="goToHome()"],#muhtelife-screen button[onclick="goToHome()"],#tables-screen button[onclick="goToHome()"],#progress-screen button[onclick="goToHome()"],
     #search-screen button[onclick="goToHome()"],#grammar-screen button[onclick="goToHome()"],
     #match-screen button[onclick="goToHome()"],body:has(#app-strip.on) #esc-header-home{display:none!important}
     /* --- Tema kutusu: tek küçük ikon --- */
@@ -588,7 +588,7 @@
     /* Kartlar: daha yumuşak, kenarlıksız hissi veren katmanlı gölge */
     .minimal-shell{border-radius:var(--r-card)!important;border-color:rgba(120,113,108,.14)!important;box-shadow:var(--sh-2)!important}
     .hudayi-accent-bar{height:4px!important;opacity:.9}
-    #welcome-screen button.group,#start-screen button.rounded-2xl,#muhtelife-screen .rounded-2xl,
+    #welcome-screen button.group,#start-screen button.rounded-2xl,#muhtelife-screen .rounded-2xl,#tables-screen .rounded-2xl,
     #progress-screen .rounded-2xl,#grammar-screen .rounded-2xl{transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .2s}
     #welcome-screen button.group{border-radius:22px!important;box-shadow:var(--sh-1)}
     #welcome-screen button.group:hover{transform:translateY(-3px);box-shadow:var(--sh-2)}
@@ -920,6 +920,23 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 </div>
                 <p class="text-xs sm:text-sm text-stone-500 font-normal mt-1 leading-relaxed">
                   Mücerred (24 sîga) ve Mezîd (14 sîga) fiillerin tablolarını inceleyin ve quizini çözün.
+                </p>
+              </div>
+            </button>
+
+            <!-- Ders 3: Emsile-i Muttaride Tabloları -->
+            <button type="button" onclick="openTablesScreen()"
+              class="group p-5 rounded-2xl border border-stone-200 bg-white hover:border-emerald-300 text-left transition-all duration-200 hover:-translate-y-0.5 shadow-sm hover:shadow-md flex items-start gap-4">
+              <div class="w-11 h-11 shrink-0 rounded-xl bg-sky-50 border border-sky-200/80 text-xl flex items-center justify-center">
+                📘
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-base sm:text-lg font-bold text-stone-900 tracking-tight">Emsile-i Muttaride Tabloları</h3>
+                  <span class="text-stone-400 group-hover:text-emerald-600 font-semibold transition group-hover:translate-x-0.5">→</span>
+                </div>
+                <p class="text-xs sm:text-sm text-stone-500 font-normal mt-1 leading-relaxed">
+                  Her fiilin tam çekim tabloları (Mücerred 34, Mezîd 24 tablo) — PDF olarak aç, indir, çevrimdışı çalış.
                 </p>
               </div>
             </button>
@@ -1434,6 +1451,39 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           <div id="muhtelife-verb-tabs" class="space-y-2.5"></div>
         </div>
         <div id="muhtelife-cards-grid" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4b. EMSİLE-İ MUTTARİDE TABLOLARI (PDF)                     -->
+  <!-- ========================================================= -->
+  <div id="tables-screen" class="hidden min-h-screen flex flex-col p-4 sm:p-6 max-w-5xl mx-auto animate-in">
+    <div class="bg-white rounded-3xl minimal-shell border border-stone-200/80 overflow-hidden flex-1 flex flex-col">
+      <div class="h-1.5 w-full hudayi-accent-bar"></div>
+      <div class="px-6 py-5 border-b border-stone-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-600">Tam Çekim Cetvelleri</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900 mt-0.5">📘 Emsile-i Muttaride Tabloları</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="tables-offline-btn" onclick="prepareTablesOffline()"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-xs transition">
+            ⬇️ Çevrimdışı için hazırla
+          </button>
+          <button type="button" onclick="goToHome()"
+            class="bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-300 font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-xs transition inline-flex items-center gap-1.5">
+            <span>🏠</span><span>Giriş</span>
+          </button>
+        </div>
+      </div>
+      <div class="p-5 sm:p-7 space-y-4">
+        <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+          Bir fiile dokunun; tablosu PDF olarak açılır. Sülâsî mücerred fiillerde 34, mezîd fiillerde 24 tablo vardır:
+          mâzî, muzâri, ism-i fâil/mef'ûl, cahd ve nefy, emir ve nehiy (mücerredde ayrıca zaman-mekân, âlet, merre, nev', tasgîr, mensûb, mübâlağa, tafdîl ve taaccüb).
+        </p>
+        <div id="tables-status" class="hidden text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></div>
+        <div id="tables-grid" class="space-y-2.5"></div>
       </div>
     </div>
   </div>
@@ -5201,6 +5251,69 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         revWrap.classList.add('hidden');
       }
     }
+
+    // ================= EMSİLE-İ MUTTARİDE TABLOLARI (PDF) =================
+    // Dosyalar depoda tablolar/<fiil-id>.pdf olarak durur; kapalı fiiller (üye kısıtlaması) VERBS'ten zaten silinmiştir.
+    function tablesUrl(id) { return 'tablolar/' + id + '.pdf'; }
+    function openTablesScreen() {
+      stopTimer();
+      hideAllScreens();
+      document.getElementById('tables-screen')?.classList.remove('hidden');
+      renderTablesScreen();
+    }
+    function renderTablesScreen() {
+      const g = document.getElementById('tables-grid');
+      if (!g) return;
+      const all = Object.values(VERBS);
+      if (!all.length) { g.innerHTML = '<div class="p-6 rounded-2xl bg-white border border-stone-200 text-center font-bold text-stone-600">Şu an görüntülenebilecek fiil yok.</div>'; return; }
+      g.innerHTML = BAB_GROUPS.map(bg => {
+        const vs = all.filter(v => v.bab === bg.bab);
+        if (!vs.length) return '';
+        const isMez = typeof bg.bab !== 'number';
+        const cards = vs.map(v => `
+          <div class="p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-400 transition flex items-center justify-between gap-3">
+            <button type="button" onclick="openTablePdf('${v.id}')" class="flex-1 min-w-0 text-left flex items-center gap-3">
+              <span dir="rtl" class="arabic-text text-2xl leading-none text-emerald-900 shrink-0">${v.arRoot}</span>
+              <span class="min-w-0">
+                <span class="block font-extrabold text-sm sm:text-base text-stone-900 truncate">${escapeHtml(v.name)}</span>
+                <span class="block text-xs text-stone-500 truncate">${escapeHtml(v.sub || '')} • ${isMez ? '24' : '34'} tablo</span>
+              </span>
+            </button>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openTablePdf('${v.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">📄 Aç</button>
+              <a href="${tablesUrl(v.id)}" download="Emsile-i-Muttaride-${escapeHtml(v.name)}.pdf" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 font-extrabold text-xs" aria-label="${escapeHtml(v.name)} PDF indir">⬇️</a>
+            </span>
+          </div>`).join('');
+        return `
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-stone-50/70 border border-stone-200 space-y-2.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-full border text-xs font-extrabold ${bg.badge}">${escapeHtml(bg.title)}</span>
+              <span dir="rtl" class="arabic-text text-lg text-stone-700">${bg.pattern}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${cards}</div>
+          </div>`;
+      }).join('');
+    }
+    function openTablePdf(id) {
+      if (!VERBS[id]) return;
+      const w = window.open(tablesUrl(id), '_blank');
+      if (!w) location.href = tablesUrl(id);
+    }
+    async function prepareTablesOffline() {
+      const btn = document.getElementById('tables-offline-btn'), st = document.getElementById('tables-status');
+      const ids = Object.keys(VERBS);
+      if (!ids.length) return;
+      if (!navigator.onLine) { showToast('İnternet yok; tablolar şu an indirilemez.'); return; }
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      let ok = 0, fail = 0;
+      for (let i = 0; i < ids.length; i++) {
+        if (st) { st.classList.remove('hidden'); st.textContent = '⏳ İndiriliyor… ' + (i + 1) + ' / ' + ids.length; }
+        try { const r = await fetch(tablesUrl(ids[i]), { cache: 'reload' }); if (r.ok) { await r.arrayBuffer(); ok++; } else fail++; } catch (e) { fail++; }
+      }
+      if (st) st.textContent = fail ? ('⚠️ ' + ok + ' tablo hazırlandı, ' + fail + ' tablo indirilemedi. Daha sonra tekrar deneyin.') : ('✅ ' + ok + ' tablonun tamamı çevrimdışı kullanıma hazır.');
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+    }
+    window.openTablesScreen = openTablesScreen; window.openTablePdf = openTablePdf; window.prepareTablesOffline = prepareTablesOffline;
 
     // ================= EMSİLE-İ MUHTELİFE ÇALIŞMA EKRANI =================
     function openMuhtelifeScreen() {
@@ -10429,14 +10542,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   document.body.appendChild(nav);
   nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const it = items.find(x => x[0] === b.dataset.k); safe(it[3]); });
 
-  const SCREENS = ['welcome-screen', 'start-screen', 'quiz-screen', 'result-screen', 'muhtelife-screen', 'progress-screen', 'search-screen', 'grammar-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen'];
+  const SCREENS = ['welcome-screen', 'start-screen', 'quiz-screen', 'result-screen', 'muhtelife-screen', 'tables-screen', 'progress-screen', 'search-screen', 'grammar-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen'];
   const KEY = { 'welcome-screen': 'home', 'start-screen': 'quiz', 'progress-screen': 'prog', 'search-screen': 'find', 'live-screen': 'live' };
   const HIDE_NAV = ['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen'];
   let cur = 'welcome-screen', pushed = false, ignorePop = false;
   function current() { return SCREENS.find(id => { const e = $(id); return e && !e.classList.contains('hidden'); }) || 'welcome-screen'; }
   function sync() {
     const v = current();
-    const k = KEY[v] || (v === 'result-screen' ? 'quiz' : v === 'muhtelife-screen' || v === 'grammar-screen' ? 'home' : '');
+    const k = KEY[v] || (v === 'result-screen' ? 'quiz' : v === 'muhtelife-screen' || v === 'grammar-screen' || v === 'tables-screen' ? 'home' : '');
     nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
     const hide = HIDE_NAV.includes(v);
     nav.classList.toggle('off', hide); document.body.classList.toggle('aa-nav-on', !hide);
@@ -11179,6 +11292,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     ['surv', '⚡ 3 Canlı Hızlı Oyun', '[onclick*="openSurvivalScreen"]'],
     ['match', '🔗 Sîga–Anlam Eşleştirme', '[onclick*="openMatchGameScreen"]'],
     ['tfill', '✍️ Tablo Doldurma', '[onclick*="openTableFillScreen"]'],
+    ['tabl', '📘 Emsile-i Muttaride Tabloları (PDF)', '[onclick*="openTablesScreen"]'],
     ['ayet', '🕌 Ayet & Hadis Avı', '[onclick="openQuizSetup(\'ayet_hadis\')"]'],
     ['esc', '🏃 Büyük Kaçış', '[onclick*="openEscapeScreen"]'],
     ['live', '📱 Canlı oyun menüsü (PIN ile katılım linki yine çalışır)', '#aa-nav [data-k="live"],#live-card'],
@@ -11819,9 +11933,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-12';
+    const APP_VERSION = '2026.12.19-13';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-13', d: '2026-12-19', t: 'Emsile-i muttaride tabloları', items: ['📘 Yeni bölüm: Emsile-i Muttaride Tabloları — 20 fiilin tam çekim cetveli PDF olarak açılır veya indirilir (mücerred 34, mezîd 24 tablo)', '⬇️ "Çevrimdışı için hazırla" düğmesiyle tablolar telefona indirilir; internet olmadan da açılır', '✏️ Tablolarda düzeltmeler: Şekera nehy-i gâib meçhul, Kâtele te\'kîd-i nefy meçhul, Kesera ve Hasibe ism-i mekân; Kataa ve Zehebe\'de mücerred ism-i mef\'ûlün kırık çoğulu', '🔤 İsm-i tafdîlin dişil kırık çoğulu tüm fiillerde tenvinsiz; Şekera "teşekkür etmek", Semmea "duyurmak" olarak çevrildi', '🎨 Tüm tablolar tek tasarımda; başlıklar tablolarından ayrılmıyor'] },
       { v: '2026.12.19-12', d: '2026-12-19', t: 'Tablo Doldurma oyunu', items: ['✍️ Yeni oyun: Tablo Doldurma — fiilin emsile-i muttaride tablosundaki boşlukları doğru çekimlerle doldur (Kolay / Orta / Zor)', '📚 Uygulama artık 20 fiille çalışıyor (14 Sülâsî Mücerred + 6 Mezîd)'] },
       { v: '2026.12.19-11', d: '2026-12-19', t: 'Küçük düzeltmeler', items: ['🔑 Kod değiştirince ya da çıkış yapınca günlük hedef ve tekrar rozetleri anında yenileniyor', '📶 Öğretmene giden özet bilgisi gönderilemezse uygulama kendiliğinden yeniden deniyor', '🕌 "Bu kökten diğer ayetler" listesi aynı ayeti daha güvenilir ayıklıyor', '🔍 Arama sonuçları da sırayla beliriyor', '🧩 Eşleştirme ve canlı oyunda küçük güvenlik düzeltmeleri'] },
       { v: '2026.12.19-10', d: '2026-12-19', t: 'Daha akıcı animasyonlar', items: ['🎬 Ekranlar yumuşak açılıyor; kartlar ve şıklar sırayla geliyor', '✨ Doğru cevapta Öğrenme Özeti\'ndeki kök–ek renkleri sırayla parlıyor; yanlışta kutu ve seçtiğin şık hafifçe titriyor', '🧩 Sîga Çözümleme\'de seçim değiştikçe önizleme yaylanıyor', '✅ Eşleştirme\'de doğru kartlar ✓ ile mühürlenip küçülüyor; yanlış eşleşmede temiz bir sarsıntı', '🤖 Robot Run ve yarış pistinde robot yaklaştıkça kızaran nabız, hızlanınca hız çizgileri', '💎 Hazine dalışında sayaç zıplıyor, kombo halkaları yumuşak genişliyor, mayında kısa renk kırılması', '🧘 ⋮ menüsünde ve tema panelinde Animasyon tercihi: Otomatik / Tam / Sakin'] },
@@ -13280,7 +13395,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const MAP = {
       'welcome-hub-main': '#welcome-hub-main > *', 'welcome-hub-study': '#welcome-hub-study > *', 'welcome-hub-game': '#welcome-hub-game > *',
       'start-screen': '#test-mode-grid > *', 'progress-screen': '#progress-screen .p-5 > *', 'result-screen': '#result-screen .grid > div',
-      'muhtelife-screen': '#muhtelife-cards-grid > *', 'grammar-screen': '#grammar-screen .grid > *', 'search-screen': '#quick-search-results > *'
+      'muhtelife-screen': '#muhtelife-cards-grid > *', 'tables-screen': '#tables-grid > *', 'grammar-screen': '#grammar-screen .grid > *', 'search-screen': '#quick-search-results > *'
     };
     function watchScreens() {
       Object.keys(MAP).forEach(id => {
