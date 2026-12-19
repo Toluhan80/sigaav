@@ -5281,7 +5281,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             </button>
             <span class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="openTablePdf('${v.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">📄 Aç</button>
-              <a href="${tablesUrl(v.id)}" download="Emsile-i-Muttaride-${escapeHtml(v.name)}.pdf" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 font-extrabold text-xs" aria-label="${escapeHtml(v.name)} PDF indir">⬇️</a>
+              <button type="button" onclick="downloadTablePdf('${v.id}')" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 font-extrabold text-xs" aria-label="${escapeHtml(v.name)} PDF indir">⬇️ İndir</button>
             </span>
           </div>`).join('');
         return `
@@ -5299,6 +5299,25 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const w = window.open(tablesUrl(id), '_blank');
       if (!w) location.href = tablesUrl(id);
     }
+    async function downloadTablePdf(id) {
+      const v = VERBS[id]; if (!v) return;
+      const name = 'Emsile-i-Muttaride-' + String(v.name).replace(/[ÇçĞğİıÖöŞşÜü]/g, c => 'CcGgIiOoSsUu'['ÇçĞğİıÖöŞşÜü'.indexOf(c)]).replace(/[^A-Za-z0-9_-]+/g, '-') + '.pdf';
+      try {
+        showToast('⏳ ' + v.name + ' tablosu indiriliyor…');
+        const r = await fetch(tablesUrl(id));
+        if (!r.ok) throw new Error('http ' + r.status);
+        const blob = new Blob([await r.arrayBuffer()], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+        showToast('✅ İndirildi: ' + name);
+      } catch (e) {
+        showToast('İndirme başlamadı; PDF yeni sekmede açılıyor. Oradan ⋮ menüsü → İndir seçebilirsin.');
+        openTablePdf(id);
+      }
+    }
     async function prepareTablesOffline() {
       const btn = document.getElementById('tables-offline-btn'), st = document.getElementById('tables-status');
       const ids = Object.keys(VERBS);
@@ -5313,7 +5332,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (st) st.textContent = fail ? ('⚠️ ' + ok + ' tablo hazırlandı, ' + fail + ' tablo indirilemedi. Daha sonra tekrar deneyin.') : ('✅ ' + ok + ' tablonun tamamı çevrimdışı kullanıma hazır.');
       if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
     }
-    window.openTablesScreen = openTablesScreen; window.openTablePdf = openTablePdf; window.prepareTablesOffline = prepareTablesOffline;
+    window.openTablesScreen = openTablesScreen; window.openTablePdf = openTablePdf; window.downloadTablePdf = downloadTablePdf; window.prepareTablesOffline = prepareTablesOffline;
 
     // ================= EMSİLE-İ MUHTELİFE ÇALIŞMA EKRANI =================
     function openMuhtelifeScreen() {
@@ -11910,9 +11929,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-14';
+    const APP_VERSION = '2026.12.19-15';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-15', d: '2026-12-19', t: 'Tablo indirme düzeltmesi', items: ['⬇️ Emsile-i Muttaride tablolarında İndir düğmesi yenilendi: PDF önce telefona indirilir, indirme başlamazsa PDF yeni sekmede açılır', '🏷️ Düğme artık “⬇️ İndir” yazıyor'] },
       { v: '2026.12.19-14', d: '2026-12-19', t: 'Gramer kuralları sadeleşti', items: ['🧹 Gramer Kuralları: uygulamada fiili bulunmayan 5. bab kartı ve ilgili soru kaldırıldı (11 kural, 15 soru)'] },
       { v: '2026.12.19-13', d: '2026-12-19', t: 'Emsile-i muttaride tabloları', items: ['📘 Yeni bölüm: Emsile-i Muttaride Tabloları — 20 fiilin tam çekim cetveli PDF olarak açılır veya indirilir (mücerred 34, mezîd 24 tablo)', '⬇️ "Çevrimdışı için hazırla" düğmesiyle tablolar telefona indirilir; internet olmadan da açılır', '✏️ Tablolarda düzeltmeler: Şekera nehy-i gâib meçhul, Kâtele te\'kîd-i nefy meçhul, Kesera ve Hasibe ism-i mekân; Kataa ve Zehebe\'de mücerred ism-i mef\'ûlün kırık çoğulu', '🔤 İsm-i tafdîlin dişil kırık çoğulu tüm fiillerde tenvinsiz; Şekera "teşekkür etmek", Semmea "duyurmak" olarak çevrildi', '🎨 Tüm tablolar tek tasarımda; başlıklar tablolarından ayrılmıyor'] },
       { v: '2026.12.19-12', d: '2026-12-19', t: 'Tablo Doldurma oyunu', items: ['✍️ Yeni oyun: Tablo Doldurma — fiilin emsile-i muttaride tablosundaki boşlukları doğru çekimlerle doldur (Kolay / Orta / Zor)', '📚 Uygulama artık 20 fiille çalışıyor (14 Sülâsî Mücerred + 6 Mezîd)'] },
