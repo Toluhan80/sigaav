@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+  <script>
+    // Animasyon tercihi: 'auto' (cihaz ayarına uy) · 'full' (tam) · 'calm' (sakin). html.anim-calm sınıfı tüm hareketleri sadeleştirir.
+    (function () {
+      var d = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+      function apply() { var m = 'auto'; try { m = localStorage.getItem('siga_anim_v1') || 'auto'; } catch (e) {} var calm = m === 'calm' || (m === 'auto' && !!(mq && mq.matches)); d.classList.toggle('anim-calm', calm); d.classList.toggle('anim-full', m === 'full'); d.setAttribute('data-anim', m); }
+      apply(); window.__applyAnimPref = apply;
+      try { mq && (mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply)); } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#065f46" />
@@ -629,7 +638,7 @@
 
     /* Giriş animasyonu biraz daha belirgin, hareket azaltma tercihine saygılı */
     .animate-in{animation-duration:.4s!important}
-    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    html.anim-calm *,html.anim-calm *::before,html.anim-calm *::after{animation:none!important;transition:none!important}
 
     /* Kaydırma çubuğu */
     ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(120,113,108,.35);border-radius:999px;border:3px solid transparent;background-clip:content-box}
@@ -650,7 +659,7 @@
     .race-bot{position:absolute;top:50%;left:0;transform:translate(0,-50%);width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--tc,#ddd);font-size:1.2rem;line-height:1;transition:left .9s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
     .race-bot.hop{animation:racehop .5s ease}
     .race-bot.zoom::before{content:'💨';position:absolute;right:100%;top:0;font-size:1rem;opacity:.9}
-    @keyframes racehop{0%,100%{margin-top:0}40%{margin-top:-10px}}
+    /* racehop: transform tabanlı sürümü animasyon katmanında (anim-css) tanımlı */
     .race-lane.turn .race-rail{border-color:#c59b27;box-shadow:0 0 0 2px rgba(197,155,39,.35)}
     .race-speed{width:2.6rem;flex-shrink:0;font-size:.7rem;font-weight:800;color:#a8801b;text-align:left}
     .race-steps{font-size:.7rem;font-weight:700;opacity:.7;text-align:center;margin-top:2px}
@@ -736,7 +745,7 @@
     @keyframes escBlink{50%{opacity:.15}}
     .esc-skip{position:absolute;right:10px;bottom:34px;z-index:3;padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.8);border:1px solid #64748b;color:#e2e8f0;font-weight:800;font-size:12px;min-height:0!important}
     .esc-skip:hover{background:rgba(30,41,59,.95)}
-    @media (prefers-reduced-motion: reduce){.esc-corridor.danger .esc-alarm{animation:none;opacity:1}}
+    html.anim-calm .esc-corridor.danger .esc-alarm{animation:none;opacity:1}
 
     /* Büyük Kaçış: oynarken sahne hep görünsün (yapışkan), içerik sıkı */
     #escape-screen:has(#esc-play-panel:not(.hidden)){padding:6px 8px 12px}
@@ -765,7 +774,7 @@
     #esc-boost-btn kbd{font-size:10px;opacity:.7;margin-left:4px}
     #esc-boost-btn:not(:disabled){background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;border-color:#fde68a;box-shadow:0 0 16px rgba(251,191,36,.7);animation:escBoostPulse .8s ease-in-out infinite;cursor:pointer}
     @keyframes escBoostPulse{50%{transform:scale(1.06)}}
-    @media (prefers-reduced-motion:reduce){#esc-boost-btn:not(:disabled){animation:none}}
+    html.anim-calm #esc-boost-btn:not(:disabled){animation:none}
     .esc-mission{padding:10px 14px;border-radius:16px;background:#fef3c7;border:2px dashed #f59e0b;color:#78350f;font-size:13px;font-weight:700;text-align:center}
     .esc-hot{background:#ffe4e6!important;color:#9f1239!important;border-color:#fda4af!important}
     html.dark .esc-mission{background:#3a2a08;border-color:#b7791f;color:#fde68a}
@@ -7822,12 +7831,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 (function () {
   'use strict';
   // Canlı Oyun: İşbirlikçi Robot Run sahnesi (akıllı tahta). Çoklu astronot + dev robot. window.RRScene
-  const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const RM = { get matches() { return document.documentElement.classList.contains('anim-calm'); } };
   const RS = 1.1, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, mod = (a, n) => ((a % n) + n) % n;
   let cv = null, cx = null, W = 0, H = 0, dpr = 1, u = 1, raf = 0, ro = null, last = 0, T = 0, running = false;
   let ph = 0, rph = 0, scroll = 0, shake = 0, flash = 0, rBar = .25, rRob = 0, rbX = 0;
-  let hbT = 0, parts = [], stars = [], runners = [], mode = 'play', film = null, banner = null, stompAt = 0, beaconAng = 0, gapNow = 1;
+  let hbT = 0, parts = [], stars = [], runners = [], mode = 'play', film = null, banner = null, stompAt = 0, beaconAng = 0, gapNow = 1, dangerK = 0, speedK = 0;
+  const lines = []; // boost hız çizgileri
   const boost = 0;
 
 
@@ -8565,14 +8575,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function stopLoop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
   window.RRScene = {
     init(canvas) { TW.on = false; K.on = false; TT.on = false; cv = canvas; cx = cv.getContext('2d'); watch(); resize(); },
-    reset() { AR.on = false; TW.on = false; K.on = false; TT.on = false; hbT = 0; rBar = .25; rRob = 0; mode = 'play'; film = null; banner = null; parts = []; shake = flash = 0; runners.forEach(r => { r.x = 0; r.bt = 0; }); },
+    reset() { AR.on = false; TW.on = false; K.on = false; TT.on = false; hbT = 0; rBar = .25; rRob = 0; mode = 'play'; film = null; banner = null; parts = []; shake = flash = 0; dangerK = speedK = 0; lines.length = 0; runners.forEach(r => { r.x = 0; r.bt = 0; }); },
     setRunners(list) {
       const old = new Map(runners.map(r => [r.key, r]));
       runners = list.map((p, i) => Object.assign(old.get(p.key) || { x: 0, bt: 0, ph: rnd(0, TAU), flash: 0 }, { key: p.key, name: p.name, col: p.col, i, on: p.on !== false }));
       if (AR.on && AR.pl) runners.forEach(r => { if (r.on && !AR.pl.has(r.key)) { const k = AR.pl.size; AR.pl.set(r.key, { x: AR.A * .5 + Math.cos(k * 2.4) * .06, y: (AR.spawnY || .4) + Math.sin(k * 2.4) * .05, vx: 0, vy: 0, jx: 0, jy: 0, fx: 1, fy: 0, r }); } });
     },
     setBar(bar, rob) { rBar = bar; rRob = rob; },
-    boost(key, ms) { const r = runners.find(x => x.key === key); if (r) { if (r.bt <= 0) SFX.jet(); r.bt = Math.max(r.bt, (ms || 250) / 1000); } },
+    boost(key, ms) { const r = runners.find(x => x.key === key); if (r) { if (r.bt <= 0) { SFX.jet(); shake = Math.max(shake, RM.matches ? 0 : .12); } r.bt = Math.max(r.bt, (ms || 250) / 1000); } },
     shake(v) { shake = Math.max(shake, RM.matches ? .15 : (v || .8)); },
     flash(v) { flash = Math.max(flash, v || 1); },
     celebrate(txt) { banner = { t: 0, txt: txt || '🚀 Tur Geçildi! +1 Aşama' }; SFX.go(); },
@@ -8613,6 +8623,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (r.bt > 0 && !RM.matches && Math.random() < .6) { const q = place(r, tx); P(q.x - 17 * u * q.s, q.y - 31 * u * q.s, rnd(-200, -90) * u, rnd(-25, 25) * u, rnd(.2, .45), rnd(1.2, 2.6) * u * q.s, Math.random() < .4 ? '#fff' : '#38bdf8', { add: true }); }
     });
     hbT -= dt; if (mode === 'play' && gap < .16 && hbT <= 0 && A()) { SFX.beat(); hbT = clamp(.3 + gap * 3.6, .32, .9); }
+    // mesafeye bağlı tehlike (0: güvende → 1: robot ensede) ve boost yoğunluğu — yumuşak geçişli
+    const dk = mode === 'play' ? clamp((.3 - gap) / .26, 0, 1) : 0; dangerK += (dk - dangerK) * (1 - Math.exp(-dt * 4));
+    const nb = runners.filter(r => r.bt > 0).length, sk = nb ? clamp(.45 + nb * .18, 0, 1) : 0; speedK += (sk - speedK) * (1 - Math.exp(-dt * (sk > speedK ? 10 : 3)));
+    if (!RM.matches) {
+      if (dangerK > .35) shake = Math.max(shake, (dangerK - .35) * .22); // kademeli mikro-titreme: yaklaştıkça artar
+      if (speedK > .05 && lines.length < 22 && Math.random() < speedK * 1.4) lines.push({ x: W + rnd(0, 60), y: rnd(H * .08, gY() - 6 * u), len: rnd(40, 120) * u, v: rnd(900, 1500) * u, a: rnd(.25, .6) });
+    }
+    for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.x -= l.v * dt; if (l.x + l.len < 0) lines.splice(i, 1); }
     const stp = Math.floor((rph - Math.PI / 2) / Math.PI); if (stp !== stompAt && mode !== 'film') { stompAt = stp; if (!RM.matches) for (let i = 0; i < 4; i++) P(rbX + rnd(-6, 26) * u, gY(), rnd(-70, 40) * u, rnd(-30, -6) * u, rnd(.45, .8), rnd(3, 7) * u, 'rgba(148,163,184,.4)', { grow: 1 }); shake = Math.max(shake, RM.matches ? 0 : (gap < .1 ? .25 : .06)); }
     if (banner) { banner.t += dt; if (banner.t > 1.8) banner = null; }
     if (mode === 'film') {
@@ -8674,9 +8692,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
     for (const p of parts) { const a = Math.max(0, p.life / p.max); c.globalAlpha = a * (p.add ? 1 : .85); if (p.add) c.globalCompositeOperation = 'lighter'; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, Math.max(.3, p.size), 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
     c.globalAlpha = 1;
-    if (danger) {
-      const pulse = RM.matches ? .22 : .2 + .2 * Math.abs(Math.sin(T * 7)), vg = c.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, Math.max(W, H) * .62);
-      vg.addColorStop(0, 'rgba(220,38,38,0)'); vg.addColorStop(1, 'rgba(220,38,38,' + pulse * 1.6 + ')'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    // hız çizgileri (boost)
+    if (lines.length) { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (const l of lines) { const g = c.createLinearGradient(l.x, 0, l.x + l.len, 0); g.addColorStop(0, 'rgba(186,230,253,' + (l.a * speedK) + ')'); g.addColorStop(1, 'rgba(186,230,253,0)'); c.strokeStyle = g; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(l.x + l.len, l.y); c.stroke(); } c.restore(); }
+    // mesafeye bağlı vinyet nabzı: robot yaklaştıkça hem koyulaşır hem hızlanır
+    const vk = danger ? Math.max(dangerK, .75) : dangerK;
+    if (vk > .02) {
+      const rate = 3 + vk * 8, pulse = RM.matches ? .22 * vk : (.1 + .22 * vk) * (.55 + .45 * Math.abs(Math.sin(T * rate))), vg = c.createRadialGradient(W / 2, H / 2, H * (.48 - .14 * vk), W / 2, H / 2, Math.max(W, H) * .62);
+      vg.addColorStop(0, 'rgba(220,38,38,0)'); vg.addColorStop(1, 'rgba(220,38,38,' + Math.min(.6, pulse * 1.6) + ')'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
     }
     if (flash > 0) { c.fillStyle = 'rgba(239,68,68,' + flash * (RM.matches ? .12 : .35) + ')'; c.fillRect(0, 0, W, H); }
     vignette(.3);
@@ -9727,10 +9749,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         const mon = l.querySelector('.chase-mon'); if (mon) mon.style.left = X(fr(H.mon));
         const gap = p.steps - H.mon;
         bot.textContent = p.caught ? '😵' : (gap <= 2 ? '😱' : '🤖'); bot.style.left = X(fr(p.caught ? H.mon : p.steps));
-        l.classList.toggle('danger', !p.caught && gap <= 2); l.classList.toggle('caught', !!p.caught);
+        l.classList.toggle('danger', !p.caught && gap <= 2); l.classList.toggle('danger2', !p.caught && gap <= 1); l.classList.toggle('caught', !!p.caught);
+        l.style.setProperty('--k', p.caught ? 0 : Math.max(0, Math.min(1, (4 - gap) / 4)).toFixed(2)); // mesafe → vinyet yoğunluğu
+        l.classList.toggle('boost', !p.caught && p.streak > 0);
         l.querySelector('.race-speed').textContent = p.caught ? '' : (p.streak > 0 ? '⚡×' + (1 + Math.min(p.streak, 2)) : '');
       } else {
         bot.style.left = X(Math.min(1, p.steps / H.trackLen));
+        l.classList.toggle('boost', p.streak > 0);
         l.querySelector('.race-speed').textContent = p.streak > 0 ? '⚡×' + (1 + Math.min(p.streak, 2)) : '';
       }
     });
@@ -9903,7 +9928,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const wts = [52 - k * 10, 26, 10 + k * 5, 3 + k * 4, 12];      // mavi, yeşil, mor, altın, mayın
     const pick = () => { let s = wts.reduce((a, b) => a + b, 0), r = Math.random() * s; for (let i = 0; i < wts.length; i++) { r -= wts[i]; if (r < 0) return i; } return 0; };
     const objs = [], fx = [], txt = [], bub = Array.from({ length: 24 }, () => ({ x: R(0, 1), y: R(0, 1), r: R(1, 3), s: R(.05, .14) }));
-    let gems = 0, phase = 'intro', t = 0, last = performance.now(), spawnT = .2, flash = 0, shake = 0, sent = false, combo = 0, kombo = 0; const rings = [], rmq = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let gems = 0, phase = 'intro', t = 0, last = performance.now(), spawnT = .2, flash = 0, shake = 0, sent = false, combo = 0, kombo = 0, cab = 0; const rings = [], cabCv = document.createElement('canvas'), cabX = cabCv.getContext('2d'), rmq = document.documentElement.classList.contains('anim-calm');
     const every = .5 - k * .05, gy = () => Hh * 1.15;
     msg.innerHTML = `<div style="font-size:15px;opacity:.9">${k}/3 doğru</div><div style="font-size:30px">🤿 ${sec} saniyelik dalış!</div><div style="font-size:15px;margin-top:6px">Hazır ol…</div>`;
     function spawn() {
@@ -9933,7 +9958,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (!best) return; best.alive = false;
       if (best.ty === 4) { combo = 0; gems = Math.max(0, gems - 3); flash = 1; shake = 1; txt.push({ x: best.x, y: best.y, s: '−3', c: '#f87171', l: 1 }); for (let i = 0; i < 18; i++) fx.push({ x: best.x, y: best.y, vx: R(-220, 220), vy: R(-220, 220), l: R(.3, .7), c: i % 2 ? '#f97316' : '#475569', r: R(2, 5) }); try { navigator.vibrate && navigator.vibrate([90, 40, 90]); } catch (e) {} ttTone(160, 50, .3, .12, 'sawtooth'); }
       else { const v = C[best.ty][2]; gems += v; combo++; rings.push({ x: best.x, y: best.y, c: C[best.ty][0], t: 0 }); for (let bi = 0; bi < (rmq ? 2 : 6); bi++) fx.push({ x: best.x + R(-10, 10), y: best.y + R(-6, 8), vx: R(-20, 20), vy: R(-90, -30), l: R(.6, 1.1), c: 'rgba(224,242,254,.85)', r: R(1.5, 3.2), bub: 1 }); if (combo % 3 === 0) { kombo = 1; txt.push({ x: W / 2, y: Hh * .3, s: '⚡ KOMBO!', c: '#fde047', l: 1.3 }); try { ttTone(520, 1240, .22, .07, 'square'); } catch (e) {} } txt.push({ x: best.x, y: best.y, s: '+' + v, c: C[best.ty][0], l: 1 }); for (let i = 0; i < 14; i++) fx.push({ x: best.x, y: best.y, vx: R(-180, 180), vy: R(-200, 120), l: R(.3, .6), c: i % 3 ? C[best.ty][0] : '#fff', r: R(1.5, 3.5) }); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} ttTone(900 + best.ty * 180, 1500 + best.ty * 200, .12, .07); }
-      const ge = $('dv-g'); if (ge) ge.textContent = gems;
+      const ge = $('dv-g'); if (ge) { ge.textContent = gems; ge.classList.remove('dv-pop', 'dv-bad'); void ge.offsetWidth; ge.classList.add(best.ty === 4 ? 'dv-bad' : 'dv-pop'); }
+      if (best.ty === 4 && !rmq) cab = 1; // mayın: kısa renk kırılması
+      if (best.ty !== 4 && combo % 3 === 0) rings.push({ x: W / 2, y: Hh * .3, c: '#fde047', t: 0, big: 1 });
     }
     cv.addEventListener('pointerdown', hit);
     function finish() {
@@ -9959,12 +9986,23 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       x.strokeStyle = 'rgba(224,242,254,.4)'; x.lineWidth = 1; for (const b of bub) { x.beginPath(); x.arc(b.x * W, b.y * Hh, b.r, 0, TAU); x.stroke(); }
       for (const o of objs) drawObj(o);
       for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; p.l -= dt; if (p.l <= 0) { fx.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.bub ? -20 : 300) * dt; x.globalAlpha = Math.min(1, p.l * 2); if (p.bub) { x.strokeStyle = p.c; x.lineWidth = 1; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.stroke(); } else { x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, TAU); x.fill(); } }
-      for (let i = rings.length - 1; i >= 0; i--) { const rg = rings[i]; rg.t += dt; if (rg.t > .6) { rings.splice(i, 1); continue; } x.globalAlpha = (1 - rg.t / .6) * .9; x.strokeStyle = rg.c; x.lineWidth = 3 * (1 - rg.t / .6) + 1; x.beginPath(); x.arc(rg.x, rg.y, 14 + rg.t * 90, 0, TAU); x.stroke(); }
+      for (let i = rings.length - 1; i >= 0; i--) { const rg = rings[i], D = rg.big ? .9 : .6; rg.t += dt; if (rg.t > D) { rings.splice(i, 1); continue; } const k0 = rg.t / D, e = 1 - Math.pow(1 - k0, 3), R0 = rg.big ? 40 : 14, R1 = rg.big ? Math.max(W, Hh) * .55 : 96; x.globalAlpha = (1 - k0) * .9; x.strokeStyle = rg.c; x.lineWidth = (rg.big ? 6 : 3) * (1 - k0) + 1; x.beginPath(); x.arc(rg.x, rg.y, R0 + e * R1, 0, TAU); x.stroke(); if (!rmq && k0 > .12) { const e2 = 1 - Math.pow(1 - (k0 - .12) / .88, 3); x.globalAlpha = (1 - k0) * .45; x.lineWidth = 1.5; x.beginPath(); x.arc(rg.x, rg.y, R0 * .6 + e2 * R1 * .7, 0, TAU); x.stroke(); } }
       x.globalAlpha = 1; x.textAlign = 'center';
       for (let i = txt.length - 1; i >= 0; i--) { const p = txt[i]; p.l -= dt * 1.2; p.y -= 50 * dt; if (p.l <= 0) { txt.splice(i, 1); continue; } x.globalAlpha = Math.min(1, p.l * 2); x.font = '900 26px system-ui,sans-serif'; x.lineWidth = 5; x.strokeStyle = 'rgba(2,6,23,.8)'; x.strokeText(p.s, p.x, p.y); x.fillStyle = p.c; x.fillText(p.s, p.x, p.y); }
       x.globalAlpha = 1; if (kombo > 0) { kombo = Math.max(0, kombo - dt * 1.7); x.fillStyle = 'rgba(250,204,21,' + (kombo * (rmq ? .12 : .26)) + ')'; x.fillRect(-10, -10, W + 20, Hh + 20); }
       if (flash) { x.fillStyle = 'rgba(239,68,68,' + (flash * .35) + ')'; x.fillRect(-10, -10, W + 20, Hh + 20); }
       x.restore();
+      if (cab > 0) { // kırmızı / camgöbeği kanalları zıt yönlere kayar (yalnızca ~0,3 sn)
+        cab = Math.max(0, cab - dt * 3.4);
+        if (cabCv.width !== cv.width || cabCv.height !== cv.height) { cabCv.width = cv.width; cabCv.height = cv.height; }
+        const off = Math.round(7 * cab * dpr);
+        [['#ff0000', off], ['#00ffff', -off]].forEach(([col, dx]) => {
+          cabX.globalCompositeOperation = 'copy'; cabX.drawImage(cv, 0, 0);
+          cabX.globalCompositeOperation = 'multiply'; cabX.fillStyle = col; cabX.fillRect(0, 0, cabCv.width, cabCv.height);
+          cabX.globalCompositeOperation = 'destination-in'; cabX.drawImage(cv, 0, 0);
+          x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = .5 * cab; x.globalCompositeOperation = 'lighter'; x.drawImage(cabCv, dx, 0); x.restore();
+        });
+      }
     }
     requestAnimationFrame(frame);
   }
@@ -10542,7 +10580,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   <script>
 (function () {
   'use strict';
-  const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const RM = { get matches() { return document.documentElement.classList.contains('anim-calm'); } };
   const RS = 1.1, TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, mod = (a, n) => ((a % n) + n) % n;
   let cv = null, cx = null, W = 0, H = 0, dpr = 1, u = 1, raf = 0, ro = null, last = 0, T = 0, running = false;
@@ -11687,17 +11725,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     @keyframes gfFire{0%,100%{box-shadow:0 0 0 3px rgba(251,146,60,.6),0 0 22px 4px rgba(251,146,60,.5),inset 0 0 18px rgba(253,224,71,.28)}50%{box-shadow:0 0 0 4px rgba(245,158,11,.85),0 0 38px 10px rgba(249,115,22,.65),inset 0 0 28px rgba(253,224,71,.45)}}
     .gf-fire{position:relative;border-color:#f59e0b!important;animation:gfFire 1.1s ease-in-out infinite}
     .gf-fire::before{content:'🔥 ATEŞ MODU';position:absolute;top:-12px;left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:999px;background:linear-gradient(90deg,#f97316,#f59e0b);color:#fff;font-weight:900;font-size:11px;letter-spacing:.5px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
-    @media (prefers-reduced-motion:reduce){
-      .gf-badge{animation:gfFade 1s ease-out forwards}
-      @keyframes gfFade{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
-      .gf-pop,.gf-shake{animation:none}
-      .gf-fire{animation:none;box-shadow:0 0 0 3px rgba(251,146,60,.6),0 0 14px 2px rgba(251,146,60,.4)}
-    }
+    @keyframes gfFade{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
+    html.anim-calm .gf-badge{animation:gfFade 1s ease-out forwards!important}
+    html.anim-calm .gf-pop,html.anim-calm .gf-shake{animation:none}
+    html.anim-calm .gf-fire{animation:none;box-shadow:0 0 0 3px rgba(251,146,60,.6),0 0 14px 2px rgba(251,146,60,.4)}
   </style>
   <script>
   (function () {
     'use strict';
-    const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    const RMQ = { get matches() { return document.documentElement.classList.contains('anim-calm'); } };
     // ---- yüzen rozet ----
     function box() { let b = document.getElementById('gf-float'); if (!b) { b = document.createElement('div'); b.id = 'gf-float'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); } return b; }
     window.__gfFloat = function (text, kind) {
@@ -11808,17 +11844,18 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     .nt-lvl{animation:ntZoom .7s cubic-bezier(.2,1.4,.4,1) both}
     #welcome-rank-pill,#prog-rank-badge{cursor:pointer}
     #welcome-rank-pill:hover,#prog-rank-badge:hover{filter:brightness(.96);text-decoration:underline dotted}
-    @media (prefers-reduced-motion:reduce){
-      #welcome-hub-game [onclick]>div:first-child,#welcome-hub-game #live-card>div:first-child,#welcome-hub-game #srs-card .w-11,#welcome-hub-game #nt-lb-card .w-11{animation:none!important}
-      .nt-new{animation:none;transition:none}.nt-lvl{animation:none}.nt-conf{display:none}
-    }
+    html.anim-calm #welcome-hub-game [onclick]>div:first-child,html.anim-calm #welcome-hub-game #live-card>div:first-child,html.anim-calm #welcome-hub-game #srs-card .w-11,html.anim-calm #welcome-hub-game #nt-lb-card .w-11{animation:none!important}
+    html.anim-calm .nt-new{animation:none;transition:none}
+    html.anim-calm .nt-lvl{animation:none}
+    html.anim-calm .nt-conf{display:none}
   </style>
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-9';
+    const APP_VERSION = '2026.12.19-10';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-10', d: '2026-12-19', t: 'Daha akıcı animasyonlar', items: ['🎬 Ekranlar yumuşak açılıyor; kartlar ve şıklar sırayla geliyor', '✨ Doğru cevapta Öğrenme Özeti\'ndeki kök–ek renkleri sırayla parlıyor; yanlışta kutu ve seçtiğin şık hafifçe titriyor', '🧩 Sîga Çözümleme\'de seçim değiştikçe önizleme yaylanıyor', '✅ Eşleştirme\'de doğru kartlar ✓ ile mühürlenip küçülüyor; yanlış eşleşmede temiz bir sarsıntı', '🤖 Robot Run ve yarış pistinde robot yaklaştıkça kızaran nabız, hızlanınca hız çizgileri', '💎 Hazine dalışında sayaç zıplıyor, kombo halkaları yumuşak genişliyor, mayında kısa renk kırılması', '🧘 ⋮ menüsünde ve tema panelinde Animasyon tercihi: Otomatik / Tam / Sakin'] },
       { v: '2026.12.19-9', d: '2026-12-19', t: 'Aralıklı tekrar, düello modu, görevler ve yedekleme', items: ['🧠 Günlük Tekrar artık 4 kutulu Leitner sistemi: yanlış yaptığın sîga Kutu 1\'e düşer, bildikçe 1 → 3 → 7 → 21 gün arayla yeniden sorulur; ana sayfada "Bugünün Tekrarı" butonu, Analiz ekranında kutu özeti', '🎯 Ana sayfada günlük hedef halkası: "Bugün 8 / 15 soru • 🔥 4 gün seri" (hedefi 10/15/20/30 yapabilirsin)', '⚔️ Yeni mod: Karıştırılanlar Düellosu — خَرَجَ↔أَخْرَجَ gibi aynı kökten farklı bablar ve نَصَرْتَ / نَصَرْتِ / نَصَرْتُ gibi hareke tuzakları', '🕌 Ayet & Hadis sorularında cevaptan sonra: fiilin Muhtelife kartları ve aynı kökten diğer ayetler', '📌 Öğretmenin gönderdiği görev linkiyle haftalık görev; bitince baraj sonucunu gösteren ve kopyalanabilen tamamlama kartı', '💾 Analiz ekranından profil yedeğini indirip geri yükleyebilirsin', '📶 Canlı oyunda bağlantı koparsa telefon kendiliğinden 4 kez yeniden bağlanmayı dener', '✈️ Yazı tipleri internetsiz de doğru görünür (çevrimdışı önbellek)'] },
       { v: '2026.12.19-8', d: '2026-12-19', t: 'Zayıf sîga telafisi ve kök–ek renkleri', items: ['🎯 En çok zorlandığın sîgalardan (en fazla 15) özel telafi quizi: Analiz ekranında ve ana sayfada "Zayıf Sîgalarım" butonu', '🔁 Sonuç ekranında "Yalnızca Bu Yanlışları Tekrar Çöz" butonu ile hatalı soruları hemen yeniden çözebilirsin', '🎨 Cevaptan sonra açılan Öğrenme Özeti\'nde, hata tekrarında ve Emsile-i Muhtelife tablosunda kelimeler renkli: kök yeşil, ön ek ve edat mavi, kalıp eki mor, şahıs/çoğul eki turuncu', '🖌️ Emsile-i Muhtelife\'de "Kök–Ek Renkleri" düğmesiyle renkleri açıp kapatabilirsin'] },
       { v: '2026.12.19-7', d: '2026-12-19', t: 'Canlı sıralama ekranı', items: ['🏆 Sıralamada ilk üçe yükselen podyum, düşen madalyalar ve uçuşan taç', '🔢 Puanlar sayarak artıyor, satırlar sırayla kayarak geliyor', '💚 Kendi satırın parlıyor ve otomatik olarak ekrana kayıyor; bir üst sıraya kaç puan kaldığını görüyorsun', '🎉 İlk üçteysen konfeti patlıyor'] },
@@ -11840,7 +11877,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const rd = (k, f) => { try { const v = localStorage.getItem(k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } };
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-    const RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    const RMQ = { get matches() { return document.documentElement.classList.contains('anim-calm'); } };
     const codeNow = () => (window.__sigaCode && window.__sigaCode.get()) || '';
 
     // ================= 1) TEKRARSIZ SORU =================
@@ -12830,10 +12867,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     /* Canlı oyun: yeniden bağlanma şeridi ve oda rozeti */
     #lp-rc{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483100;background:#1e293b;color:#fff;font-weight:800;font-size:13px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:rcPulse 1.2s ease-in-out infinite}
     @keyframes rcPulse{0%,100%{opacity:1}50%{opacity:.7}}
-    #lh-net{position:fixed;left:10px;top:10px;z-index:2147483000;font-weight:900;font-size:12px;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+    #lh-net{position:fixed;left:10px;top:62px;z-index:2147483000;font-weight:900;font-size:12px;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
     #lh-net.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
     #lh-net.re{background:#fef9c3;color:#713f12;border:1px solid #fde047;animation:rcPulse 1s ease-in-out infinite}
-    @media (prefers-reduced-motion:reduce){.due-pill,#lp-rc,#lh-net.re{animation:none}}
+    html.anim-calm .due-pill,html.anim-calm #lp-rc,html.anim-calm #lh-net.re{animation:none}
   </style>
   <script>
   // ===== PAKETLER: Karıştırılanlar Düellosu · Ayet–Kök Keşfi · Görev Linki · Yedekleme =====
@@ -13184,6 +13221,186 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       backupCard(); taskEntryPoints(); checkHash();
       setInterval(taskEntryPoints, 2000);
     }
+    if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
+  })();
+  </script>
+  <style id="anim-css">
+    /* ================= ANİMASYON KATMANI (yalnızca transform + opacity; Arapça kelime içi span'lara transform verilmez) ================= */
+    @keyframes fadeSlideIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+    .animate-in{animation:fadeSlideIn .42s cubic-bezier(.16,1,.3,1) both!important}
+    /* kademeli giriş */
+    @keyframes stgIn{from{opacity:0;transform:translateY(10px) scale(.975)}to{opacity:1;transform:none}}
+    .stg{animation:stgIn .44s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}
+    @keyframes qdIn{from{opacity:0;transform:scale(.94)}60%{opacity:1;transform:scale(1.015)}to{opacity:1;transform:none}}
+    #question-display.qd-in{animation:qdIn .42s cubic-bezier(.2,.9,.3,1) both}
+    /* öğrenme özeti: doğru → kök–ek katmanları sırayla parlar; yanlış → yatay mikro-titreşim */
+    @keyframes mgGlow{0%{opacity:.25;text-shadow:0 0 0 transparent}45%{opacity:1;text-shadow:0 0 14px currentColor}100%{opacity:1;text-shadow:0 0 0 transparent}}
+    #learning-box-arabic.mg-glow .morph-root{animation:mgGlow .7s ease-out both}
+    #learning-box-arabic.mg-glow .morph-prefix,#learning-box-arabic.mg-glow .morph-edat{animation:mgGlow .7s .14s ease-out both}
+    #learning-box-arabic.mg-glow .morph-infix{animation:mgGlow .7s .28s ease-out both}
+    #learning-box-arabic.mg-glow .morph-suffix{animation:mgGlow .7s .42s ease-out both}
+    @keyframes mgPop{0%{transform:scale(.97);opacity:.6}55%{transform:scale(1.012);opacity:1}100%{transform:none;opacity:1}}
+    #learning-box.mg-pop{animation:mgPop .45s cubic-bezier(.2,.9,.3,1.2)}
+    @keyframes mShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-6px)}36%{transform:translateX(6px)}54%{transform:translateX(-4px)}72%{transform:translateX(3px)}88%{transform:translateX(-1px)}}
+    #learning-box.mg-shake,.option-btn.mg-x{animation:mShake .4s ease-in-out}
+    /* Sîga Çözümleme önizleme çipi: yaylanma */
+    #builder-preview-chip{display:inline-block;transform-origin:50% 60%}
+    @keyframes chipSpring{0%{transform:scale(.86)}40%{transform:scale(1.09)}65%{transform:scale(.97)}85%{transform:scale(1.02)}100%{transform:none}}
+    #builder-preview-chip.chip-spring{animation:chipSpring .55s cubic-bezier(.34,1.56,.64,1)}
+    /* Eşleştirme: mühürlenip küçülme + temiz sarsıntı */
+    #match-screen button{position:relative}
+    @keyframes mSeal{0%{transform:scale(1)}35%{transform:scale(1.06)}100%{transform:scale(.94)}}
+    #match-screen button[data-sealed]{animation:mSeal .55s cubic-bezier(.34,1.4,.64,1) forwards;pointer-events:none}
+    #match-screen button[data-sealed]::after{content:'✓';position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:999px;background:#10b981;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(16,185,129,.45);animation:mStamp .45s .12s cubic-bezier(.34,1.56,.64,1) both}
+    @keyframes mStamp{from{opacity:0;transform:scale(2.2) rotate(-25deg)}to{opacity:1;transform:none}}
+    #match-screen button[data-miss]{animation:mShake .38s ease-in-out!important;border-color:#f43f5e!important;background:#fff1f2!important;box-shadow:none!important;transition:none!important}
+    html.dark #match-screen button[data-miss]{background:rgba(244,63,94,.16)!important}
+    /* Menü ve tema paneli açılışı */
+    @keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+    #app-menu-pop:not(.hidden){animation:menuIn .2s cubic-bezier(.2,.9,.3,1.15);transform-origin:top right}
+    #more-menu.open{animation:menuIn .2s cubic-bezier(.2,.9,.3,1.15);transform-origin:top right}
+    .dock-pill-btn:active{transform:scale(.94)}
+    /* Yarış pisti: mesafeye bağlı vinyet nabzı, kademeli titreme, boost hız çizgileri */
+    .race-lane .race-rail::after{content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse at 18% 50%,rgba(239,68,68,.6),rgba(239,68,68,0) 72%);opacity:calc(var(--k,0) * .5)}
+    .race-lane.danger .race-rail::after{animation:laneVig calc(1.15s - var(--k,0) * .55s) ease-in-out infinite}
+    @keyframes laneVig{0%,100%{opacity:calc(var(--k,0) * .3)}50%{opacity:calc(var(--k,0) * .95)}}
+    @keyframes railShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}
+    @keyframes railShake2{0%,100%{transform:translateX(0)}20%{transform:translateX(-2px)}50%{transform:translateX(2px)}80%{transform:translateX(-1px)}}
+    .race-lane.danger .race-rail{animation:chasePulse .8s ease-in-out infinite,railShake .34s linear infinite}
+    .race-lane.danger2 .race-rail{animation:chasePulse .55s ease-in-out infinite,railShake2 .24s linear infinite}
+    .race-lane.boost .race-bot::after{content:'';position:absolute;right:92%;top:50%;width:2.4rem;height:62%;transform:translateY(-50%);border-radius:999px;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(56,189,248,0) 0 3px,rgba(56,189,248,.8) 3px 5px);-webkit-mask-image:linear-gradient(90deg,transparent,#000);mask-image:linear-gradient(90deg,transparent,#000);animation:speedL .3s linear infinite}
+    @keyframes speedL{0%{transform:translate(0,-50%);opacity:.95}100%{transform:translate(-10px,-50%);opacity:.4}}
+    @keyframes racehop{0%,100%{transform:translate(0,-50%)}40%{transform:translate(0,calc(-50% - 10px))}}
+    /* Dalış sayacı */
+    #dv-g{display:inline-block}
+    @keyframes dvPop{0%{transform:scale(1)}35%{transform:scale(1.45) translateY(-2px)}65%{transform:scale(.92)}100%{transform:none}}
+    @keyframes dvBad{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+    #dv-g.dv-pop{animation:dvPop .38s cubic-bezier(.34,1.56,.64,1)}
+    #dv-g.dv-bad{animation:dvBad .36s ease-in-out;color:#ef4444}
+    /* Sakin mod: kademeli/parlama yok; yalnızca anlık durum */
+    html.anim-calm .stg,html.anim-calm .qd-in{opacity:1!important;transform:none!important}
+    html.anim-calm #match-screen button[data-miss]{animation:none!important}
+  </style>
+  <script>
+  // ===== ANİMASYON KATMANI: ekran koreografisi, kademeli girişler, geri bildirim hareketleri, Sakin Animasyon tercihi =====
+  (function () {
+    const D = document.documentElement, $ = id => document.getElementById(id);
+    const calm = () => D.classList.contains('anim-calm');
+    // Kademeli giriş: tek reflow ile tetiklenir, bitince sınıf kaldırılır (hover dönüşümleriyle çakışmasın)
+    function stagger(nodes, max) {
+      nodes = [...nodes].filter(n => n && n.offsetParent !== null);
+      if (calm() || !nodes.length) return;
+      nodes.forEach(n => n.classList.remove('stg')); void D.offsetWidth;
+      nodes.forEach((n, i) => {
+        n.style.setProperty('--i', Math.min(i, max || 12)); n.classList.add('stg');
+        n.addEventListener('animationend', function h(e) { if (e.target !== n) return; n.classList.remove('stg'); n.removeEventListener('animationend', h); });
+      });
+    }
+    window.__stagger = stagger;
+    const replay = (el, cls) => { if (!el || calm()) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener('animationend', function h(e) { if (e.target !== el) return; el.classList.remove(cls); el.removeEventListener('animationend', h); }); };
+
+    // ---- ekran geçişleri: görünür olan ekranın kartları sırayla gelir ----
+    const MAP = {
+      'welcome-hub-main': '#welcome-hub-main > *', 'welcome-hub-study': '#welcome-hub-study > *', 'welcome-hub-game': '#welcome-hub-game > *',
+      'start-screen': '#test-mode-grid > *', 'progress-screen': '#progress-screen .p-5 > *', 'result-screen': '#result-screen .grid > div',
+      'muhtelife-screen': '#muhtelife-cards-grid > *', 'grammar-screen': '#grammar-screen .grid > *', 'search-screen': '#search-screen .grid > *'
+    };
+    function watchScreens() {
+      Object.keys(MAP).forEach(id => {
+        const el = $(id); if (!el) return;
+        let wasHidden = el.classList.contains('hidden');
+        new MutationObserver(() => {
+          const h = el.classList.contains('hidden');
+          if (wasHidden && !h) requestAnimationFrame(() => stagger(document.querySelectorAll(MAP[id])));
+          wasHidden = h;
+        }).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+    }
+
+    // ---- quiz: soru kartı + şıklar ----
+    const _rq = window.renderQuestion;
+    if (typeof _rq === 'function') window.renderQuestion = function () {
+      const r = _rq.apply(this, arguments);
+      try { replay($('question-display'), 'qd-in'); stagger(document.querySelectorAll('#options-grid > button'), 6); } catch (e) {}
+      return r;
+    };
+    let lastOk = null;
+    const _rqs = window.recordQuestionStat;
+    if (typeof _rqs === 'function') window.recordQuestionStat = function (q, ok) { lastOk = !!ok; return _rqs.apply(this, arguments); };
+    const _slb = window.showLearningBox;
+    if (typeof _slb === 'function') window.showLearningBox = function (q) {
+      const r = _slb.apply(this, arguments);
+      try {
+        const box = $('learning-box'), ar = $('learning-box-arabic');
+        if (lastOk) { replay(box, 'mg-pop'); if (ar && /morph-/.test(ar.innerHTML)) replay(ar, 'mg-glow'); }
+        else if (lastOk === false) replay(box, 'mg-shake');
+        lastOk = null;
+      } catch (e) {}
+      return r;
+    };
+    const _ha = window.handleAnswer;
+    if (typeof _ha === 'function') window.handleAnswer = function (idx) {
+      const r = _ha.apply(this, arguments);
+      try { const q = questions[currentIdx]; if (answered && q && idx !== q.correctIdx) replay($('opt-btn-' + idx), 'mg-x'); } catch (e) {}
+      return r;
+    };
+    // ---- Sîga Çözümleme önizleme çipi ----
+    const _rsb = window.renderSigaBuilder;
+    if (typeof _rsb === 'function') window.renderSigaBuilder = function () {
+      const chip = $('builder-preview-chip'), before = chip ? chip.textContent : '';
+      const r = _rsb.apply(this, arguments);
+      try { const c = $('builder-preview-chip'); if (c && c.textContent !== before && before) replay(c, 'chip-spring'); } catch (e) {}
+      return r;
+    };
+    // ---- Eşleştirme: mühür + temiz sarsıntı ----
+    const _rmb = window.renderMatchBoard;
+    if (typeof _rmb === 'function') window.renderMatchBoard = function () {
+      const r = _rmb.apply(this, arguments);
+      try { const n = [...document.querySelectorAll('#match-arabic-col > button')], m = [...document.querySelectorAll('#match-siga-col > button')], mix = []; for (let i = 0; i < Math.max(n.length, m.length); i++) { if (n[i]) mix.push(n[i]); if (m[i]) mix.push(m[i]); } stagger(mix, 14); } catch (e) {}
+      return r;
+    };
+    const _smc = window.selectMatchCard;
+    if (typeof _smc === 'function') window.selectMatchCard = function (side, pairId) {
+      const before = matchMatchedIds ? matchMatchedIds.size : 0, mis = matchMistakes;
+      const r = _smc.apply(this, arguments);
+      try {
+        if (matchMatchedIds.size > before) {
+          ['match-ar-', 'match-siga-'].forEach(p => { const e = $(p + pairId); if (e) { e.classList.remove('gf-pop'); e.setAttribute('data-sealed', '1'); } });
+        } else if (matchMistakes > mis) {
+          const els = [$('match-ar-' + matchSelectedArId), $('match-siga-' + matchSelectedSigaId)].filter(Boolean);
+          els.forEach(e => { e.classList.remove('gf-shake'); e.removeAttribute('data-miss'); void e.offsetWidth; e.setAttribute('data-miss', '1'); });
+          setTimeout(() => els.forEach(e => e.removeAttribute('data-miss')), 420);
+        }
+      } catch (e) {}
+      return r;
+    };
+
+    // ---- Animasyon tercihi: Otomatik / Tam / Sakin ----
+    const MODES = ['auto', 'full', 'calm'];
+    const LBL = { auto: '🎞️ Animasyon: Otomatik', full: '✨ Animasyon: Tam', calm: '🧘 Sakin Animasyon' };
+    const SHORT = { auto: '🎞️ Oto', full: '✨ Tam', calm: '🧘 Sakin' };
+    const TOAST = { auto: '🎞️ Animasyonlar cihazının hareket ayarına uyuyor.', full: '✨ Tüm animasyonlar açık (cihaz ayarından bağımsız).', calm: '🧘 Sakin mod: sınıfta dikkat dağıtmayan, hareketsiz ve sade geçişler.' };
+    const cur = () => { try { return localStorage.getItem('siga_anim_v1') || 'auto'; } catch (e) { return 'auto'; } };
+    function cycle() {
+      const m = MODES[(MODES.indexOf(cur()) + 1) % MODES.length];
+      try { localStorage.setItem('siga_anim_v1', m); } catch (e) {}
+      if (window.__applyAnimPref) window.__applyAnimPref();
+      labels(); if (typeof showToast === 'function') showToast(TOAST[m]);
+    }
+    window.cycleAnimPref = cycle;
+    function labels() {
+      const m = cur(), a = $('app-menu-anim'), b = $('dock-anim-btn');
+      if (a) a.textContent = LBL[m];
+      if (b) { b.textContent = SHORT[m]; b.title = LBL[m] + ' (değiştirmek için dokun)'; }
+    }
+    function entry() {
+      const pop = $('app-menu-pop');
+      if (pop && !$('app-menu-anim')) { const it = document.createElement('button'); it.type = 'button'; it.id = 'app-menu-anim'; it.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent'; it.onclick = cycle; const fs = $('app-menu-fs'); fs && fs.nextSibling ? pop.insertBefore(it, fs.nextSibling) : pop.appendChild(it); }
+      const dock = $('theme-controls-dock');
+      if (dock && !$('dock-anim-btn')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'dock-anim-btn'; b.className = 'dock-pill-btn'; b.onclick = cycle; dock.appendChild(b); }
+      labels();
+    }
+    function boot() { watchScreens(); entry(); setTimeout(() => stagger(document.querySelectorAll('#welcome-hub-main > *')), 60); }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();
   </script>
