@@ -1636,7 +1636,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <div class="font-extrabold text-sm sm:text-base">📖 1. Konu Anlatımı</div>
               <div class="text-xs opacity-85">Özet kaideler &amp; örnekler</div>
             </div>
-            <span id="gram-rules-count-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/20">12 Kural</span>
+            <span id="gram-rules-count-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/20">11 Kural</span>
           </button>
           <button type="button" id="gram-tab-quiz" onclick="switchGrammarTab('quiz')"
             class="p-3 rounded-2xl border-2 text-left transition flex items-center justify-between gap-2 border-stone-200 bg-white hover:border-emerald-300 text-stone-800">
@@ -1644,7 +1644,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               <div class="font-extrabold text-sm sm:text-base">🎯 2. Soru Çözümü</div>
               <div class="text-xs text-stone-500">Kuralları pekiştirme testi</div>
             </div>
-            <span id="gram-quiz-count-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">16 Soru</span>
+            <span id="gram-quiz-count-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">15 Soru</span>
           </button>
         </div>
 
@@ -5739,15 +5739,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         note: 'Mezîd fiillerin Emsile-i Muhtelifesi Nehy-i Hâzır (14. sîga) ile sona erer.'
       },
       {
-        id: 'r3',
-        cat: 'masdar',
-        catLabel: 'Masdar & Bablar',
-        title: '5. Bab (فَعُلَ - يَفْعُلُ) Daima Lâzımdır ve Sıfat-ı Müşebbehe Alır',
-        summary: 'Mâzîsi ve muzârisi ötreli gelen 5. bab fiilleri (حَسُنَ - يَحْسُنُ) sadece geçişsiz (lâzım) olur; bu sebeple İsm-i Mef\'ûlleri gelmez ve İsm-i Fâil yerine Sıfat-ı Müşebbehe (فَعَلٌ) kullanılır.',
-        exampleAr: 'حَسُنَ - يَحْسُنُ ← حَسَنٌ (ج: حِسَانٌ)',
-        note: 'Lâzım fiillerin ism-i mef\'ûlü ancak harf-i cer yardımıyla (مَخْرُوجٌ مِنْهُ gibi) kurulabilir.'
-      },
-      {
         id: 'r4',
         cat: 'hemze',
         catLabel: "Hemze-i Vasl & Kat'",
@@ -5858,20 +5849,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         ],
         ans: 1,
         exp: 'Sülâsî mezîd babların masdarları kıyâsîdir (İf\'âl: إِفْعَالًا, Tef\'îl: تَفْعِيلًا, Mufâale: مُفَاعَلَةً).'
-      },
-      {
-        cat: 'masdar',
-        catLabel: 'Masdar & Bablar',
-        q: '5. babdan (فَعُلَ - يَفْعُلُ) gelen حَسُنَ fiilinin İsm-i Fâil yerinde hangi kalıp kullanılır?',
-        ar: 'حَسُنَ - يَحْسُنُ',
-        opts: [
-          'Sıfat-ı Müşebbehe (حَسَنٌ)',
-          'İsm-i Mef\'ûl (مَحْسُونٌ)',
-          'Mübâlağa-i İsm-i Fâil (حَسَّانٌ)',
-          'İsm-i Âlet (مِحْسَنٌ)'
-        ],
-        ans: 0,
-        exp: '5. bab fiilleri daima lâzım (geçişsiz) olduğu için İsm-i Fâil yerine Sıfat-ı Müşebbehe (حَسَنٌ) kullanılır.'
       },
       {
         cat: 'masdar',
@@ -11933,9 +11910,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.19-13';
+    const APP_VERSION = '2026.12.19-14';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.19-14', d: '2026-12-19', t: 'Gramer kuralları sadeleşti', items: ['🧹 Gramer Kuralları: uygulamada fiili bulunmayan 5. bab kartı ve ilgili soru kaldırıldı (11 kural, 15 soru)'] },
       { v: '2026.12.19-13', d: '2026-12-19', t: 'Emsile-i muttaride tabloları', items: ['📘 Yeni bölüm: Emsile-i Muttaride Tabloları — 20 fiilin tam çekim cetveli PDF olarak açılır veya indirilir (mücerred 34, mezîd 24 tablo)', '⬇️ "Çevrimdışı için hazırla" düğmesiyle tablolar telefona indirilir; internet olmadan da açılır', '✏️ Tablolarda düzeltmeler: Şekera nehy-i gâib meçhul, Kâtele te\'kîd-i nefy meçhul, Kesera ve Hasibe ism-i mekân; Kataa ve Zehebe\'de mücerred ism-i mef\'ûlün kırık çoğulu', '🔤 İsm-i tafdîlin dişil kırık çoğulu tüm fiillerde tenvinsiz; Şekera "teşekkür etmek", Semmea "duyurmak" olarak çevrildi', '🎨 Tüm tablolar tek tasarımda; başlıklar tablolarından ayrılmıyor'] },
       { v: '2026.12.19-12', d: '2026-12-19', t: 'Tablo Doldurma oyunu', items: ['✍️ Yeni oyun: Tablo Doldurma — fiilin emsile-i muttaride tablosundaki boşlukları doğru çekimlerle doldur (Kolay / Orta / Zor)', '📚 Uygulama artık 20 fiille çalışıyor (14 Sülâsî Mücerred + 6 Mezîd)'] },
       { v: '2026.12.19-11', d: '2026-12-19', t: 'Küçük düzeltmeler', items: ['🔑 Kod değiştirince ya da çıkış yapınca günlük hedef ve tekrar rozetleri anında yenileniyor', '📶 Öğretmene giden özet bilgisi gönderilemezse uygulama kendiliğinden yeniden deniyor', '🕌 "Bu kökten diğer ayetler" listesi aynı ayeti daha güvenilir ayıklıyor', '🔍 Arama sonuçları da sırayla beliriyor', '🧩 Eşleştirme ve canlı oyunda küçük güvenlik düzeltmeleri'] },
