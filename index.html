@@ -11968,9 +11968,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.20-3';
+    const APP_VERSION = '2026.12.20-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.20-4', d: '2026-12-21', t: 'Güncellemeler penceresi kolay kapanır', items: ['✕ Güncellemeler gibi uzun pencerelerde sağ üstte sabit bir kapatma düğmesi var; en alta inmek gerekmez.', '✅ "Tamam" düğmesi pencerenin altında sabit durur.'] },
       { v: '2026.12.20-3', d: '2026-12-21', t: 'Daha akıcı alt menü', items: ['✨ Alttaki gezinme çubuğunda seçili sekmenin arka planı yumuşakça genişleyip belirir, simge hafifçe yükselir.', '👆 Dokununca düğme basılma hissi verir; çubuk oyun ekranlarında kayarak gizlenir ve solar.'] },
       { v: '2026.12.20-2', d: '2026-12-20', t: 'Daha akıcı menü', items: ['✨ Sağ üstteki ⋮ menü artık yumuşakça açılır ve kapanır; öğeler sırayla belirir, düğme dönerek tepki verir.', '👆 Menü öğelerine dokununca anlık geri bildirim eklendi. Sakin mod ve "hareketi azalt" ayarında animasyonsuz çalışır.'] },
       { v: '2026.12.20-1', d: '2026-12-20', t: 'En çok zorlanılanlar görevi ve Arkadaş Odası', items: ['🔥 Görev linki oluşturucuya "En çok zorlanılan yerler" bölümü eklendi: sınıfın en çok zorlandığı sîgalar seçilip göreve eklenebilir.', '📜 Gramer Kuralları soruları (5/10/15) göreve eklenebilir; kategori seçilebilir. Sîga ve gramer soruları karışık gelir.', '🎡 Canlı Oyun menüsüne "Arkadaş Odası" eklendi: yönetici olmadan arkadaşlar PIN ile odaya girer, çark bir başkan seçer.', '👑 Başkan bireysel veya takımlı canlı oyunu kurar; oyunun PIN\'i odadakilere otomatik gelir, tek dokunuşla katılırlar.'] },
@@ -12043,7 +12044,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const close = () => { ov.remove(); if (onClose) onClose(); };
       ov.addEventListener('click', e => { if (e.target === ov) close(); });
       document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { document.removeEventListener('keydown', k); close(); } });
-      document.body.appendChild(ov); ov.querySelectorAll('[data-close]').forEach(b => b.onclick = close); return ov;
+      document.body.appendChild(ov); ov.querySelectorAll('[data-close]').forEach(b => b.onclick = close);
+      // Uzun pencerelerde sayfanın sonuna inmeden kapatabilmek için üstte yapışkan ✕ düğmesi
+      try {
+        const card = ov.firstChild;
+        if (card.scrollHeight > card.clientHeight + 4) {
+          const w = document.createElement('div'); w.className = 'nt-xwrap';
+          const x = document.createElement('button'); x.type = 'button'; x.className = 'nt-xtop'; x.setAttribute('aria-label', 'Kapat'); x.textContent = '✕'; x.onclick = close;
+          w.appendChild(x); card.insertBefore(w, card.firstChild);
+        }
+      } catch (e) {}
+      return ov;
     }
     function rankPopup() {
       const sc = (userProfile && userProfile.totalScore) || 0, L = getLevelInfo(sc);
@@ -12444,7 +12455,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           <div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:12px">Şu anki sürüm: <b>v${esc(APP_VERSION)}</b>${newCount ? ' · <b style="color:#d97706">' + newCount + ' yeni güncelleme</b>' : ''}</div></div>
         <div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
         ${groups.map(g => `<div style="margin:4px 0 8px 18px;font-size:12px;font-weight:900;color:#047857;letter-spacing:.02em">📅 ${esc(trDate(g.d))}</div>${g.list.map(c => entryHtml(c, !!fromV && c.v > fromV)).join('')}`).join('')}</div>
-        <button type="button" data-close style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Tamam</button>`);
+        <div class="nt-stickbtn"><button type="button" data-close style="display:block;width:100%;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Tamam</button></div>`);
       markRead();
     }
     window.openUpdates = () => openUpdates(rd('siga_upd_prev', ''));
@@ -13434,6 +13445,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     button .arabic-text,.badge .arabic-text,[class*="rounded-full"] .arabic-text{line-height:1.6!important}
     /* v-16: ortak modal dili */
     .nt-ov .nt-card,#confirm-reset-modal>div{border-radius:24px}
+    .nt-xwrap{position:sticky;top:-10px;height:0;z-index:5;text-align:right}
+    .nt-xtop{width:36px;height:36px;border-radius:50%;margin:-8px -6px 0 0;background:rgba(28,25,23,.78);color:#fff;font-weight:900;font-size:15px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+    .nt-xtop:active{transform:scale(.9)}
+    .nt-stickbtn{position:sticky;bottom:-10px;padding:10px 0 2px;margin-top:6px;background:linear-gradient(to top,var(--nt-bg,#fff) 70%,rgba(255,255,255,0))}
+    html.dark .nt-stickbtn{--nt-bg:var(--bg-card,#1c1917)}
+    .nt-stickbtn button{margin-top:0!important}
     .nt-ov .nt-card{padding:22px 18px}
     /* v-16: sabit katman sırası (360–390 px): strip 55 < dock/menü/nav 60 < install 61 < toast 70 < upd 80 */
     #app-toast{z-index:70}
