@@ -715,17 +715,23 @@
       /* Alt gezinme çubuğu */
       #aa-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #e7e5e4;
         padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.08);justify-content:space-around;
-        transition:transform .25s ease}
+        transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
       html.dark #aa-nav{background:#14231f;border-top-color:#264238}
-      #aa-nav.off{transform:translateY(110%);pointer-events:none}
+      #aa-nav.off{transform:translateY(110%);opacity:0;pointer-events:none}
       #aa-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:#57534e;
         font:700 11px Inter,system-ui,sans-serif;padding:2px 0;min-width:0}
       html.dark #aa-nav button{color:#a8c3b9}
-      #aa-nav .pill{width:60px;height:30px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:19px;transition:background .2s,transform .2s}
+      #aa-nav button{transition:color .25s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
+      #aa-nav button:active{transform:scale(.93)}
+      #aa-nav .pill{position:relative;isolation:isolate;width:60px;height:30px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:19px;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+      #aa-nav .pill::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:16px;background:#d1fae5;opacity:0;transform:scaleX(.35);transition:opacity .22s ease,transform .32s cubic-bezier(.3,1.4,.5,1)}
+      html.dark #aa-nav .pill::before{background:#0f4a3a}
+      #aa-nav button.on .pill::before{opacity:1;transform:none}
       #aa-nav button.on{color:#065f46}
       html.dark #aa-nav button.on{color:#6ee7b7}
-      #aa-nav button.on .pill{background:#d1fae5;transform:scale(1.04)}
-      html.dark #aa-nav button.on .pill{background:#0f4a3a}
+      #aa-nav button.on .pill{transform:translateY(-1px) scale(1.06)}
+      html.anim-calm #aa-nav,html.anim-calm #aa-nav button,html.anim-calm #aa-nav .pill,html.anim-calm #aa-nav .pill::before{transition:none!important}
+      @media (prefers-reduced-motion:reduce){#aa-nav,#aa-nav button,#aa-nav .pill,#aa-nav .pill::before{transition:none!important}}
       body.aa-nav-on{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
       body.aa-nav-on #theme-controls-dock{bottom:calc(80px + env(safe-area-inset-bottom))}
       /* Yükle çubuğu (snackbar) */
@@ -11962,9 +11968,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.20-2';
+    const APP_VERSION = '2026.12.20-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.20-3', d: '2026-12-21', t: 'Daha akıcı alt menü', items: ['✨ Alttaki gezinme çubuğunda seçili sekmenin arka planı yumuşakça genişleyip belirir, simge hafifçe yükselir.', '👆 Dokununca düğme basılma hissi verir; çubuk oyun ekranlarında kayarak gizlenir ve solar.'] },
       { v: '2026.12.20-2', d: '2026-12-20', t: 'Daha akıcı menü', items: ['✨ Sağ üstteki ⋮ menü artık yumuşakça açılır ve kapanır; öğeler sırayla belirir, düğme dönerek tepki verir.', '👆 Menü öğelerine dokununca anlık geri bildirim eklendi. Sakin mod ve "hareketi azalt" ayarında animasyonsuz çalışır.'] },
       { v: '2026.12.20-1', d: '2026-12-20', t: 'En çok zorlanılanlar görevi ve Arkadaş Odası', items: ['🔥 Görev linki oluşturucuya "En çok zorlanılan yerler" bölümü eklendi: sınıfın en çok zorlandığı sîgalar seçilip göreve eklenebilir.', '📜 Gramer Kuralları soruları (5/10/15) göreve eklenebilir; kategori seçilebilir. Sîga ve gramer soruları karışık gelir.', '🎡 Canlı Oyun menüsüne "Arkadaş Odası" eklendi: yönetici olmadan arkadaşlar PIN ile odaya girer, çark bir başkan seçer.', '👑 Başkan bireysel veya takımlı canlı oyunu kurar; oyunun PIN\'i odadakilere otomatik gelir, tek dokunuşla katılırlar.'] },
       { v: '2026.12.19-21', d: '2026-12-19', t: 'Oturumum açık kalsın', items: ['🔓 Giriş ekranına "Oturumum açık kalsın" seçeneği eklendi (varsayılan açık). Seçiliyken uygulamayı kapatıp açınca yeniden giriş istemez; yönetici girişi dahil.', '🚪 Çıkış yapınca veya seçeneği kapatınca kayıtlı oturum silinir.'] },
