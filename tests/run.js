@@ -1,0 +1,86 @@
+// Sîga Avı duman testleri: `npm i` (bir kez) sonra `npm test`.
+// Gerçek ağa gitmez: tüm dış istekler engellenir, PeerJS sahte bir BroadcastChannel sürümüyle değiştirilir.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const ROOT = path.join(__dirname, '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const SEED = `localStorage.setItem("siga_seen_ver",JSON.stringify("9999"));localStorage.setItem("siga_avi_ogrenci_kodu",JSON.stringify("KARTAL-YILDIZ-4821"));localStorage.setItem("siga_name_v1",JSON.stringify({"KARTAL-YILDIZ-4821":"Ö"}));document.documentElement.classList.add("anim-calm")`;
+const page0 = HTML.replace(/apiKey: '[^']*'/, "apiKey: ''").replace('<head>', '<head><script>' + SEED + '</script>');
+const FAKE_PEER = `(function(){const bc=new BroadcastChannel('fp');class C{constructor(p,t,i){this.p=p;this.peer=t;this.cid=i;this.h={};this.open=false}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}emit(e,a){(this.h[e]||[]).forEach(f=>f(a))}send(m){bc.postMessage({kind:'data',to:this.peer,from:this.p.id,cid:this.cid,payload:JSON.parse(JSON.stringify(m))})}close(){bc.postMessage({kind:'close',to:this.peer,cid:this.cid});this.emit('close')}}
+class P{constructor(id){this.id=id||('r'+Math.random().toString(36).slice(2));this.h={};this.cs={};bc.addEventListener('message',e=>{const d=e.data;if(d.to!==this.id)return;if(d.kind==='conn'){const c=new C(this,d.from,d.cid);c.open=true;this.cs[d.cid]=c;this.emit('connection',c);bc.postMessage({kind:'ack',to:d.from,cid:d.cid,from:this.id})}else if(d.kind==='ack'){const c=this.cs[d.cid];if(c){c.open=true;c.emit('open')}}else if(d.kind==='data'){const c=this.cs[d.cid];if(c)c.emit('data',d.payload)}else if(d.kind==='close'){const c=this.cs[d.cid];if(c)c.emit('close')}});setTimeout(()=>this.emit('open',this.id),30)}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}emit(e,a){(this.h[e]||[]).forEach(f=>f(a))}connect(t){const i='c'+Math.random().toString(36).slice(2);const c=new C(this,t,i);this.cs[i]=c;bc.postMessage({kind:'conn',to:t,from:this.id,cid:i});return c}destroy(){}reconnect(){}}window.Peer=P})();`;
+let fails = 0; const ok = (name, cond, extra) => { console.log((cond ? '  ✓ ' : '  ✗ ') + name + (cond ? '' : ' ' + (extra || ''))); if (!cond) fails++; };
+async function ctxOf(b, vw = 390) {
+  const ctx = await b.newContext({ viewport: { width: vw, height: 800 } });
+  await ctx.route(/^https?:/, r => { const u = r.request().url(); if (u === 'http://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: page0 }); if (/peerjs/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: FAKE_PEER }); return r.fulfill({ status: 404, body: '' }); });
+  return ctx;
+}
+async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto('http://app.test/'); await p.waitForTimeout(1000); return p; }
+
+(async () => {
+  console.log('Sözdizimi ve derleme');
+  const scripts = [...HTML.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  let bad = 0; scripts.forEach((c, i) => { try { new Function(c); } catch (e) { bad++; console.log('   script', i, e.message); } });
+  ok(scripts.length + ' inline script sözdizimi', bad === 0);
+  try { ok('Tailwind CSS güncel (tools/build_css.py)', /zaten güncel/.test(execSync('python3 tools/build_css.py', { cwd: ROOT }).toString())); } catch (e) { ok('Tailwind derlemesi çalıştı', false, String(e.message).slice(0, 80)); }
+  ok('CDN bağımlılığı yok (tailwind)', !/cdn\.tailwindcss\.com/.test(HTML));
+  ok('APP_VERSION ve CHANGELOG aynı', (() => { const v = /const APP_VERSION = '([^']+)'/.exec(HTML)[1]; return new RegExp("\\{ v: '" + v.replace(/\./g, '\\.') + "'").test(HTML); })());
+
+  const b = await chromium.launch(); const ctx = await ctxOf(b);
+  console.log('Ana ekran, menü, gezinme');
+  const p = await open(ctx);
+  ok('sayfa hatasız açılır', p.errs.length === 0, p.errs[0]);
+  await p.evaluate(() => document.getElementById('app-menu-btn').click()); await p.waitForTimeout(400);
+  ok('⋮ menü açılır', await p.evaluate(() => getComputedStyle(document.getElementById('app-menu-pop')).visibility === 'visible'));
+  await p.evaluate(() => document.getElementById('app-menu-btn').click()); await p.waitForTimeout(400);
+  ok('⋮ menü kapanır', await p.evaluate(() => getComputedStyle(document.getElementById('app-menu-pop')).visibility === 'hidden'));
+  await p.evaluate(() => openProgressScreen()); await p.waitForTimeout(300);
+  ok('alt çubukta İlerleme seçili', await p.evaluate(() => document.querySelector('#aa-nav button.on')?.dataset.k === 'prog'));
+
+  console.log('Quiz');
+  await p.evaluate(() => quickStartNow()); await p.waitForTimeout(800);
+  ok('hızlı başlat soru gösterir', await p.evaluate(() => [...document.querySelectorAll('#quiz-screen button')].filter(b => b.offsetParent).length >= 4));
+
+  console.log('Güncellemeler penceresi');
+  const p2 = await open(ctx);
+  await p2.evaluate(() => window.openUpdates()); await p2.waitForTimeout(300);
+  await p2.evaluate(() => { document.querySelector('.nt-card').scrollTop = 800; });
+  ok('✕ kapatma düğmesi uzun pencerede var', await p2.evaluate(() => !!document.querySelector('.nt-xtop')));
+  await p2.click('.nt-xtop'); ok('✕ pencereyi kapatır', await p2.evaluate(() => !document.querySelector('.nt-ov')));
+
+  console.log('Görev linki (zayıf sîga + gramer)');
+  const p3 = await open(ctx); await p3.evaluate(() => { sessionStorage.setItem('siga_role', 'admin'); });
+  await p3.reload(); await p3.waitForTimeout(900);
+  const rs = await p3.evaluate(() => ['nasara', 'katele', 'ketebe'].map(v => { const e = EMSILE_DB.filter(x => x.verbId === v)[3]; return { v, s: e.siga, ar: e.ar, c: 3, t: 10 }; }));
+  await p3.evaluate(r => { window.__classWeakGet = async () => r; }, rs);
+  await p3.evaluate(() => openTaskBuilder()); await p3.waitForTimeout(250);
+  await p3.click('#gv-weak'); await p3.waitForTimeout(250); await p3.selectOption('#gv-gn', '5'); await p3.click('#gv-make'); await p3.waitForTimeout(300);
+  const link = await p3.inputValue('#gv-link'); ok('görev linki üretildi', /#gorev=/.test(link));
+  const t = await p3.evaluate(l => __gorev.decodeTask(l.split('#gorev=')[1]), link);
+  ok('görev 3 sîga + 5 gramer içerir', t && t.w.length === 3 && t.g === 5 && t.n === 8, JSON.stringify(t));
+  await p3.evaluate(() => { window.__scq = 0; const o = window.startCustomQuiz; window.startCustomQuiz = function (qs) { window.__scq = qs.length; return o.apply(this, arguments); }; });
+  await p3.click('#gv-test'); await p3.waitForTimeout(300); await p3.click('#gv-start'); await p3.waitForTimeout(700);
+  ok('görev 8 karışık soru başlatır', await p3.evaluate(() => window.__scq) === 8);
+
+  console.log('Tablo Doldurma');
+  const p4 = await open(ctx); await p4.evaluate(() => openTableFillScreen('nasara')); await p4.waitForTimeout(400);
+  await p4.click('#tf-go'); await p4.waitForTimeout(500);
+  const n0 = await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length);
+  await p4.click('#tf-table .tf-blank');
+  for (let k = 0; k < 12; k++) { const n = await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length); if (n < n0) break; await p4.evaluate(k => document.querySelectorAll('#tf-chips .tf-chip:not(.used)')[k]?.click(), k); await p4.waitForTimeout(150); if (await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length) >= n0) await p4.click('#tf-table .tf-blank'); }
+  ok('doğru çip hücreyi doldurur', await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length) < n0);
+
+  console.log('Oturumum açık kalsın');
+  const p5 = await ctx.newPage(); await p5.addInitScript(() => { try { localStorage.setItem('siga_keep_siga_role', 'member'); sessionStorage.removeItem('siga_role'); } catch (e) {} });
+  await p5.goto('http://app.test/'); await p5.waitForTimeout(600);
+  ok('kayıtlı rol yeni oturuma geri yüklenir', await p5.evaluate(() => sessionStorage.getItem('siga_role')) === 'member');
+
+  console.log('Arkadaş Odası (çark)');
+  const mk = async () => { const q = await open(ctx); await q.evaluate(() => openLiveMenu()); await q.waitForTimeout(200); await q.click('#lv-wheel'); return q; };
+  const A = await mk(); await A.fill('#wh-name', 'Ali'); await A.click('#wh-create'); await A.waitForSelector('#wh-pin'); const pin = (await A.textContent('#wh-pin')).trim();
+  const B = await mk(); await B.fill('#wh-name', 'Veli'); await B.fill('#wh-pinin', pin); await B.click('#wh-join'); await B.waitForSelector('#wh-pin', { timeout: 5000 });
+  await A.waitForTimeout(400); ok('iki kişi odada', await A.evaluate(() => __sigaWheel.state().members) === 2);
+  await A.bringToFront(); await A.click('#wh-spin'); await A.waitForTimeout(7000);
+  const bossA = await A.evaluate(() => __sigaWheel.state().boss), bossB = await B.evaluate(() => __sigaWheel.state().boss);
+  ok('çark bir başkan seçer ve iki cihaz aynı kişiyi görür', !!bossA && bossA === bossB);
+  await b.close();
+  console.log(fails ? '\n' + fails + ' TEST BAŞARISIZ' : '\nTüm testler geçti'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
