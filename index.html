@@ -11920,9 +11920,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-1';
+    const APP_VERSION = '2026.12.21-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-2', d: '2026-12-21', t: 'Bulut yedeği ve hata kaydı', items: ['☁️ İlerlemen kodunla buluta yedekleniyor (günde en fazla iki kez, otomatik). Telefon değiştirirsen ya da tarayıcı verisi silinirse Profil Yedeği bölümünden “Buluttan Yükle” ile geri alabilirsin', '🔒 Bulut yedeğinde adın bulunmaz; yalnızca kodunu bilen geri yükleyebilir', '🛠️ Öğretmen paneline “Son hatalar” bölümü eklendi: öğrenci cihazlarındaki betik hataları görülebiliyor'] },
       { v: '2026.12.21-1', d: '2026-12-21', t: 'Hızlı açılış (teknik iyileştirme)', items: ['⚡ Tailwind artık internetten indirilmiyor; derlenmiş CSS uygulamanın içinde. Uygulama daha hızlı açılır ve CSS için internet gerekmez.', '🧹 Kullanılmayan eski animasyon kuralları temizlendi.'] },
       { v: '2026.12.20-4', d: '2026-12-21', t: 'Güncellemeler penceresi kolay kapanır', items: ['✕ Güncellemeler gibi uzun pencerelerde sağ üstte sabit bir kapatma düğmesi var; en alta inmek gerekmez.', '✅ "Tamam" düğmesi pencerenin altında sabit durur.'] },
       { v: '2026.12.20-3', d: '2026-12-21', t: 'Daha akıcı alt menü', items: ['✨ Alttaki gezinme çubuğunda seçili sekmenin arka planı yumuşakça genişleyip belirir, simge hafifçe yükselir.', '👆 Dokununca düğme basılma hissi verir; çubuk oyun ekranlarında kayarak gizlenir ve solar.'] },
@@ -12575,6 +12576,25 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     })();
     window.addEventListener('online', () => { flush(); pushSummary(); });
 
+    // ---------- HATA KAYDI (öğrenci cihazından → errors; yalnızca yönetici okur) ----------
+    const ERR_SEEN = new Set(); let errSent = 0;
+    function logErr(msg, src) {
+      try {
+        const f = FB(); if (!f || !f.apiKey || role() === 'admin' || !navigator.onLine) return;
+        msg = String(msg || '').replace(/\s+/g, ' ').slice(0, 200); src = String(src || '').slice(0, 120);
+        if (!msg || /^script error\.?$/i.test(msg) || /ResizeObserver loop/i.test(msg) || /extension:\/\//i.test(src)) return;
+        if (ERR_SEEN.has(msg) || errSent >= 5) return; ERR_SEEN.add(msg); errSent++;
+        const scr = (document.querySelector('[id$="-screen"]:not(.hidden)') || {}).id || '';
+        const ua = (navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|Safari)\/[\d.]+/) || [''])[0] + ' ' + (/Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Windows/.test(navigator.userAgent) ? 'Windows' : /Mac/.test(navigator.userAgent) ? 'Mac' : '');
+        const S = v => ({ stringValue: String(v).slice(0, 200) });
+        const body = { fields: { m: S(msg), s: S(src), v: S(window.SIGA_APP_VERSION || ''), scr: S(scr), ua: S(ua.trim()), t: { integerValue: String(Date.now()) } } };
+        fetch(BASE() + '/errors?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+      } catch (e) {}
+    }
+    window.__errLog = logErr;
+    window.addEventListener('error', e => { logErr(e.message, (e.filename ? e.filename.split('/').pop() : '') + (e.lineno ? ':' + e.lineno : '')); });
+    window.addEventListener('unhandledrejection', e => { const r = e.reason; logErr('söz: ' + ((r && r.message) || r), ''); });
+
     // ---------- YÖNETİCİ: Öğrenci Sonuçları ----------
     const val = F => { const o = {}; Object.entries(F || {}).forEach(([k, x]) => { o[k] = x.integerValue != null ? +x.integerValue : x.doubleValue != null ? +x.doubleValue : x.stringValue != null ? x.stringValue : x.booleanValue != null ? x.booleanValue : null; }); return o; };
     async function authFetch(url, opt) {
@@ -12621,7 +12641,27 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       #rs-ov .tw{overflow-x:auto}
       html.dark #rs-ov{background:var(--bg-main,#0c0a09);color:var(--text-arabic,#f5f5f4)} html.dark #rs-ov .cd,html.dark #rs-ov .k div,html.dark #rs-ov .btn{background:var(--bg-card,#1c1917);border-color:var(--border-subtle,#44403c);color:var(--text-arabic,#f5f5f4)}
       html.dark #rs-ov td{border-color:#292524} html.dark #rs-ov th{border-color:#44403c;color:#d6d3d1} html.dark #rs-ov .mono,html.dark #rs-ov .k span{color:var(--text-secondary,#d6d3d1)} html.dark #rs-ov tr.cl:hover{background:#052e16} html.dark #rs-ov input,html.dark #rs-ov select{background:#1c1917;color:#f5f5f4;border-color:#44403c}`;
-    let DATA = null, sortBy = 'tot', query = '';
+    let DATA = null, sortBy = 'tot', query = '', ERRS = null;
+    async function loadErrors() {
+      const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'errors' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 200 } }) });
+      return (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => val(x.document.fields));
+    }
+    function errHtml() {
+      if (!ERRS) return '<button type="button" class="btn" id="rs-err">🐞 Hataları göster</button> <span class="mono">Öğrenci cihazlarında oluşan son betik hataları.</span>';
+      if (!ERRS.length) return '<b>Kayıtlı hata yok 🎉</b> <button type="button" class="btn" id="rs-err" style="margin-left:8px">Yenile</button>';
+      const g = new Map(); ERRS.forEach(e => { const o = g.get(e.m) || { m: e.m, s: e.s, n: 0, t: 0, v: new Set(), ua: e.ua, scr: e.scr }; o.n++; o.t = Math.max(o.t, e.t || 0); if (e.v) o.v.add(e.v); g.set(e.m, o); });
+      const rows = [...g.values()].sort((a, b) => b.t - a.t);
+      return '<div style="margin-bottom:6px"><button type="button" class="btn" id="rs-err">Yenile</button> <span class="mono">' + ERRS.length + ' kayıt • ' + rows.length + ' farklı hata</span></div><div class="tw"><table><thead><tr><th>Hata</th><th>Adet</th><th>Sürüm</th><th>Son</th></tr></thead><tbody>'
+        + rows.map(o => '<tr><td style="font-size:12px"><b>' + esc(o.m) + '</b><div class="mono">' + esc(o.s || '') + (o.scr ? ' • ' + esc(o.scr) : '') + ' • ' + esc(o.ua || '') + '</div></td><td><b>' + o.n + '</b></td><td style="font-size:11px">' + esc([...o.v].join(', ')) + '</td><td style="font-size:12px;white-space:nowrap">' + ago(o.t) + '</td></tr>').join('') + '</tbody></table></div>';
+    }
+    function wireErr() {
+      const b = $('rs-err'); if (!b) return;
+      b.onclick = async () => {
+        const box = $('rs-errbox'); if (box) box.innerHTML = '⏳ Yükleniyor…';
+        try { ERRS = await loadErrors(); } catch (e) { ERRS = null; if (box) { box.innerHTML = '<p style="font-weight:800">' + esc(/403|reddedildi/.test(e.message) ? 'Erişim reddedildi: Firestore kurallarına "errors" bölümünü eklemen gerekiyor.' : e.message) + '</p>'; } return; }
+        if (box) { box.innerHTML = errHtml(); wireErr(); }
+      };
+    }
     function shell(inner) {
       let ov = $('rs-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rs-ov'; document.body.appendChild(ov); if (!$('rs-css')) { const st = document.createElement('style'); st.id = 'rs-css'; st.textContent = CSS; document.head.appendChild(st); } }
       ov.innerHTML = '<div class="w">' + inner + '</div>'; ov.scrollTop = 0; return ov;
@@ -12655,6 +12695,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <div class="k"><div><b>${students.length}</b><span>Öğrenci</span></div><div><b>${active.size}</b><span>Bu hafta aktif</span></div><div><b>${wkRes.length}</b><span>Bu hafta test</span></div><div><b style="color:${pc(avgAll)}">%${avgAll}</b><span>Sınıf ortalaması</span></div><div><b>${results.length}</b><span>Toplam test</span></div></div>
         <h3>📅 Son 7 gün</h3><div class="cd"><div style="display:flex;align-items:flex-end;gap:8px;height:120px">${days.map(d => `<div style="flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="font-size:11px;font-weight:800">${d.n || ''}</div><div title="${d.n} test · ${d.u} öğrenci" style="height:${Math.round(d.n / mx * 80)}px;min-height:${d.n ? 4 : 0}px;background:linear-gradient(#34d399,#059669);border-radius:6px 6px 2px 2px"></div><div style="font-size:11px;color:#78716c;margin-top:4px">${esc(d.l)}</div></div>`).join('')}</div></div>
         <h3>🧩 Sınıfın en çok zorlandığı sîgalar</h3><div class="cd">${cw.length ? cw.map(w => { const p = Math.round(w.c / w.t * 100); return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f5f5f4"><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(w.s)}</b> <span class="mono">${esc(vName(w.v))}</span> <span dir="rtl" style="font-family:Amiri,serif;font-size:16px">${esc(w.ar)}</span><div class="bar" style="margin-top:4px"><i style="width:${p}%;background:${pc(p)}"></i></div></div><div style="text-align:right;font-size:12px;font-weight:800;white-space:nowrap">%${p} doğru<br><span class="mono">${w.n} öğrenci · ${w.t - w.c} yanlış</span></div></div>`; }).join('') : '<p class="mono">Henüz yeterli veri yok.</p>'}</div>
+        <h3>🐞 Son hatalar</h3><div class="cd" id="rs-errbox">${errHtml()}</div>
         <h3>👥 Öğrenciler</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><input id="rs-q" value="${esc(query)}" placeholder="Ad veya kod ara…" style="flex:1;min-width:10rem;padding:9px 11px;border:1px solid #d6d3d1;border-radius:12px;font-size:14px">
           <select id="rs-sort" style="padding:9px;border:1px solid #d6d3d1;border-radius:12px;font-size:13px;font-weight:700">${[['tot', 'Puana göre'], ['last', 'Son girişe göre'], ['acc', 'Başarıya göre'], ['n', 'Test sayısına göre'], ['name', 'Ada göre']].map(o => `<option value="${o[0]}" ${sortBy === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
@@ -12664,6 +12705,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         </tbody></table></div>
         <p class="mono" style="margin-top:10px">Not: Bu özellik eklenmeden önce çözülen testler burada yer almaz. Öğrencinin satırına dokunarak ayrıntıları görebilirsin.</p>`);
       wire();
+      wireErr();
       $('rs-q').oninput = e => { query = e.target.value; const pos = e.target.selectionStart; list(); const q = $('rs-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} };
       $('rs-sort').onchange = e => { sortBy = e.target.value; list(); };
       $('rs-csv').onclick = () => csv(rows);
@@ -13305,16 +13347,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
 
     // =============== 4) YEDEKLEME (JSON) ===============
     const EXTRA = c => ({ survivalBest: 'siga_avi_survival_best_v1', kacisBest: 'siga_avi_kacis_best_v1', lb: 'siga_lb_v1_' + (c || 'yerel'), liveHist: 'siga_live_hist_' + c, morph: 'siga_morph_v1' });
-    function exportBackup() {
+    function buildBackup() {
       const code = codeNow(), ex = EXTRA(code), extra = {};
       Object.entries(ex).forEach(([k, key]) => { try { const v = localStorage.getItem(key); if (v != null) extra[k] = v; } catch (e) {} });
-      const data = {
+      return {
         app: 'siga-avi', kind: 'backup', format: 1, appVersion: window.SIGA_APP_VERSION || '', exportedAt: new Date().toISOString(),
         code, name: (window.__sigaName && code) ? (window.__sigaName.get(code) || '') : '',
         userProfile, quizHistory, leitner: window.__leitner ? window.__leitner.exportData() : null,
         daily: { dailyLog: userProfile.dailyLog || {}, dailyGoal: userProfile.dailyGoal || 15, streakDays: window.__streakDays ? window.__streakDays() : 0 },
         extra
       };
+    }
+    function exportBackup() {
+      const code = codeNow(), data = buildBackup();
       const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
       const d = new Date(), ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -13359,14 +13404,90 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       };
       r.readAsText(file);
     }
-    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile };
+    // ---- Bulut yedeği: kod ile geri yükleme (Firestore: backups/{kodun özeti}) ----
+    const CBK_T = 'siga_cloud_bk_t';
+    const fbc = () => window.__sigaFB || null;
+    const cbUrl = id => 'https://firestore.googleapis.com/v1/projects/' + fbc().projectId + '/databases/(default)/documents/backups/' + id;
+    async function cbId(code) {
+      try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('siga-bk:' + code)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; }
+    }
+    async function cbFetch(url, opt) {
+      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
+      try { return await fetch(url, Object.assign({ cache: 'no-store', signal: ac ? ac.signal : undefined }, opt || {})); } finally { clearTimeout(tm); }
+    }
+    async function cloudGet(code) {
+      const f = fbc(), id = await cbId(code); if (!f || !f.apiKey || !id) return { err: 'Sunucu ayarı yok.' };
+      let r; try { r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey); } catch (e) { return { err: 'Bağlantı kurulamadı.' }; }
+      if (r.status === 404) return { none: true };
+      if (r.status === 403) return { err: 'Bulut yedeği için sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' };
+      if (!r.ok) return { err: 'Sunucu yanıtı: ' + r.status };
+      let j; try { j = await r.json(); } catch (e) { return { err: 'Yanıt okunamadı.' }; }
+      const F = (j && j.fields) || {}; let o = null; try { o = JSON.parse((F.d && F.d.stringValue) || ''); } catch (e) {}
+      return { o, t: +((F.t && F.t.integerValue) || 0), tot: +((F.tot && F.tot.integerValue) || 0) };
+    }
+    function cloudPayload() {
+      const d = buildBackup(); delete d.code; delete d.name;
+      let str = JSON.stringify(d);
+      if (str.length > 900000 && Array.isArray(d.quizHistory)) { d.quizHistory = d.quizHistory.slice(-150); str = JSON.stringify(d); }
+      if (str.length > 900000) { d.quizHistory = []; str = JSON.stringify(d); }
+      return { str, tot: Math.max(0, Math.round((d.userProfile && d.userProfile.totalScore) || 0)), n: Math.max(0, Math.round((d.userProfile && d.userProfile.totalQuizzes) || 0)) };
+    }
+    async function cloudSave(manual) {
+      const code = codeNow(); if (!code) { if (manual) showToast('⚠️ Bulut yedeği için önce kodunla giriş yapmalısın.'); return false; }
+      const f = fbc(); if (!f || !f.apiKey) return false;
+      const id = await cbId(code), pl = cloudPayload(); if (!id) return false;
+      const cur = await cloudGet(code);
+      if (cur.err) { if (manual) showToast('⚠️ ' + cur.err); return false; }
+      if (cur.o && cur.tot > pl.tot) {
+        if (!manual) { cloudStatus('Bulutta daha ileri bir yedek var. Önce “Buluttan Yükle”yi dene; otomatik yedek durduruldu.'); return false; }
+        if (!confirm('Bulutta bu koda ait daha yüksek puanlı bir yedek var (' + cur.tot + ' puan; bu cihazda ' + pl.tot + ').\n\nYine de bu cihazdaki ilerleme bulut yedeğinin yerine yazılsın mı?')) return false;
+      }
+      const body = { fields: { d: { stringValue: pl.str }, t: { integerValue: String(Date.now()) }, tot: { integerValue: String(pl.tot) }, n: { integerValue: String(pl.n) } } };
+      try {
+        const r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!r.ok) { if (manual) showToast(r.status === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi (' + r.status + ').'); return false; }
+      } catch (e) { if (manual) showToast('⚠️ Bağlantı kurulamadı.'); return false; }
+      try { localStorage.setItem(CBK_T, String(Date.now())); } catch (e) {}
+      cloudStatus(); if (manual) showToast('☁️ Bulut yedeği alındı.');
+      return true;
+    }
+    async function cloudRestore() {
+      const code = codeNow(); if (!code) { showToast('⚠️ Buluttan yüklemek için önce kodunla giriş yapmalısın.'); return; }
+      showToast('☁️ Bulut yedeği aranıyor…');
+      const r = await cloudGet(code);
+      if (r.err) { showToast('⚠️ ' + r.err); return; }
+      if (r.none) { showToast('Bu koda ait bulut yedeği bulunamadı.'); return; }
+      const err = validateBackup(r.o); if (err) { showToast('⚠️ ' + err); return; }
+      const p = r.o.userProfile;
+      if (!confirm('Bulut yedeği yüklensin mi?\n\nTarih: ' + (r.t ? new Date(r.t).toLocaleString('tr-TR') : '?') + '\nPuan: ' + (p.totalScore || 0) + ' • Test: ' + (p.totalQuizzes || 0) + '\n\nBu cihazdaki mevcut ilerlemenin yerine geçer.')) return;
+      applyBackup(r.o); showToast('✅ Bulut yedeği geri yüklendi.');
+    }
+    function cloudStatus(msg) {
+      const el = $('bk-cloud-st'); if (!el) return;
+      let t = 0; try { t = +localStorage.getItem(CBK_T) || 0; } catch (e) {}
+      el.textContent = msg || (t ? 'Son bulut yedeği: ' + new Date(t).toLocaleString('tr-TR') : 'Henüz bulut yedeği alınmadı. Kodunla giriş yaptıysan otomatik alınır.');
+    }
+    async function cloudAuto() {
+      try {
+        if (!codeNow() || sessionStorage.getItem('siga_role') === 'admin' || !navigator.onLine) return;
+        if (!(userProfile && userProfile.totalQuizzes > 0)) return;
+        const t = +localStorage.getItem(CBK_T) || 0; if (Date.now() - t < 12 * 36e5) return;
+        await cloudSave(false);
+      } catch (e) {}
+    }
+    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudRestore, cloudAuto };
     function backupCard() {
       const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
       const wrap = anchor.parentNode;
       const c = document.createElement('div'); c.id = 'backup-card'; c.className = 'lt-card';
       c.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm sm:text-base font-extrabold text-stone-900">💾 Profil Yedeği</h3><p class="text-xs text-stone-500 mt-0.5">Puanların, test geçmişin, tekrar kutuların ve serin tek bir dosyada. Telefon değiştirirken işine yarar.</p></div>'
-        + '<div class="flex flex-wrap gap-2"><button type="button" id="bk-down" class="pk-btn">⬇️ Yedeği İndir</button><button type="button" id="bk-up" class="pk-btn alt">⬆️ Yedekten Yükle</button><input type="file" id="bk-file" accept="application/json,.json" class="hidden"></div></div>';
+        + '<div class="flex flex-wrap gap-2"><button type="button" id="bk-down" class="pk-btn">⬇️ Yedeği İndir</button><button type="button" id="bk-up" class="pk-btn alt">⬆️ Yedekten Yükle</button><input type="file" id="bk-file" accept="application/json,.json" class="hidden"></div></div>'
+        + '<div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" id="bk-cup" class="pk-btn">☁️ Buluta Yedekle</button><button type="button" id="bk-cdown" class="pk-btn alt">☁️ Buluttan Yükle</button></div>'
+        + '<p id="bk-cloud-st" class="text-xs text-stone-500 mt-2"></p>';
       wrap.appendChild(c);
+      $('bk-cup').onclick = () => cloudSave(true);
+      $('bk-cdown').onclick = cloudRestore;
+      cloudStatus();
       $('bk-down').onclick = exportBackup;
       $('bk-up').onclick = () => $('bk-file').click();
       $('bk-file').onchange = e => { importBackupFile(e.target.files[0]); e.target.value = ''; };
@@ -13375,6 +13496,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function boot() {
       backupCard(); taskEntryPoints(); checkHash();
       idleAdd(taskEntryPoints);
+      setTimeout(cloudAuto, 9000); setInterval(cloudAuto, 30 * 60000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();

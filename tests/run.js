@@ -81,6 +81,40 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await A.bringToFront(); await A.click('#wh-spin'); await A.waitForTimeout(7000);
   const bossA = await A.evaluate(() => __sigaWheel.state().boss), bossB = await B.evaluate(() => __sigaWheel.state().boss);
   ok('çark bir başkan seçer ve iki cihaz aynı kişiyi görür', !!bossA && bossA === bossB);
+
+  console.log('Bulut yedeği ve hata kaydı (sahte Firestore)');
+  const page1 = HTML.replace('<head>', '<head><script>' + SEED + '</script>');
+  const store = {}, errsPosted = [];
+  const fctx = await b.newContext({ viewport: { width: 390, height: 800 } });
+  await fctx.route(/^https?:/, r => {
+    const u = r.request().url(), m = r.request().method();
+    if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: page1 });
+    if (/peerjs/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: FAKE_PEER });
+    let mm;
+    if ((mm = /documents\/backups\/([0-9a-f]+)/.exec(u))) {
+      if (m === 'PATCH') { store[mm[1]] = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }); }
+      return store[mm[1]] ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }) : r.fulfill({ status: 404, body: '{}' });
+    }
+    if (/documents\/errors/.test(u) && m === 'POST') { errsPosted.push(JSON.parse(r.request().postData())); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
+    return r.fulfill({ status: 404, body: '' });
+  });
+  const q = await fctx.newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(e.message)); q.on('dialog', d => d.accept());
+  await q.goto('https://app.test/'); await q.waitForTimeout(1200);
+  await q.evaluate(() => { userProfile.totalScore = 777; userProfile.totalQuizzes = 5; });
+  ok('Profil Yedeği kartında bulut düğmeleri var', await q.evaluate(() => !!document.getElementById('bk-cup') && !!document.getElementById('bk-cdown')));
+  const saved = await q.evaluate(() => __backup.cloudSave(true)); ok('buluta yedek alınır', saved === true);
+  const doc = Object.values(store)[0]; const cloud = doc && JSON.parse(doc.fields.d.stringValue);
+  ok('bulut kaydında puan var, ad ve kod yok', cloud && cloud.userProfile.totalScore === 777 && cloud.name === undefined && cloud.code === undefined && doc.fields.tot.integerValue === '777');
+  await q.evaluate(() => { userProfile.totalScore = 5; userProfile.totalQuizzes = 1; });
+  await q.evaluate(() => { localStorage.setItem('siga_cloud_bk_t', '0'); });
+  ok('otomatik yedek, buluttaki daha ileri yedeğin üstüne yazmaz', await q.evaluate(async () => { await __backup.cloudAuto(); return true; }) && JSON.parse(Object.values(store)[0].fields.d.stringValue).userProfile.totalScore === 777);
+  await q.evaluate(() => __backup.cloudRestore()); await q.waitForTimeout(300);
+  ok('buluttan yükleme ilerlemeyi geri getirir', await q.evaluate(() => userProfile.totalScore) === 777);
+  await q.evaluate(() => setTimeout(() => { throw new Error('test-hatasi-1'); }, 0)); await q.waitForTimeout(500);
+  ok('betik hatası errors koleksiyonuna yazılır', errsPosted.some(e => /test-hatasi-1/.test(e.fields.m.stringValue)) && !!errsPosted[0].fields.v.stringValue);
+  await q.evaluate(() => setTimeout(() => { throw new Error('test-hatasi-1'); }, 0)); await q.waitForTimeout(400);
+  ok('aynı hata tekrar gönderilmez', errsPosted.filter(e => /test-hatasi-1/.test(e.fields.m.stringValue)).length === 1);
+  await fctx.close();
   await b.close();
   console.log(fails ? '\n' + fails + ' TEST BAŞARISIZ' : '\nTüm testler geçti'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
