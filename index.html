@@ -11920,9 +11920,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-2';
+    const APP_VERSION = '2026.12.21-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-3', d: '2026-12-21', t: 'Bulut yedeği düzeltmesi', items: ['☁️ Bulut yedeği, çok uzun test geçmişinde sunucunun boyut sınırını aşmayacak şekilde ayarlandı'] },
       { v: '2026.12.21-2', d: '2026-12-21', t: 'Bulut yedeği ve hata kaydı', items: ['☁️ İlerlemen kodunla buluta yedekleniyor (günde en fazla iki kez, otomatik). Telefon değiştirirsen ya da tarayıcı verisi silinirse Profil Yedeği bölümünden “Buluttan Yükle” ile geri alabilirsin', '🔒 Bulut yedeğinde adın bulunmaz; yalnızca kodunu bilen geri yükleyebilir', '🛠️ Öğretmen paneline “Son hatalar” bölümü eklendi: öğrenci cihazlarındaki betik hataları görülebiliyor'] },
       { v: '2026.12.21-1', d: '2026-12-21', t: 'Hızlı açılış (teknik iyileştirme)', items: ['⚡ Tailwind artık internetten indirilmiyor; derlenmiş CSS uygulamanın içinde. Uygulama daha hızlı açılır ve CSS için internet gerekmez.', '🧹 Kullanılmayan eski animasyon kuralları temizlendi.'] },
       { v: '2026.12.20-4', d: '2026-12-21', t: 'Güncellemeler penceresi kolay kapanır', items: ['✕ Güncellemeler gibi uzun pencerelerde sağ üstte sabit bir kapatma düğmesi var; en alta inmek gerekmez.', '✅ "Tamam" düğmesi pencerenin altında sabit durur.'] },
@@ -13428,8 +13429,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function cloudPayload() {
       const d = buildBackup(); delete d.code; delete d.name;
       let str = JSON.stringify(d);
-      if (str.length > 900000 && Array.isArray(d.quizHistory)) { d.quizHistory = d.quizHistory.slice(-150); str = JSON.stringify(d); }
-      if (str.length > 900000) { d.quizHistory = []; str = JSON.stringify(d); }
+      const bytes = x => { try { return new Blob([x]).size; } catch (e) { return x.length * 3; } };
+      if (bytes(str) > 700000 && Array.isArray(d.quizHistory)) { d.quizHistory = d.quizHistory.slice(-150); str = JSON.stringify(d); }
+      if (bytes(str) > 700000) { d.quizHistory = []; str = JSON.stringify(d); }
       return { str, tot: Math.max(0, Math.round((d.userProfile && d.userProfile.totalScore) || 0)), n: Math.max(0, Math.round((d.userProfile && d.userProfile.totalQuizzes) || 0)) };
     }
     async function cloudSave(manual) {
