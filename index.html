@@ -11962,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.20-1';
+    const APP_VERSION = '2026.12.20-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.20-2', d: '2026-12-20', t: 'Daha akıcı menü', items: ['✨ Sağ üstteki ⋮ menü artık yumuşakça açılır ve kapanır; öğeler sırayla belirir, düğme dönerek tepki verir.', '👆 Menü öğelerine dokununca anlık geri bildirim eklendi. Sakin mod ve "hareketi azalt" ayarında animasyonsuz çalışır.'] },
       { v: '2026.12.20-1', d: '2026-12-20', t: 'En çok zorlanılanlar görevi ve Arkadaş Odası', items: ['🔥 Görev linki oluşturucuya "En çok zorlanılan yerler" bölümü eklendi: sınıfın en çok zorlandığı sîgalar seçilip göreve eklenebilir.', '📜 Gramer Kuralları soruları (5/10/15) göreve eklenebilir; kategori seçilebilir. Sîga ve gramer soruları karışık gelir.', '🎡 Canlı Oyun menüsüne "Arkadaş Odası" eklendi: yönetici olmadan arkadaşlar PIN ile odaya girer, çark bir başkan seçer.', '👑 Başkan bireysel veya takımlı canlı oyunu kurar; oyunun PIN\'i odadakilere otomatik gelir, tek dokunuşla katılırlar.'] },
       { v: '2026.12.19-21', d: '2026-12-19', t: 'Oturumum açık kalsın', items: ['🔓 Giriş ekranına "Oturumum açık kalsın" seçeneği eklendi (varsayılan açık). Seçiliyken uygulamayı kapatıp açınca yeniden giriş istemez; yönetici girişi dahil.', '🚪 Çıkış yapınca veya seçeneği kapatınca kayıtlı oturum silinir.'] },
       { v: '2026.12.19-20', d: '2026-12-19', t: 'Telefonda tablo indirme', items: ['📱 Tablolar telefonda da doğrudan PDF bağlantısıyla iner; "PDF görüntülenemiyor" hatası için dosya artık tarayıcı tarafından gerçek haliyle indirilir.'] },
@@ -13460,7 +13461,23 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     html.dark #match-screen button[data-miss]{background:rgba(244,63,94,.16)!important}
     /* Menü ve tema paneli açılışı */
     @keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
-    #app-menu-pop:not(.hidden){animation:menuIn .2s cubic-bezier(.2,.9,.3,1.15);transform-origin:top right}
+    /* v-20: menü açılış ve kapanışı yumuşak (display:none yerine geçişli gizleme) */
+    #app-menu-pop{display:block!important;transform-origin:top right;will-change:opacity,transform;opacity:1;transform:none;visibility:visible;
+      transition:opacity .2s ease,transform .24s cubic-bezier(.2,.9,.3,1.1),visibility 0s}
+    #app-menu-pop.hidden{opacity:0;transform:translateY(-8px) scale(.94);visibility:hidden;pointer-events:none;transition:opacity .14s ease,transform .14s ease,visibility 0s .14s}
+    #app-menu-pop>*{transition:opacity .2s ease,transform .24s cubic-bezier(.2,.9,.3,1.1)}
+    #app-menu-pop.hidden>*{opacity:0;transform:translateY(-4px)}
+    #app-menu-pop:not(.hidden)>*:nth-child(1){transition-delay:.02s}#app-menu-pop:not(.hidden)>*:nth-child(2){transition-delay:.05s}
+    #app-menu-pop:not(.hidden)>*:nth-child(3){transition-delay:.08s}#app-menu-pop:not(.hidden)>*:nth-child(4){transition-delay:.11s}
+    #app-menu-pop:not(.hidden)>*:nth-child(n+5){transition-delay:.14s}
+    #app-menu-pop button{transition:background-color .15s ease,transform .12s ease;-webkit-tap-highlight-color:transparent}
+    #app-menu-pop button:active{transform:scale(.97);background:rgba(4,120,87,.12)!important}
+    @media (hover:hover){#app-menu-pop button:hover{background:rgba(4,120,87,.08)!important}}
+    #app-menu-btn{transition:transform .2s ease,background-color .15s ease;-webkit-tap-highlight-color:transparent}
+    #app-menu-btn[aria-expanded="true"]{transform:rotate(90deg)}
+    #app-menu-btn:active{transform:scale(.92)}
+    html.anim-calm #app-menu-pop,html.anim-calm #app-menu-pop>*,html.anim-calm #app-menu-btn{transition:none!important}
+    @media (prefers-reduced-motion:reduce){#app-menu-pop,#app-menu-pop>*,#app-menu-btn{transition:none!important}}
     #more-menu.open{animation:menuIn .2s cubic-bezier(.2,.9,.3,1.15);transform-origin:top right}
     .dock-pill-btn:active{transform:scale(.94)}
     /* Yarış pisti: mesafeye bağlı vinyet nabzı, kademeli titreme, boost hız çizgileri */
