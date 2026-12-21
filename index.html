@@ -11962,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-11';
+    const APP_VERSION = '2026.12.21-12';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-12', d: '2026-12-21', t: 'Meydan okuma', items: ['⚔️ Ana sayfada yeni “Meydan Oku” düğmesi: soru türü, fiil ve soru sayısını seç, önce sen çöz, linki arkadaşına gönder', '🎯 Arkadaşın linki açınca AYNI soruları AYNI sırayla çözer; sonuçlar yan yana karşılaştırılır (eşitlikte puan belirler)', '🔁 Kaybeden ya da kazanan “Karşı Meydan Oku” ile yeni bir düello başlatabilir; adın gizli kalır, yalnızca maskeli kod görünür'] },
       { v: '2026.12.21-11', d: '2026-12-21', t: 'Kutlama ve karşılama ekranları', items: ['🎉 Fiil tamamlama, yolun sonu, yeni ödül, rütbe atlama ve kusursuz testte animasyonlu kutlama kartı ve konfeti', '👋 Günde bir kez saate göre karşılama ve seri bilgisi', '🔇 Animasyonlar “sakin mod” ve “hareketi azalt” ayarlarında kapanır; ses kapalıysa kutlama sesi de çalmaz'] },
       { v: '2026.12.21-10', d: '2026-12-21', t: 'Avatar ve tema ödülleri', items: ['🎭 Ana sayfada yeni avatar düğmesi: puanla açılan 12 avatar ve 6 tema', '🔒 Kilitli ödüller kaç puanda açılacağını gösterir; yeni ödül açılınca bildirim gelir', '☁️ Seçimin yedeğe ve bulut eşitlemesine dahildir'] },
       { v: '2026.12.21-9', d: '2026-12-21', t: 'Kendi kodunu yaz', items: ['🔑 Üye kaydında artık kendi kodunu yazabilirsin (ör. ASLAN-KALEM-2719); istersen önerilen kodu da kullanabilirsin', '✅ Kod yazarken müsaitlik kontrolü yapılır; başkasına ait kod kabul edilmez', '🎲 “Başka öner” düğmesiyle yeni kod önerisi alabilirsin'] },
@@ -14578,6 +14579,149 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     let tries = 0; (function poll() { if (hi() === false && ++tries < 40) setTimeout(poll, 1500); })();
     window.__cel = { show, confetti, hi };
+  })();
+  </script>
+  <!-- ========================================================= -->
+  <!-- MEYDAN OKUMA: aynı soru setiyle arkadaşlar arası düello (link ile) -->
+  <!-- ========================================================= -->
+  <style id="mey-css">
+    #home-mey-btn{padding:.75rem 1.1rem;border-radius:1rem;font-weight:900;font-size:.9rem;background:linear-gradient(135deg,#e11d48,#be123c);color:#fff;box-shadow:0 6px 14px rgba(190,18,60,.35);display:inline-flex;align-items:center;gap:6px}
+    .mey-bx .sk-it{font-size:12px;padding:10px 6px}
+    .mey-bx select{width:100%;padding:11px;border-radius:12px;border:2px solid #d6d3d1;font-weight:800;font-size:14px;background:#fff;color:#1c1917}
+    html.dark .mey-bx select{background:#292524;color:#f5f5f4;border-color:#44403c}
+    #mey-card{margin:0 0 14px;padding:16px;border-radius:22px;color:#fff;text-align:center;background:linear-gradient(135deg,#9f1239,#be123c)}
+    #mey-card.win{background:linear-gradient(135deg,#065f46,#047857)}
+    #mey-card.draw{background:linear-gradient(135deg,#44403c,#57534e)}
+    #mey-card .vs{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0;font-weight:900}
+    #mey-card .vs div{flex:1;background:rgba(255,255,255,.15);border-radius:16px;padding:10px 6px}
+    #mey-card .vs b{display:block;font-size:26px}
+    #mey-card .vs small{display:block;font-size:11px;opacity:.85;font-weight:700}
+    #mey-card .bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+    #mey-card button{padding:10px 14px;border-radius:14px;font-weight:900;font-size:13px;background:#fff;color:#1c1917}
+    #mey-card button.alt{background:rgba(255,255,255,.2);color:#fff}
+  </style>
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
+    const MODES = [['meaning_to_siga', '🎯 Anlam → Sîga'], ['siga_to_meaning', '🔄 Sîga → Anlam'], ['ar_to_siga', '📖 Arapça → Sîga'], ['ar_to_meaning', '💬 Arapça → Anlam']];
+    const COUNTS = [10, 15, 20];
+    const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const b64d = s => JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')))));
+    const label = c => { const p = String(c).split('-'); return p.length >= 2 ? p[0] + '-' + p[1] + '-••' + String(p[2] || '').slice(-2) : (c || 'Bir arkadaşın'); };
+    const avatar = () => { try { return (window.__skin && window.__skin.state().av) || '🦊'; } catch (e) { return '🦊'; } };
+    function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const link = o => location.origin + location.pathname + '#meydan=' + b64e(o);
+    function valid(o) {
+      return o && o.v === 1 && MODES.some(m => m[0] === o.m) && Number.isInteger(o.s) && COUNTS.concat([5]).includes(o.n) && typeof o.vb === 'string' && (o.vb === 'all' || (window.VERBS && window.VERBS[o.vb]));
+    }
+    let ch = null, role = '', lastQ = null, mine = null;
+    function makeQs(c) {
+      const sv = [selectedTestMode, selectedVerb, selectedTense, Math.random]; let qs = [];
+      try { selectedTestMode = c.m; selectedVerb = c.vb; selectedTense = 'all'; Math.random = rng(c.s); window.__injectQs = null; qs = buildQuestions(c.n) || []; }
+      catch (e) { console.error(e); qs = []; }
+      finally { [selectedTestMode, selectedVerb, selectedTense, Math.random] = sv; }
+      return qs;
+    }
+    function play(c, r) {
+      const qs = makeQs(c); if (!qs.length) { showToast('⚠️ Bu meydan okuma için soru üretilemedi.'); return; }
+      ch = c; role = r; lastQ = null;
+      try { timerEnabled = !!c.te; if (c.te && c.d) questionDuration = c.d; } catch (e) {}
+      gameMode = 'single';
+      closeSheet(); window.startCustomQuiz(qs, { id: 'meydan', title: '⚔️ Meydan Okuma', icon: '⚔️' }, null);
+    }
+    // ---- panel ----
+    function closeSheet() { const o = document.querySelector('.mey-ov'); if (o) o.remove(); }
+    function sheet(html) { closeSheet(); const ov = document.createElement('div'); ov.className = 'skin-ov mey-ov'; ov.innerHTML = '<div class="skin-bx mey-bx" role="dialog">' + html + '</div>'; ov.onclick = e => { if (e.target === ov) closeSheet(); }; document.body.appendChild(ov); return ov; }
+    function createSheet(prev) {
+      const verbs = Object.keys(window.VERBS || {});
+      const ov = sheet('<div style="font-weight:900;font-size:18px">⚔️ Meydan Oku</div><div style="font-size:12px;font-weight:700;opacity:.7;margin:2px 0 10px">Önce sen çöz; sonra linki arkadaşına gönder. O da aynı soruları çözer, sonucunuz karşılaştırılır.</div>' +
+        '<h4>Soru türü</h4><select id="mey-m">' + MODES.map(m => '<option value="' + m[0] + '"' + (prev && prev.m === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select>' +
+        '<h4>Fiil</h4><select id="mey-v"><option value="all">Tüm fiiller</option>' + verbs.map(v => '<option value="' + v + '"' + (prev && prev.vb === v ? ' selected' : '') + '>' + esc(window.VERBS[v].name) + ' — ' + esc(window.VERBS[v].sub || '') + '</option>').join('') + '</select>' +
+        '<h4>Soru sayısı</h4><select id="mey-n">' + COUNTS.map(n => '<option value="' + n + '"' + ((prev && prev.n === n) || (!prev && n === 10) ? ' selected' : '') + '>' + n + ' soru</option>').join('') + '</select>' +
+        '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="mey-go" class="pk-btn" style="flex:1;padding:.85rem">⚔️ Çözmeye Başla</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div>');
+      ov.querySelector('#mey-x').onclick = closeSheet;
+      ov.querySelector('#mey-go').onclick = () => {
+        const c = { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value, te: timerEnabled ? 1 : 0, d: timerEnabled ? questionDuration : 0 };
+        play(c, 'create');
+      };
+    }
+    function incoming(o) {
+      const from = (o.f ? esc(o.av || '🦊') + ' ' + esc(o.f) : 'Bir arkadaşın');
+      const md = MODES.find(m => m[0] === o.m);
+      const ov = sheet('<div style="text-align:center"><div style="font-size:56px">⚔️</div><div style="font-size:12px;font-weight:900;letter-spacing:.1em;color:#be123c">MEYDAN OKUMA</div><div style="font-size:20px;font-weight:900;margin:4px 0">' + from + ' sana meydan okuyor!</div>' +
+        '<div style="font-size:13px;font-weight:700;opacity:.8;line-height:1.6">' + esc(md ? md[1] : o.m) + '<br>' + (o.vb === 'all' ? 'Tüm fiiller' : esc(window.VERBS[o.vb].name)) + ' • ' + o.n + ' soru' + (o.te ? ' • ⏱️ ' + o.d + ' sn' : '') + '</div>' +
+        (o.ok != null ? '<div style="margin:12px 0;padding:10px;border-radius:14px;background:#fff1f2;color:#9f1239;font-weight:900;font-size:15px">Yenmen gereken sonuç: ' + o.ok + ' / ' + o.n + ' doğru</div>' : '') +
+        '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="mey-acc" class="pk-btn" style="flex:1;padding:.9rem">🔥 Kabul Ediyorum</button><button type="button" id="mey-no" class="pk-btn alt" style="padding:.9rem 1rem">Sonra</button></div></div>');
+      ov.querySelector('#mey-no').onclick = closeSheet;
+      ov.querySelector('#mey-acc').onclick = () => play(o, 'accept');
+    }
+    // ---- sonuç ----
+    function share(o, text) {
+      const url = link(o), msg = text + '\n' + url;
+      if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
+      try { navigator.clipboard.writeText(msg); showToast('📋 Meydan okuma linki kopyalandı. Arkadaşına gönder!'); } catch (e) { showToast('⚠️ Kopyalanamadı: ' + url); }
+    }
+    function resultCard() {
+      const old = $('mey-card');
+      const meta = typeof quizCustomMeta !== 'undefined' ? quizCustomMeta : null;
+      if (!(meta && meta.id === 'meydan' && ch)) { if (old) old.remove(); return; }
+      const tot = questions.length, ok = correctCount, pts = score || 0, c = old || document.createElement('div');
+      const me = label(code()), host = document.querySelector('#result-screen > div') || $('result-screen');
+      if (role === 'create') {
+        const o = Object.assign({}, ch, { f: me, av: avatar(), ok, p: pts });
+        c.id = 'mey-card'; c.className = '';
+        c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ MEYDAN OKUMA HAZIR</div><div style="font-size:34px;font-weight:900;margin:6px 0">' + ok + ' / ' + tot + '</div><div style="font-size:13px;font-weight:700;opacity:.9">Şimdi linki arkadaşına gönder; aynı soruları çözüp seni geçmeye çalışsın.</div><div class="bt"><button type="button" id="mc-send">📤 Linki Gönder</button><button type="button" id="mc-new" class="alt">🆕 Yeni Meydan Okuma</button></div>';
+        if (!old) host.insertBefore(c, host.firstChild);
+        c.querySelector('#mc-send').onclick = () => share(o, '⚔️ Sana meydan okuyorum! ' + ok + '/' + tot + ' yaptım, geçebilir misin?');
+        c.querySelector('#mc-new').onclick = () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); };
+      } else {
+        const theirs = ch.ok == null ? null : ch.ok, tp = ch.p || 0;
+        const res = theirs == null ? 'draw' : ok > theirs || (ok === theirs && pts > tp) ? 'win' : ok === theirs && pts === tp ? 'draw' : 'lose';
+        c.id = 'mey-card'; c.className = res === 'win' ? 'win' : res === 'draw' ? 'draw' : '';
+        c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ MEYDAN OKUMA SONUCU</div><div style="font-size:30px;font-weight:900;margin:4px 0">' + (res === 'win' ? '🏆 Kazandın!' : res === 'draw' ? '🤝 Berabere' : '💪 Bu sefer kaybettin') + '</div>' +
+          '<div class="vs"><div><b>' + ok + '/' + tot + '</b><small>Sen</small></div><span>⚔️</span><div><b>' + (theirs == null ? '—' : theirs + '/' + tot) + '</b><small>' + esc((ch.av || '') + ' ' + (ch.f || 'Rakibin')) + '</small></div></div>' +
+          (ok === theirs && theirs != null ? '<div style="font-size:12px;font-weight:700;opacity:.9">Doğru sayısı eşit; puana bakıldı: ' + pts + ' – ' + tp + '</div>' : '') +
+          '<div class="bt"><button type="button" id="mc-back">🔁 Karşı Meydan Oku</button></div>';
+        if (!old) host.insertBefore(c, host.firstChild);
+        c.querySelector('#mc-back').onclick = () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); };
+        if (lastQ !== questions) {
+          lastQ = questions;
+          try { window.dispatchEvent(new CustomEvent('siga:meydan', { detail: { res, ok, tot } })); } catch (e) {}
+          if (res === 'win' && window.__cel) setTimeout(() => window.__cel.show({ ic: '🏆', t: 'Meydan okumayı kazandın!', s: ok + ' / ' + tot + ' ile rakibini geçtin.', big: 1 }), 900);
+        }
+      }
+    }
+    const _sr = window.showResults;
+    if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); try { resultCard(); } catch (e) { console.error(e); } return r; };
+    // ---- link ile açılış ----
+    function readHash() {
+      const m = /[#&]meydan=([A-Za-z0-9_\-]+)/.exec(location.hash); if (!m) return;
+      let o = null; try { o = b64d(m[1]); } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      if (!valid(o)) { setTimeout(() => showToast('⚠️ Meydan okuma linki bozuk ya da bu sürümle uyumsuz.'), 600); return; }
+      o.ok = Number.isInteger(o.ok) ? o.ok : null; o.p = +o.p || 0; o.f = String(o.f || '').slice(0, 40); o.av = String(o.av || '').slice(0, 4); o.d = +o.d || 0; o.te = o.te ? 1 : 0;
+      try { sessionStorage.setItem('siga_mey_pending', JSON.stringify(o)); } catch (e) {}
+      wait();
+    }
+    function wait() {
+      let o = null; try { o = JSON.parse(sessionStorage.getItem('siga_mey_pending') || 'null'); } catch (e) {}
+      if (!o) return;
+      if ($('siga-gate') || document.querySelector('.nt-ov') || (!code() && !(window.isAdmin && window.isAdmin()))) return setTimeout(wait, 700);
+      try { sessionStorage.removeItem('siga_mey_pending'); } catch (e) {}
+      try { goToHome(); } catch (e) {}
+      incoming(o);
+    }
+    window.addEventListener('hashchange', readHash);
+    function homeBtn() {
+      if ($('home-mey-btn')) return; const hb = $('home-yol-btn') || document.querySelector('#welcome-screen [onclick="quickStartNow()"]'); if (!hb || !hb.parentNode) return;
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'home-mey-btn'; b.innerHTML = '<span>⚔️</span><span>Meydan Oku</span>'; b.onclick = () => createSheet();
+      hb.parentNode.appendChild(b);
+    }
+    homeBtn(); setTimeout(homeBtn, 900); try { idleAdd(homeBtn); } catch (e) {}
+    readHash();
+    window.__meydan = { create: createSheet, link, makeQs, rng, state: () => ({ ch, role }) };
   })();
   </script>
 </body>
