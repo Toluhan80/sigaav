@@ -7694,7 +7694,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const m = rd(MAP_KEY, {});
       if (!m[c]) {
         const bk = window.__backup;
-        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); bk.cloudPeek(c).then(r => { const p = r && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } }); return; }
+        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); bk.cloudPeek(c).then(r => { const p = r && r.o && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm(bk.peekWhy(r) + 'Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } }); return; }
         if (!confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) return;
       }
       switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c);
@@ -11401,9 +11401,9 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       if (!api.exists(c)) {
         const bk = window.__backup; $('g-err').textContent = '☁️ Buluttaki ilerleme aranıyor…';
         (bk && bk.cloudPeek ? bk.cloudPeek(c) : Promise.resolve(null)).then(r => {
-          $('g-err').textContent = ''; const p = r && r.o.userProfile;
+          $('g-err').textContent = ''; const p = r && r.o && r.o.userProfile;
           if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { api.set(c); bk.cloudAdopt(c, r); memberEnter(); return; }
-          if (!confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?')) return;
+          if (!confirm((bk && bk.peekWhy ? bk.peekWhy(r) : '') + 'Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?')) return;
           api.set(c); memberEnter();
         }); return;
       }
@@ -11932,9 +11932,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-4';
+    const APP_VERSION = '2026.12.21-5';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-5', d: '2026-12-21', t: 'Eşitleme hataları görünür', items: ['☁️ Yeni cihazda kodla girerken bulutta ilerleme bulunamazsa ya da buluta ulaşılamazsa sebebi artık yazıyor', '☁️ Profil Yedeği kartında eşitleme hatası (ör. sunucu izni eksik) kalıcı olarak görünüyor'] },
       { v: '2026.12.21-4', d: '2026-12-21', t: 'Aynı kodla birden fazla cihaz', items: ['📱💻 Aynı kodla istediğin kadar cihazdan girebilirsin: ilerlemen (puan, test geçmişi, tekrar kutuları) bulut üzerinden otomatik eşitlenir', '🔑 Yeni cihazda kodunu yazınca bulutta ilerlemen varsa tek onayla yüklenir', '🔀 İki cihazda da ilerleme yaptıysan puanı yüksek olan esas alınır, test geçmişi birleşir', '☁️ Profil Yedeği kartında “Şimdi Eşitle” düğmesi var'] },
       { v: '2026.12.21-3', d: '2026-12-21', t: 'Bulut yedeği düzeltmesi', items: ['☁️ Bulut yedeği, çok uzun test geçmişinde sunucunun boyut sınırını aşmayacak şekilde ayarlandı'] },
       { v: '2026.12.21-2', d: '2026-12-21', t: 'Bulut yedeği ve hata kaydı', items: ['☁️ İlerlemen kodunla buluta yedekleniyor (günde en fazla iki kez, otomatik). Telefon değiştirirsen ya da tarayıcı verisi silinirse Profil Yedeği bölümünden “Buluttan Yükle” ile geri alabilirsin', '🔒 Bulut yedeğinde adın bulunmaz; yalnızca kodunu bilen geri yükleyebilir', '🛠️ Öğretmen paneline “Son hatalar” bölümü eklendi: öğrenci cihazlarındaki betik hataları görülebiliyor'] },
@@ -13483,7 +13484,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       syncBusy = true;
       try {
         const cur = await cloudGet(code);
-        if (cur.err) { if (manual) showToast('⚠️ ' + cur.err); return false; }
+        if (cur.err) { cloudStatus('⚠️ Eşitlenemedi: ' + cur.err); if (manual) showToast('⚠️ ' + cur.err); return false; }
         const m = metaGet(code), sig = localSig();
         const hasLocal = sig.n > 0 || sig.tot > 0;
         const localChanged = hasLocal && (!m || m.tot !== sig.tot || m.n !== sig.n);
@@ -13508,7 +13509,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     async function push(code, data, manual) {
       const pl = cloudPayload(data); const r = await cloudPut(code, pl);
-      if (!r.ok) { if (manual) showToast(r.st === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi' + (r.st ? ' (' + r.st + ')' : '') + '.'); return false; }
+      if (!r.ok) { cloudStatus('⚠️ Buluta yazılamadı' + (r.st ? ' (' + r.st + ')' : '') + (r.st === 403 ? ': yönetici Firestore kurallarına "backups" eklemeli.' : '.')); if (manual) showToast(r.st === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi' + (r.st ? ' (' + r.st + ')' : '') + '.'); return false; }
       metaSet(code, { t: r.t, tot: pl.tot, n: pl.n }); cloudStatus(); if (manual) showToast('☁️ Eşitlendi.');
       return true;
     }
@@ -13525,7 +13526,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: p.totalQuizzes || 0 }); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
     }
     // Giriş ekranı: yeni cihazda kod yazılınca bulutta ilerleme var mı? (kod henüz bu cihazda açık değil)
-    async function cloudPeek(code) { const r = await cloudGet(code); return r && r.o && !validateBackup(r.o) ? r : null; }
+    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; return r || { err: 'Yanıt yok.' }; }
+    const peekWhy = r => r && r.err ? 'Buluta ulaşılamadı: ' + r.err + '\n\n' : (r && r.none ? 'Bu kod için bulutta kayıtlı ilerleme yok. (İlerlemenin olduğu eski cihazda Profil Yedeği → “Şimdi Eşitle”ye bas, sonra tekrar dene.)\n\n' : '');
     function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: (r.o.userProfile && r.o.userProfile.totalQuizzes) || 0 }); }
     function cloudStatus(msg) {
       const el = $('bk-cloud-st'); if (!el) return;
@@ -13535,7 +13537,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let lastVis = 0;
     function cloudAuto() { return cloudSync(false); }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastVis > 20000) { lastVis = Date.now(); setTimeout(cloudAuto, 800); } });
-    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, cloudAdopt, mergeData };
+    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, peekWhy, cloudAdopt, mergeData };
     function backupCard() {
       const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
       const wrap = anchor.parentNode;
