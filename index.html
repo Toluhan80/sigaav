@@ -7692,7 +7692,11 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const c = norm(document.getElementById('home-login-input')?.value);
       if (c.length < 6) { toast('Kodu eksiksiz yaz.'); return; }
       const m = rd(MAP_KEY, {});
-      if (!m[c] && !confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) return;
+      if (!m[c]) {
+        const bk = window.__backup;
+        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); bk.cloudPeek(c).then(r => { const p = r && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } }); return; }
+        if (!confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) return;
+      }
       switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c);
       try { const ret = sessionStorage.getItem('siga_live_return') === '1'; sessionStorage.removeItem('siga_live_return'); const lp = sessionStorage.getItem('siga_live_pin'); if (ret && typeof window.openLiveJoin === 'function') setTimeout(() => window.openLiveJoin(lp || ''), 80); } catch (e) {}
     }
@@ -11394,7 +11398,15 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     const go = () => {
       const c = api.norm($('g-code-in').value);
       if (!CODE_RE.test(c)) { $('g-err').textContent = 'Kod biçimi: KELİME-KELİME-1234'; return; }
-      if (!api.exists(c) && !confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?\n\nİlerleme her cihazda ayrı tutulur.')) return;
+      if (!api.exists(c)) {
+        const bk = window.__backup; $('g-err').textContent = '☁️ Buluttaki ilerleme aranıyor…';
+        (bk && bk.cloudPeek ? bk.cloudPeek(c) : Promise.resolve(null)).then(r => {
+          $('g-err').textContent = ''; const p = r && r.o.userProfile;
+          if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { api.set(c); bk.cloudAdopt(c, r); memberEnter(); return; }
+          if (!confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?')) return;
+          api.set(c); memberEnter();
+        }); return;
+      }
       api.set(c); memberEnter();
     };
     $('g-go').onclick = go; $('g-code-in').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -11920,9 +11932,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-3';
+    const APP_VERSION = '2026.12.21-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-4', d: '2026-12-21', t: 'Aynı kodla birden fazla cihaz', items: ['📱💻 Aynı kodla istediğin kadar cihazdan girebilirsin: ilerlemen (puan, test geçmişi, tekrar kutuları) bulut üzerinden otomatik eşitlenir', '🔑 Yeni cihazda kodunu yazınca bulutta ilerlemen varsa tek onayla yüklenir', '🔀 İki cihazda da ilerleme yaptıysan puanı yüksek olan esas alınır, test geçmişi birleşir', '☁️ Profil Yedeği kartında “Şimdi Eşitle” düğmesi var'] },
       { v: '2026.12.21-3', d: '2026-12-21', t: 'Bulut yedeği düzeltmesi', items: ['☁️ Bulut yedeği, çok uzun test geçmişinde sunucunun boyut sınırını aşmayacak şekilde ayarlandı'] },
       { v: '2026.12.21-2', d: '2026-12-21', t: 'Bulut yedeği ve hata kaydı', items: ['☁️ İlerlemen kodunla buluta yedekleniyor (günde en fazla iki kez, otomatik). Telefon değiştirirsen ya da tarayıcı verisi silinirse Profil Yedeği bölümünden “Buluttan Yükle” ile geri alabilirsin', '🔒 Bulut yedeğinde adın bulunmaz; yalnızca kodunu bilen geri yükleyebilir', '🛠️ Öğretmen paneline “Son hatalar” bölümü eklendi: öğrenci cihazlarındaki betik hataları görülebiliyor'] },
       { v: '2026.12.21-1', d: '2026-12-21', t: 'Hızlı açılış (teknik iyileştirme)', items: ['⚡ Tailwind artık internetten indirilmiyor; derlenmiş CSS uygulamanın içinde. Uygulama daha hızlı açılır ve CSS için internet gerekmez.', '🧹 Kullanılmayan eski animasyon kuralları temizlendi.'] },
@@ -13426,33 +13439,80 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const F = (j && j.fields) || {}; let o = null; try { o = JSON.parse((F.d && F.d.stringValue) || ''); } catch (e) {}
       return { o, t: +((F.t && F.t.integerValue) || 0), tot: +((F.tot && F.tot.integerValue) || 0) };
     }
-    function cloudPayload() {
-      const d = buildBackup(); delete d.code; delete d.name;
+    function cloudPayload(d0) {
+      const d = d0 || buildBackup(); delete d.code; delete d.name;
       let str = JSON.stringify(d);
       const bytes = x => { try { return new Blob([x]).size; } catch (e) { return x.length * 3; } };
       if (bytes(str) > 700000 && Array.isArray(d.quizHistory)) { d.quizHistory = d.quizHistory.slice(-150); str = JSON.stringify(d); }
       if (bytes(str) > 700000) { d.quizHistory = []; str = JSON.stringify(d); }
       return { str, tot: Math.max(0, Math.round((d.userProfile && d.userProfile.totalScore) || 0)), n: Math.max(0, Math.round((d.userProfile && d.userProfile.totalQuizzes) || 0)) };
     }
-    async function cloudSave(manual) {
-      const code = codeNow(); if (!code) { if (manual) showToast('⚠️ Bulut yedeği için önce kodunla giriş yapmalısın.'); return false; }
-      const f = fbc(); if (!f || !f.apiKey) return false;
-      const id = await cbId(code), pl = cloudPayload(); if (!id) return false;
-      const cur = await cloudGet(code);
-      if (cur.err) { if (manual) showToast('⚠️ ' + cur.err); return false; }
-      if (cur.o && cur.tot > pl.tot) {
-        if (!manual) { cloudStatus('Bulutta daha ileri bir yedek var. Önce “Buluttan Yükle”yi dene; otomatik yedek durduruldu.'); return false; }
-        if (!confirm('Bulutta bu koda ait daha yüksek puanlı bir yedek var (' + cur.tot + ' puan; bu cihazda ' + pl.tot + ').\n\nYine de bu cihazdaki ilerleme bulut yedeğinin yerine yazılsın mı?')) return false;
-      }
-      const body = { fields: { d: { stringValue: pl.str }, t: { integerValue: String(Date.now()) }, tot: { integerValue: String(pl.tot) }, n: { integerValue: String(pl.n) } } };
+    // Eşitleme kaydı: bu cihazın bulutla en son ne zaman, hangi puanla eşitlendiği (koda göre)
+    const metaKey = c => 'siga_cloud_meta_' + c;
+    function metaGet(c) { try { return JSON.parse(localStorage.getItem(metaKey(c)) || 'null'); } catch (e) { return null; } }
+    function metaSet(c, m) { try { localStorage.setItem(metaKey(c), JSON.stringify(m)); localStorage.setItem(CBK_T, String(Date.now())); } catch (e) {} }
+    const localSig = () => ({ tot: Math.round((userProfile && userProfile.totalScore) || 0), n: Math.round((userProfile && userProfile.totalQuizzes) || 0) });
+    async function cloudPut(code, pl) {
+      const f = fbc(), id = await cbId(code); if (!f || !f.apiKey || !id) return { ok: false, st: 0 };
+      const t = Date.now();
+      const body = { fields: { d: { stringValue: pl.str }, t: { integerValue: String(t) }, tot: { integerValue: String(pl.tot) }, n: { integerValue: String(pl.n) } } };
+      try { const r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, st: r.status, t }; } catch (e) { return { ok: false, st: 0 }; }
+    }
+    // İki cihazın ilerlemesini birleştir: puanı yüksek olan esas alınır, test geçmişi ve günlük kayıtlar birleşir
+    function mergeData(a, b) {
+      const sa = (a.userProfile && a.userProfile.totalScore) || 0, sb = (b.userProfile && b.userProfile.totalScore) || 0;
+      const base = sa >= sb ? a : b, oth = base === a ? b : a;
+      const out = JSON.parse(JSON.stringify(base));
+      const seen = new Set(), h = [];
+      [].concat(base.quizHistory || [], oth.quizHistory || []).forEach(x => { const k = x && (x.createdAt + '|' + x.score + '|' + x.total); if (k && !seen.has(k)) { seen.add(k); h.push(x); } });
+      h.sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)); out.quizHistory = h.slice(0, 50);
+      const dl = Object.assign({}, (oth.daily && oth.daily.dailyLog) || {}), bl = (base.daily && base.daily.dailyLog) || {};
+      Object.keys(bl).forEach(k => { dl[k] = Math.max(+dl[k] || 0, +bl[k] || 0); });
+      if (out.daily) { out.daily.dailyLog = dl; out.daily.streakDays = Math.max((a.daily && a.daily.streakDays) || 0, (b.daily && b.daily.streakDays) || 0); }
+      if (out.userProfile) out.userProfile.dailyLog = dl;
+      return out;
+    }
+    const quizOpen = () => { const q = $('quiz-screen'); return !!(q && !q.classList.contains('hidden') && q.offsetParent !== null); };
+    let syncBusy = false;
+    // Her cihazda aynı kodla eşitleme: yeni olan buluttan gelir, yerel değişiklik buluta gider, ikisi de değiştiyse birleşir
+    async function cloudSync(manual) {
+      if (syncBusy) return false;
+      const code = codeNow(); if (!code) { if (manual) showToast('⚠️ Eşitleme için önce kodunla giriş yapmalısın.'); return false; }
+      try { if (sessionStorage.getItem('siga_role') === 'admin') return false; } catch (e) {}
+      if (!navigator.onLine || !fbc() || !fbc().apiKey) return false;
+      syncBusy = true;
       try {
-        const r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        if (!r.ok) { if (manual) showToast(r.status === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi (' + r.status + ').'); return false; }
-      } catch (e) { if (manual) showToast('⚠️ Bağlantı kurulamadı.'); return false; }
-      try { localStorage.setItem(CBK_T, String(Date.now())); } catch (e) {}
-      cloudStatus(); if (manual) showToast('☁️ Bulut yedeği alındı.');
+        const cur = await cloudGet(code);
+        if (cur.err) { if (manual) showToast('⚠️ ' + cur.err); return false; }
+        const m = metaGet(code), sig = localSig();
+        const hasLocal = sig.n > 0 || sig.tot > 0;
+        const localChanged = hasLocal && (!m || m.tot !== sig.tot || m.n !== sig.n);
+        const cloudChanged = !!(cur.o && (!m || cur.t > (m.t || 0)));
+        if (!cur.o) { if (!hasLocal) return false; return await push(code, null, manual); }
+        if (cloudChanged && !localChanged) {
+          if (quizOpen()) return false;
+          if (validateBackup(cur.o)) return false;
+          applyBackup(cur.o); metaSet(code, { t: cur.t, tot: cur.tot, n: (cur.o.userProfile && cur.o.userProfile.totalQuizzes) || 0 });
+          cloudStatus(); showToast('☁️ Başka cihazdaki ilerlemen yüklendi.'); return true;
+        }
+        if (cloudChanged && localChanged) {
+          if (quizOpen() || validateBackup(cur.o)) return false;
+          const merged = mergeData(buildBackup(), cur.o);
+          applyBackup(merged); showToast('☁️ İki cihazdaki ilerleme birleştirildi.');
+          return await push(code, merged, manual);
+        }
+        if (localChanged) return await push(code, null, manual);
+        if (manual) { cloudStatus(); showToast('☁️ Zaten eşit.'); }
+        return true;
+      } catch (e) { return false; } finally { syncBusy = false; }
+    }
+    async function push(code, data, manual) {
+      const pl = cloudPayload(data); const r = await cloudPut(code, pl);
+      if (!r.ok) { if (manual) showToast(r.st === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi' + (r.st ? ' (' + r.st + ')' : '') + '.'); return false; }
+      metaSet(code, { t: r.t, tot: pl.tot, n: pl.n }); cloudStatus(); if (manual) showToast('☁️ Eşitlendi.');
       return true;
     }
+    const cloudSave = manual => cloudSync(manual);
     async function cloudRestore() {
       const code = codeNow(); if (!code) { showToast('⚠️ Buluttan yüklemek için önce kodunla giriş yapmalısın.'); return; }
       showToast('☁️ Bulut yedeği aranıyor…');
@@ -13462,29 +13522,27 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const err = validateBackup(r.o); if (err) { showToast('⚠️ ' + err); return; }
       const p = r.o.userProfile;
       if (!confirm('Bulut yedeği yüklensin mi?\n\nTarih: ' + (r.t ? new Date(r.t).toLocaleString('tr-TR') : '?') + '\nPuan: ' + (p.totalScore || 0) + ' • Test: ' + (p.totalQuizzes || 0) + '\n\nBu cihazdaki mevcut ilerlemenin yerine geçer.')) return;
-      applyBackup(r.o); showToast('✅ Bulut yedeği geri yüklendi.');
+      applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: p.totalQuizzes || 0 }); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
     }
+    // Giriş ekranı: yeni cihazda kod yazılınca bulutta ilerleme var mı? (kod henüz bu cihazda açık değil)
+    async function cloudPeek(code) { const r = await cloudGet(code); return r && r.o && !validateBackup(r.o) ? r : null; }
+    function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: (r.o.userProfile && r.o.userProfile.totalQuizzes) || 0 }); }
     function cloudStatus(msg) {
       const el = $('bk-cloud-st'); if (!el) return;
       let t = 0; try { t = +localStorage.getItem(CBK_T) || 0; } catch (e) {}
-      el.textContent = msg || (t ? 'Son bulut yedeği: ' + new Date(t).toLocaleString('tr-TR') : 'Henüz bulut yedeği alınmadı. Kodunla giriş yaptıysan otomatik alınır.');
+      el.textContent = msg || (t ? 'Son eşitleme: ' + new Date(t).toLocaleString('tr-TR') : 'Henüz eşitlenmedi. Kodla giriş yaptıysan ilerlemen otomatik eşitlenir.');
     }
-    async function cloudAuto() {
-      try {
-        if (!codeNow() || sessionStorage.getItem('siga_role') === 'admin' || !navigator.onLine) return;
-        if (!(userProfile && userProfile.totalQuizzes > 0)) return;
-        const t = +localStorage.getItem(CBK_T) || 0; if (Date.now() - t < 12 * 36e5) return;
-        await cloudSave(false);
-      } catch (e) {}
-    }
-    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudRestore, cloudAuto };
+    let lastVis = 0;
+    function cloudAuto() { return cloudSync(false); }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastVis > 20000) { lastVis = Date.now(); setTimeout(cloudAuto, 800); } });
+    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, cloudAdopt, mergeData };
     function backupCard() {
       const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
       const wrap = anchor.parentNode;
       const c = document.createElement('div'); c.id = 'backup-card'; c.className = 'lt-card';
-      c.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm sm:text-base font-extrabold text-stone-900">💾 Profil Yedeği</h3><p class="text-xs text-stone-500 mt-0.5">Puanların, test geçmişin, tekrar kutuların ve serin tek bir dosyada. Telefon değiştirirken işine yarar.</p></div>'
+      c.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm sm:text-base font-extrabold text-stone-900">💾 Profil Yedeği</h3><p class="text-xs text-stone-500 mt-0.5">Puanların, test geçmişin, tekrar kutuların ve serin tek bir dosyada. Telefon değiştirirken işine yarar. Aynı koda başka cihazdan girersen ilerlemen bulut üzerinden otomatik eşitlenir.</p></div>'
         + '<div class="flex flex-wrap gap-2"><button type="button" id="bk-down" class="pk-btn">⬇️ Yedeği İndir</button><button type="button" id="bk-up" class="pk-btn alt">⬆️ Yedekten Yükle</button><input type="file" id="bk-file" accept="application/json,.json" class="hidden"></div></div>'
-        + '<div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" id="bk-cup" class="pk-btn">☁️ Buluta Yedekle</button><button type="button" id="bk-cdown" class="pk-btn alt">☁️ Buluttan Yükle</button></div>'
+        + '<div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" id="bk-cup" class="pk-btn">☁️ Şimdi Eşitle</button><button type="button" id="bk-cdown" class="pk-btn alt">☁️ Buluttan Yükle</button></div>'
         + '<p id="bk-cloud-st" class="text-xs text-stone-500 mt-2"></p>';
       wrap.appendChild(c);
       $('bk-cup').onclick = () => cloudSave(true);
@@ -13498,7 +13556,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function boot() {
       backupCard(); taskEntryPoints(); checkHash();
       idleAdd(taskEntryPoints);
-      setTimeout(cloudAuto, 9000); setInterval(cloudAuto, 30 * 60000);
+      setTimeout(cloudAuto, 6000); setInterval(cloudAuto, 90000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
   })();

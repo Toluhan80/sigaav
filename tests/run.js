@@ -86,7 +86,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   const page1 = HTML.replace('<head>', '<head><script>' + SEED + '</script>');
   const store = {}, errsPosted = [];
   const fctx = await b.newContext({ viewport: { width: 390, height: 800 } });
-  await fctx.route(/^https?:/, r => {
+  const fh = r => {
     const u = r.request().url(), m = r.request().method();
     if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: page1 });
     if (/peerjs/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: FAKE_PEER });
@@ -97,7 +97,8 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     }
     if (/documents\/errors/.test(u) && m === 'POST') { errsPosted.push(JSON.parse(r.request().postData())); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
     return r.fulfill({ status: 404, body: '' });
-  });
+  };
+  await fctx.route(/^https?:/, fh);
   const q = await fctx.newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(e.message)); q.on('dialog', d => d.accept());
   await q.goto('https://app.test/'); await q.waitForTimeout(1200);
   await q.evaluate(() => { userProfile.totalScore = 777; userProfile.totalQuizzes = 5; });
@@ -106,14 +107,33 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   const doc = Object.values(store)[0]; const cloud = doc && JSON.parse(doc.fields.d.stringValue);
   ok('bulut kaydında puan var, ad ve kod yok', cloud && cloud.userProfile.totalScore === 777 && cloud.name === undefined && cloud.code === undefined && doc.fields.tot.integerValue === '777');
   await q.evaluate(() => { userProfile.totalScore = 5; userProfile.totalQuizzes = 1; });
-  await q.evaluate(() => { localStorage.setItem('siga_cloud_bk_t', '0'); });
-  ok('otomatik yedek, buluttaki daha ileri yedeğin üstüne yazmaz', await q.evaluate(async () => { await __backup.cloudAuto(); return true; }) && JSON.parse(Object.values(store)[0].fields.d.stringValue).userProfile.totalScore === 777);
+  await q.evaluate(() => { localStorage.removeItem('siga_cloud_meta_KARTAL-YILDIZ-4821'); });
+  ok('otomatik eşitleme, buluttaki daha ileri yedeği geri yazmaz; yeni cihaz buluttan alır', await q.evaluate(async () => { await __backup.cloudAuto(); return true; }) && JSON.parse(Object.values(store)[0].fields.d.stringValue).userProfile.totalScore === 777 && await q.evaluate(() => userProfile.totalScore) === 777);
   await q.evaluate(() => __backup.cloudRestore()); await q.waitForTimeout(300);
   ok('buluttan yükleme ilerlemeyi geri getirir', await q.evaluate(() => userProfile.totalScore) === 777);
   await q.evaluate(() => setTimeout(() => { throw new Error('test-hatasi-1'); }, 0)); await q.waitForTimeout(500);
   ok('betik hatası errors koleksiyonuna yazılır', errsPosted.some(e => /test-hatasi-1/.test(e.fields.m.stringValue)) && !!errsPosted[0].fields.v.stringValue);
   await q.evaluate(() => setTimeout(() => { throw new Error('test-hatasi-1'); }, 0)); await q.waitForTimeout(400);
   ok('aynı hata tekrar gönderilmez', errsPosted.filter(e => /test-hatasi-1/.test(e.fields.m.stringValue)).length === 1);
+
+  console.log('Aynı kodla iki cihaz');
+  for (const k of Object.keys(store)) delete store[k];
+  const fctx2 = await b.newContext({ viewport: { width: 390, height: 800 } }); await fctx2.route(/^https?:/, fh);
+  const dev = async c => { const x = await c.newPage(); x.on('dialog', d => d.accept()); await x.goto('https://app.test/'); await x.waitForTimeout(1200); return x; };
+  const DA = await dev(fctx), DB = await dev(fctx2);
+  const setP = (x, tot, n) => x.evaluate(([t, k]) => { userProfile.totalScore = t; userProfile.totalQuizzes = k; }, [tot, n]);
+  const sync = x => x.evaluate(() => __backup.cloudSync(false));
+  const tot = x => x.evaluate(() => userProfile.totalScore);
+  const cloudTot = () => JSON.parse(Object.values(store)[0].fields.d.stringValue).userProfile.totalScore;
+  await setP(DA, 100, 3); await sync(DA); ok('cihaz DA buluta 100 puan yazar', cloudTot() === 100);
+  const peek = await DB.evaluate(async () => { const r = await __backup.cloudPeek('KARTAL-YILDIZ-4821'); if (r) __backup.cloudAdopt('KARTAL-YILDIZ-4821', r); return r && r.tot; });
+  ok('cihaz DB girişte bulut ilerlemesini bulur ve yükler', peek === 100 && await tot(DB) === 100);
+  await setP(DB, 200, 4); await sync(DB); ok('DB ilerler ve buluta yazar', cloudTot() === 200);
+  await sync(DA); ok('DA açılınca DB\'nin ilerlemesini alır', await tot(DA) === 200);
+  await setP(DA, 300, 5); await setP(DB, 250, 5); await sync(DB); await sync(DA);
+  ok('iki cihaz da değişince puanı yüksek olan esas alınır (DA 300)', await tot(DA) === 300 && cloudTot() === 300);
+  await sync(DB); ok('DB de birleşmiş ilerlemeyi alır', await tot(DB) === 300);
+  await fctx2.close();
   await fctx.close();
   await b.close();
   console.log(fails ? '\n' + fails + ' TEST BAŞARISIZ' : '\nTüm testler geçti'); process.exit(fails ? 1 : 0);
