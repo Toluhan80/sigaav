@@ -11391,7 +11391,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       <div style="text-align:left;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;font-weight:600">⚠️ <b>Bu kodu unutma!</b> Bir sonraki girişlerinde bu kod istenecek. Defterine yaz, fotoğrafını çek ya da güvendiğin bir yere kaydet. Kod olmadan ilerlemene ulaşamazsın ve kodu kimseyle paylaşma.</div>
       <label for="g-name" style="display:block;text-align:left;font-size:13px;font-weight:800;margin:14px 0 4px">Adın ve soyadın</label>
       <input id="g-name" maxlength="40" autocomplete="name" placeholder="Örn. Ahmet Yılmaz" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917">
-      <div style="text-align:left;font-size:11px;color:#78716c;margin-top:4px">Sıralamada diğer öğrenciler de adını ve soyadını görür.</div>
+      <div style="text-align:left;font-size:11px;color:#78716c;margin-top:4px">Diğer öğrenciler adını ve soyadını sıralamada ve aktif kişiler listesinde görür.</div>
       <label style="display:flex;align-items:center;gap:8px;justify-content:center;margin:12px 0;font-size:14px;font-weight:700"><input id="g-ok" type="checkbox" style="width:20px;height:20px"> Kodumu bir yere kaydettim</label>
       <button id="g-go" type="button" disabled style="display:block;width:100%;padding:14px;border-radius:14px;background:#047857;color:#fff;font-weight:800;font-size:16px;opacity:.45;margin-bottom:8px">Devam et</button>
       <button id="g-back" type="button" style="display:block;width:100%;padding:12px;border-radius:14px;background:#f5f5f4;font-weight:700">Geri</button>`);
@@ -11921,9 +11921,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-2';
+    const APP_VERSION = '2026.12.22-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-3', d: '2026-12-22', t: 'Aktif kişilere düello', items: ['🟢 Meydan Oku ekranının üstünde o an uygulamada olan kişiler görünür', '⚔️ İstediğine düello isteği gönder; kabul ederse aynı sorulara aynı anda başlarsınız', '🏆 İkiniz de bitirince sonuç iki tarafta da görünür, rövanş isteyebilirsin'] },
       { v: '2026.12.22-2', d: '2026-12-22', t: 'Yeni yönetici paneli', items: ['🛠️ Yönetici paneli dört sekmeye ayrıldı: Özet, Öğrenciler, Ders ayarı, Sistem', '👀 Uzun süredir girmeyen ve başarısı düşen öğrenciler Özet sekmesinde görünür; zayıf sîgalarından tek dokunuşla görev hazırlanır', '🔒 Yolculuk, Meydan Oku, Arkadaş Odası ve Sıralama artık öğretmen tarafından açılıp kapatılabilir'] },
       { v: '2026.12.22-1', d: '2026-12-22', t: 'Sıralamada ad soyad', items: ['🏆 Sıralamada kod yerine ad ve soyad görünür', '👀 Adın diğer öğrencilere de görünür; daha önce adını yazdıysan bunu bir kez haber veririz'] },
       { v: '2026.12.21-13', d: '2026-12-21', t: 'Sade ana sayfa ve açılış seçimi', items: ['🚪 Uygulama her açıldığında “Ders Çalış” ya da “Oyun Oyna” seçimi sorulur', '📚 Ders Çalış: “Devam Et” (kaldığın Yolculuk istasyonu), Yolculuk, Quiz Kur, tablolar, gramer', '🎮 Oyun Oyna: Meydan Oku, Canlı Oyun, Arkadaş Odası, Sıralama ve diğer oyunlar', '🧹 Arama kutusu, başlık ve ayrı düğmeler ana sayfadan kaldırıldı (arama alt menüde). Yönetici ekranı değişmedi'] },
@@ -12240,7 +12241,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         try { await fetch(lbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (e) {}
       }, 1200);
     }
-    window.__lbPush = lbPush;
+    window.__lbPush = lbPush; window.__lbId = sha; window.__lbLabel = label;
     async function lbFetch() {
       const f = FB(); if (!f || !f.apiKey) throw new Error('Sunucu ayarı yok');
       const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 9000);
@@ -12516,7 +12517,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if ($('rs-name-ov')) return;
       const ov = document.createElement('div'); ov.id = 'rs-name-ov'; ov.className = 'nt-ov';
       ov.innerHTML = `<div class="nt-card" style="text-align:center"><div style="font-size:40px">👋</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Adını yazar mısın?</h2>
-        <p class="nt-sub" style="font-size:13px;color:#57534e;margin:0 0 12px">Öğretmenin, çözdüğün testleri kimin çözdüğünü görebilsin. Adın ve soyadın sıralamada diğer öğrencilere de görünür.</p>
+        <p class="nt-sub" style="font-size:13px;color:#57534e;margin:0 0 12px">Öğretmenin, çözdüğün testleri kimin çözdüğünü görebilsin. Adın ve soyadın sıralamada ve aktif kişiler listesinde diğer öğrencilere de görünür.</p>
         <input id="rs-name-in" maxlength="40" autocomplete="name" placeholder="Adın ve soyadın" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917;text-align:center">
         <div id="rs-name-err" style="min-height:18px;font-size:12px;font-weight:700;color:#be123c;margin:6px 0"></div>
         <button id="rs-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Kaydet</button></div>`;
@@ -12534,7 +12535,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function lbNotice(c) {
       const ov = document.createElement('div'); ov.id = 'lb-name-ov'; ov.className = 'nt-ov';
-      ov.innerHTML = '<div class="nt-card" style="text-align:center"><div style="font-size:40px">🏆</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Sıralamada artık adın görünecek</h2><p style="font-size:13px;margin:0 0 12px">Kod yerine adın ve soyadın yazacak; diğer öğrenciler de görecek.</p><button id="lb-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Tamam</button></div>';
+      ov.innerHTML = '<div class="nt-card" style="text-align:center"><div style="font-size:40px">🏆</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Sıralamada artık adın görünecek</h2><p style="font-size:13px;margin:0 0 12px">Kod yerine adın ve soyadın yazacak. Uygulamadayken aktif kişiler listesinde de görüneceksin; diğer öğrenciler görecek.</p><button id="lb-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Tamam</button></div>';
       document.body.appendChild(ov);
       $('lb-name-go').onclick = () => { try { localStorage.setItem('siga_lb_name_ok_' + c, '1'); } catch (e) {} ov.remove(); try { window.__lbPush && window.__lbPush(); } catch (e) {} };
     }
@@ -14689,6 +14690,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <style id="mey-css">
     #home-mey-btn{padding:.75rem 1.1rem;border-radius:1rem;font-weight:900;font-size:.9rem;background:linear-gradient(135deg,#e11d48,#be123c);color:#fff;box-shadow:0 6px 14px rgba(190,18,60,.35);display:inline-flex;align-items:center;gap:6px}
     .mey-bx .sk-it{font-size:12px;padding:10px 6px}
+    #mey-on{border:1px solid #e7e5e4;border-radius:16px;padding:2px 12px;max-height:38vh;overflow-y:auto}
+    .on-r{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid #f0efed}.on-r:last-child{border-bottom:0}
+    .on-r b{flex:1;min-width:0;font-size:15px;font-weight:800;overflow-wrap:anywhere}.on-a{font-size:26px;flex:none}
+    .on-r button{flex:none;min-height:42px;padding:8px 13px;border-radius:13px;background:#be123c;color:#fff;font-weight:900;font-size:13px}
+    .on-b{flex:none;font-size:12px;font-weight:800;border-radius:99px;padding:4px 10px;background:#f0efed;color:#57534e}
+    .on-em{padding:14px 0;font-size:13px;font-weight:700;line-height:1.5}
+    html.dark #mey-on{border-color:#44403c}html.dark .on-r{border-color:#292524}html.dark .on-b{background:#44403c;color:#e7e5e4}
+    .mey-ask{z-index:9750}
     .mey-bx select{width:100%;padding:11px;border-radius:12px;border:2px solid #d6d3d1;font-weight:800;font-size:14px;background:#fff;color:#1c1917}
     html.dark .mey-bx select{background:#292524;color:#f5f5f4;border-color:#44403c}
     #mey-card{margin:0 0 14px;padding:16px;border-radius:22px;color:#fff;text-align:center;background:linear-gradient(135deg,#9f1239,#be123c)}
@@ -14712,7 +14721,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const b64d = s => JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')))));
     const label = c => { const p = String(c).split('-'); return p.length >= 2 ? p[0] + '-' + p[1] + '-••' + String(p[2] || '').slice(-2) : (c || 'Bir arkadaşın'); };
-    const avatar = () => { try { return (window.__skin && window.__skin.state().av) || '🦊'; } catch (e) { return '🦊'; } };
+    const avatar = () => { const b = $('skin-av'); return (b && b.textContent.trim()) || '🌱'; };
     function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     const link = o => location.origin + location.pathname + '#meydan=' + b64e(o);
     function valid(o) {
@@ -14738,11 +14747,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function sheet(html) { closeSheet(); const ov = document.createElement('div'); ov.className = 'skin-ov mey-ov'; ov.innerHTML = '<div class="skin-bx mey-bx" role="dialog">' + html + '</div>'; ov.onclick = e => { if (e.target === ov) closeSheet(); }; document.body.appendChild(ov); return ov; }
     function createSheet(prev) {
       const verbs = Object.keys(window.VERBS || {});
-      const ov = sheet('<div style="font-weight:900;font-size:18px">⚔️ Meydan Oku</div><div style="font-size:12px;font-weight:700;opacity:.7;margin:2px 0 10px">Önce sen çöz; sonra linki arkadaşına gönder. O da aynı soruları çözer, sonucunuz karşılaştırılır.</div>' +
+      const live = on() || (off === 'rules' && code());
+      const ov = sheet('<div style="font-weight:900;font-size:18px">⚔️ Meydan Oku</div>' + (live ? '<h4>🟢 Şu an aktif <span id="mey-cnt"></span></h4><div id="mey-on"><div class="on-em">⏳ Aktif kişiler aranıyor…</div></div><h4 style="margin-top:16px">Düello ayarı</h4>' : '') +
         '<h4>Soru türü</h4><select id="mey-m">' + MODES.map(m => '<option value="' + m[0] + '"' + (prev && prev.m === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select>' +
         '<h4>Fiil</h4><select id="mey-v"><option value="all">Tüm fiiller</option>' + verbs.map(v => '<option value="' + v + '"' + (prev && prev.vb === v ? ' selected' : '') + '>' + esc(window.VERBS[v].name) + ' — ' + esc(window.VERBS[v].sub || '') + '</option>').join('') + '</select>' +
         '<h4>Soru sayısı</h4><select id="mey-n">' + COUNTS.map(n => '<option value="' + n + '"' + ((prev && prev.n === n) || (!prev && n === 10) ? ' selected' : '') + '>' + n + ' soru</option>').join('') + '</select>' +
-        '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="mey-go" class="pk-btn" style="flex:1;padding:.85rem">⚔️ Çözmeye Başla</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div>');
+        '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="mey-go" class="pk-btn" style="flex:1;padding:.85rem">🔗 Linkle Meydan Oku</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div><div style="font-size:12px;font-weight:700;opacity:.7;margin-top:8px">Linkle: önce sen çözersin, sonra linki arkadaşına gönderirsin. O an aktif olması gerekmez.</div>');
+      if (live) { onlineLoop(ov); ov.querySelector('#mey-on').onclick = e => { const b = e.target.closest('[data-du]'); if (b) ask({ id: b.dataset.du, nm: b.dataset.nm, av: b.dataset.av }, { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value }); }; }
       ov.querySelector('#mey-x').onclick = closeSheet;
       ov.querySelector('#mey-go').onclick = () => {
         const c = { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value, te: timerEnabled ? 1 : 0, d: timerEnabled ? questionDuration : 0 };
@@ -14769,6 +14780,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const old = $('mey-card');
       const meta = typeof quizCustomMeta !== 'undefined' ? quizCustomMeta : null;
       if (!(meta && meta.id === 'meydan' && ch)) { if (old) old.remove(); return; }
+      if (role === 'live') return liveCard();
       const tot = questions.length, ok = correctCount, pts = score || 0, c = old || document.createElement('div');
       const me = label(code()), host = document.querySelector('#result-screen > div') || $('result-screen');
       if (role === 'create') {
@@ -14824,6 +14836,150 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     homeBtn(); setTimeout(homeBtn, 900); try { idleAdd(homeBtn); } catch (e) {}
     readHash();
+    // ================= AKTİF KİŞİLER + CANLI DÜELLO İSTEĞİ (Firestore) =================
+    // presence/{kişi}: nm, av, b (0 müsait, 1 oyunda, 2 çıktı), t. duels/{istek alan kişi}: kişi başına TEK belge; yarışmalar updateTime ön koşuluyla önlenir.
+    // Zamanlar sunucudan gelir (REQUEST_TIME); telefon saati yanlış olsa da liste doğru kalır.
+    const ALIVE = 100e3, ASK = 45e3, HOLD = 6e5;
+    const fb = () => window.__sigaFB || null, root = () => 'projects/' + fb().projectId + '/databases/(default)/documents', api = p => 'https://firestore.googleapis.com/v1/' + root() + p + '?key=' + fb().apiKey;
+    let myId = '', myFor = '', skew = 0, off = '', beatT = 0, beatB = -1, seenG = '', D = null, cool = {};
+    const sNow = () => Date.now() + skew, sleep = ms => new Promise(r => setTimeout(r, ms));
+    const shown = id => { const e = $(id); return !!e && !e.classList.contains('hidden'); };
+    const inGame = () => ['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen', 'tablefill-screen'].some(shown) || !!(window.__livePlayerActive && window.__livePlayerActive()) || !!(window.__liveHostActive && window.__liveHostActive());
+    const busy = () => inGame() || !!(D && D.st !== 'done');
+    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && sessionStorage.getItem('siga_role') === 'member' && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && navigator.onLine); } catch (e) { return false; } }
+    async function me() { const c = code(); if (myFor !== c) { myId = await window.__lbId(c); myFor = c; } return myId; }
+    const enc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(Math.round(v)) } : { stringValue: String(v) }]));
+    const dec = d => { const o = { _u: d.updateTime }; Object.entries(d.fields || {}).forEach(([k, v]) => { o[k] = v.integerValue != null ? +v.integerValue : v.timestampValue != null ? Date.parse(v.timestampValue) : v.stringValue; }); return o; };
+    async function commit(path, o, pre, keep) {
+      const w = { update: { name: root() + path, fields: enc(o) }, updateMask: { fieldPaths: Object.keys(o) }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] };
+      if (pre) w.currentDocument = pre;
+      const r = await fetch(api(':commit'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [w] }), keepalive: !!keep });
+      if (r.status === 403) off = 'rules'; if (!r.ok) return false;
+      const j = await r.json().catch(() => ({})); if (j.commitTime) skew = Date.parse(j.commitTime) - Date.now(); return true;
+    }
+    async function getDuel(id) { const r = await fetch(api('/duels/' + id), { cache: 'no-store' }); if (r.status === 404) return null; if (r.status === 403) off = 'rules'; if (!r.ok) throw new Error('sunucu ' + r.status); return dec(await r.json()); }
+    const taken = d => !!d && ((d.st === 'wait' && sNow() - d.t < ASK) || (d.st === 'ok' && (d.ar === -1 || d.br === -1) && sNow() - d.t < HOLD));
+    async function beat(force) {
+      if (!on()) return; const hid = document.visibilityState === 'hidden', b = hid ? 2 : busy() ? 1 : 0;
+      if (!force && b === beatB && Date.now() - beatT < 60e3) return; if (hid && beatB < 0) return;
+      const pb = beatB, pt = beatT; beatB = b; beatT = Date.now();
+      try { const id = await me(); if (!await commit('/presence/' + id, { nm: String(window.__lbLabel(code())).slice(0, 40), av: String(avatar()).slice(0, 8), b }, null, hid)) { beatB = pb; beatT = pt + 20e3; } } catch (e) { beatB = pb; }
+    }
+    async function online() {
+      const id = await me(), r = await fetch(api(':runQuery'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'presence' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'GREATER_THAN', value: { timestampValue: new Date(sNow() - ALIVE).toISOString() } } }, orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 60 } }) });
+      if (r.status === 403) off = 'rules'; if (!r.ok) throw new Error('sunucu ' + r.status);
+      const j = await r.json(); return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => Object.assign(dec(x.document), { id: x.document.name.split('/').pop() })).filter(x => x.id !== id && x.b < 2).sort((a, b) => a.b - b.b || String(a.nm).localeCompare(String(b.nm), 'tr'));
+    }
+    const RULES_MSG = 'Bu liste henüz açılmadı; öğretmeninin sunucu ayarını yapması gerekiyor. Aşağıdan linkle meydan okuyabilirsin.';
+    async function onlineLoop(ov) {
+      const box = ov.querySelector('#mey-on'), cnt = ov.querySelector('#mey-cnt'); let last = '';
+      const put = h => { if (h !== last) { box.innerHTML = h; last = h; } };
+      while (ov.isConnected) {
+        if (document.visibilityState === 'visible') {
+          if (off) { put('<div class="on-em">' + RULES_MSG + '</div>'); return; }
+          if (!navigator.onLine) put('<div class="on-em">📡 İnternet bağlantın yok.</div>');
+          else try {
+            await beat(); const L = await online(); cnt.textContent = L.length ? '(' + L.length + ')' : '';
+            put(L.map(x => '<div class="on-r"><span class="on-a">' + esc(String(x.av || '🦊').slice(0, 8)) + '</span><b>' + esc(x.nm) + '</b>' + (x.b ? '<span class="on-b">Oyunda</span>' : '<button type="button" data-du="' + esc(x.id) + '" data-nm="' + esc(x.nm) + '" data-av="' + esc(String(x.av || '🦊').slice(0, 8)) + '">⚔️ Düello</button>') + '</div>').join('') || '<div class="on-em">Şu an başka aktif kimse yok. Aşağıdan linkle meydan okuyabilirsin.</div>');
+          } catch (e) { if (!off) put('<div class="on-em">⚠️ Liste alınamadı, tekrar deneniyor…</div>'); }
+          if (off) continue;
+        }
+        await sleep(10e3);
+      }
+    }
+    // ---- istek gönderme ----
+    async function ask(op, c) {
+      if (D && D.st !== 'done') return; if (cool[op.id] > Date.now()) { showToast('⏳ Bu kişiye biraz sonra tekrar istek gönderebilirsin.'); return; }
+      const g = Math.random().toString(36).slice(2, 12) + Date.now().toString(36), my = D = { st: 'wait', side: 'a', slot: op.id, g, op, c };
+      const ov = sheet('<div style="text-align:center"><div style="font-size:52px">' + esc(op.av) + '</div><div style="font-size:19px;font-weight:900">' + esc(op.nm) + '</div><div style="font-size:14px;font-weight:700;opacity:.8;margin:6px 0 14px">İstek gönderildi, cevap bekleniyor…</div><button type="button" id="mey-cx" class="pk-btn alt" style="width:100%;padding:.85rem">İsteği geri çek</button></div>');
+      ov.querySelector('#mey-cx').onclick = closeSheet;
+      const end = t => { if (D === my) D = null; ov.remove(); if (t) showToast(t); beat(); };
+      try {
+        const cur = await getDuel(op.id); if (taken(cur)) return end('⏳ ' + op.nm + ' şu an başka bir düelloda.');
+        const sent = await commit('/duels/' + op.id, { g, a: await me(), an: String(window.__lbLabel(code())).slice(0, 40), av: String(avatar()).slice(0, 8), b: op.id, s: c.s, m: c.m, vb: c.vb, n: c.n, st: 'wait', ar: -1, ap: 0, br: -1, bp: 0 }, cur ? { updateTime: cur._u } : { exists: false });
+        if (!sent) return end(off ? '⚠️ Düello isteği henüz açılmadı (öğretmenin sunucu ayarı gerekiyor).' : '⚠️ İstek gönderilemedi, tekrar dene.');
+      } catch (e) { return end('📡 Bağlantı kurulamadı, tekrar dene.'); }
+      beat(); const t0 = Date.now(); let d = null;
+      while (D === my) {
+        await sleep(2000); try { d = await getDuel(op.id); } catch (e) { d = null; }
+        if (d && d.g !== g) return end('⏳ İsteğin süresi doldu.');
+        if (d && d.st === 'ok') { ov.remove(); return begin(my); }
+        if (d && d.st === 'no') { cool[op.id] = Date.now() + 30e3; return end('🙅 ' + op.nm + ' şu an düello istemiyor.'); }
+        const late = Date.now() - t0 > ASK;
+        if (!ov.isConnected || late) {
+          // cevap tam bu anda gelmiş olabilir: geri çekme yalnızca belge değişmediyse geçer
+          if (d && await commit('/duels/' + op.id, { st: 'cancel' }, { updateTime: d._u }).catch(() => false)) return end(late ? '⌛ ' + op.nm + ' cevap vermedi.' : '');
+          if (Date.now() - t0 > ASK + 15e3) return end('📡 Bağlantı kesildi.');
+        }
+      }
+    }
+    // ---- gelen istek ----
+    async function inbox() {
+      if (!on() || document.visibilityState !== 'visible' || beatB < 0 || inGame() || (D && D.st === 'play') || document.querySelector('.mey-ask,.nt-ov,#cel-ov,#lnc-ov,#siga-panel')) return;
+      let d; try { d = await getDuel(await me()); } catch (e) { return; }
+      if (!d || d.st !== 'wait' || d.g === seenG || sNow() - d.t > ASK - 5000 || inGame()) return;
+      const c = { v: 1, s: d.s, m: d.m, vb: d.vb, n: d.n }; seenG = d.g; if (!valid(c)) return;
+      invite(d, c);
+    }
+    async function invite(d, c) {
+      const old = D && D.st === 'wait' ? D : null, md = MODES.find(m => m[0] === c.m), slot = await me();
+      const ov = document.createElement('div'); ov.className = 'skin-ov mey-ask';
+      ov.innerHTML = '<div class="skin-bx mey-bx" role="dialog" aria-label="Düello isteği"><div style="text-align:center"><div style="font-size:56px">' + esc(String(d.av || '🦊').slice(0, 8)) + '</div><div style="font-size:20px;font-weight:900;margin:4px 0">' + esc(d.an) + '</div><div style="font-size:15px;font-weight:800">sana düello isteği gönderdi!</div><div style="font-size:13px;font-weight:700;opacity:.8;margin-top:6px">' + esc(md[1]) + '<br>' + (c.vb === 'all' ? 'Tüm fiiller' : esc(window.VERBS[c.vb].name)) + ' • ' + c.n + ' soru • ⏱️ 20 sn</div><div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="ma-ok" class="pk-btn" style="flex:1;padding:.9rem">🔥 Kabul Et</button><button type="button" id="ma-no" class="pk-btn alt" style="padding:.9rem 1rem">Şimdi değil</button></div></div></div>';
+      document.body.appendChild(ov); try { playTone('correct'); navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
+      let u = d._u, wait = true;
+      const ans = async st => { try { return await commit('/duels/' + slot, { st }, { updateTime: u }); } catch (e) { return false; } };
+      ov.querySelector('#ma-no').onclick = () => { wait = false; ov.remove(); ans('no'); };
+      ov.querySelector('#ma-ok').onclick = async e => {
+        e.target.disabled = true; wait = false; const ok = await ans('ok'); ov.remove();
+        if (!ok) { showToast('⌛ İstek artık geçerli değil.'); return; }
+        if (old && D === old) { D = null; closeSheet(); getDuel(old.slot).then(x => x && x.g === old.g && x.st === 'wait' && commit('/duels/' + old.slot, { st: 'cancel' }, { updateTime: x._u })).catch(() => {}); }
+        begin(D = { st: 'wait', side: 'b', slot, g: d.g, op: { id: d.a, nm: d.an, av: String(d.av || '🦊').slice(0, 8) }, c });
+      };
+      while (wait && ov.isConnected) {
+        await sleep(3000); if (!wait) return; let x = null; try { x = await getDuel(slot); } catch (e) {}
+        if (wait && ((x && (x.g !== d.g || x.st !== 'wait')) || sNow() - d.t > ASK)) { wait = false; ov.remove(); showToast('⌛ ' + d.an + ' isteğini geri çekti ya da süresi doldu.'); }
+      }
+    }
+    // ---- oyun ----
+    async function begin(my) {
+      closeSheet(); beat(); const cv = document.createElement('div'); cv.className = 'skin-ov mey-ask'; cv.style.alignItems = 'center'; document.body.appendChild(cv);
+      for (const n of [3, 2, 1]) { cv.innerHTML = '<div style="text-align:center;color:#fff"><div style="font-size:22px;font-weight:900">⚔️ ' + esc(my.op.nm) + '</div><div style="font-size:110px;font-weight:900;line-height:1.1">' + n + '</div></div>'; try { playTone('tick'); } catch (e) {} await sleep(800); }
+      cv.remove(); if (D !== my) return;
+      my.tm = [timerEnabled, questionDuration]; document.querySelectorAll('.skin-ov').forEach(e => e.remove());
+      my.st = 'play'; play(Object.assign({ te: 1, d: 20 }, my.c), 'live'); my.qs = questions;
+      let gone = 0;
+      while (D === my && !my.sent) { await sleep(700); gone = shown('quiz-screen') || shown('result-screen') ? 0 : gone + 1; if (gone >= 2 && !my.sent) { my.sent = true; restore(my); D = null; report(my, -2, 0); showToast('🏳️ Düellodan ayrıldın.'); beat(); } }
+    }
+    function restore(my) { if (my.tm) { [timerEnabled, questionDuration] = my.tm; my.tm = null; } }
+    async function report(my, r, p) {
+      const o = my.side === 'a' ? { ar: r, ap: p } : { br: r, bp: p };
+      for (let i = 0; i < 8; i++) { try { const d = await getDuel(my.slot); if (!d || d.g !== my.g) return; if (await commit('/duels/' + my.slot, o, { updateTime: d._u }) || off) return; } catch (e) {} await sleep(400 + i * 1200 * Math.random() + i * 400); }
+    }
+    function liveCard() {
+      const my = D, old = $('mey-card'); if (!my || my.qs !== questions) { if (old) old.remove(); return; }
+      if (!my.sent) { my.sent = true; my.ok = correctCount; my.p = Math.max(0, Math.round(score || 0)); my.tot = questions.length; my.st = 'done'; restore(my); beat(); report(my, my.ok, my.p); follow(my); }
+      drawLive(my);
+    }
+    async function follow(my) {
+      const t0 = Date.now();
+      while (!my.res) {
+        await sleep(2500); let d = null; try { d = await getDuel(my.slot); } catch (e) {}
+        if (d && d.g === my.g) { const r = my.side === 'a' ? d.br : d.ar, p = my.side === 'a' ? d.bp : d.ap; if (r !== -1) { my.th = r; my.tp = p; my.res = r === -2 ? 'left' : my.ok > r || (my.ok === r && my.p > p) ? 'win' : my.ok === r && my.p === p ? 'draw' : 'lose'; } }
+        if (!my.res && ((d && d.g !== my.g) || Date.now() - t0 > HOLD)) my.res = 'none';
+      }
+      const T = { win: '🏆 Düelloyu kazandın!', draw: '🤝 Düello berabere bitti.', lose: '💪 Düelloyu ' + my.op.nm + ' kazandı.', left: '🏳️ ' + my.op.nm + ' düelloyu yarıda bıraktı.', none: '⌛ Rakibinin sonucu gelmedi.' }[my.res];
+      if (shown('result-screen') && my.qs === questions) { drawLive(my); if (my.res === 'win' && window.__cel) window.__cel.show({ ic: '🏆', t: 'Düelloyu kazandın!', s: my.op.nm + ' ile yarıştın: ' + my.ok + ' – ' + my.th, big: 1 }); } else showToast(T);
+      try { window.dispatchEvent(new CustomEvent('siga:meydan', { detail: { res: my.res, ok: my.ok, tot: my.tot, live: 1 } })); } catch (e) {}
+    }
+    function drawLive(my) {
+      const old = $('mey-card'), c = old || document.createElement('div'), r = my.res; c.id = 'mey-card'; c.className = r === 'win' || r === 'left' ? 'win' : r === 'lose' ? '' : 'draw';
+      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ DÜELLO</div><div style="font-size:26px;font-weight:900;margin:4px 0">' + ({ win: '🏆 Kazandın!', draw: '🤝 Berabere', lose: '💪 Bu sefer kaybettin', left: '🏳️ Rakibin bıraktı', none: '⌛ Sonuç gelmedi' }[r] || '⏳ Rakibin çözüyor…') + '</div><div class="vs"><div><b>' + my.ok + '/' + my.tot + '</b><small>Sen • ' + my.p + ' puan</small></div><span>⚔️</span><div><b>' + (my.th >= 0 ? my.th + '/' + my.tot : '—') + '</b><small>' + esc(my.op.av + ' ' + my.op.nm) + (my.th >= 0 ? ' • ' + my.tp + ' puan' : '') + '</small></div></div>' + (r ? '<div class="bt"><button type="button" id="mc-re">🔁 Rövanş İste</button></div>' : '');
+      if (!old) { const h = document.querySelector('#result-screen > div') || $('result-screen'); h.insertBefore(c, h.firstChild); }
+      const re = c.querySelector('#mc-re'); if (re) re.onclick = () => ask(my.op, Object.assign({}, my.c, { s: (Math.random() * 4294967295) >>> 0 }));
+    }
+    setInterval(beat, 5000); setInterval(inbox, 8000);
+    document.addEventListener('visibilitychange', () => beat(true)); window.addEventListener('pagehide', () => { if (beatB >= 0 && beatB < 2) beat(true); });
+    window.__duello = { state: () => D, online, beat, inbox, off: () => off };
     window.__meydan = { create: createSheet, link, makeQs, rng, state: () => ({ ch, role }) };
   })();
   </script>
@@ -14910,7 +15066,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       // Oyun Oyna: Meydan Oku + oyunlar
       let gt = $('hm2-gm'); if (gt) gt.remove();
       gt = document.createElement('div'); gt.id = 'hm2-gm'; gt.className = 'hm2-top hm2-gm';
-      gt.innerHTML = '<small>ARKADAŞLARINLA</small><h3>⚔️ Meydan Oku</h3><p>Aynı soruları çöz, kim kazanacak?</p><button type="button" class="go" id="hm2-mey">⚔️ Başla</button>';
+      gt.innerHTML = '<small>ARKADAŞLARINLA</small><h3>⚔️ Meydan Oku</h3><p>Aktif arkadaşına düello isteği gönder!</p><button type="button" class="go" id="hm2-mey">⚔️ Başla</button>';
       gm.insertBefore(gt, gm.children[1] || null);
       $('hm2-mey').onclick = () => call('__meydan.create');
       const gg = gm.querySelector('.grid'); if (gg) { gg.querySelectorAll('.hm2-added').forEach(e => e.remove());

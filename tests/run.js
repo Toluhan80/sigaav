@@ -270,6 +270,50 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('kapatılan bölümler öğrencide görünmez', v1.length === 0 && v2.length === 0, JSON.stringify([v1, v2]));
   ok('Yolculuk kapalıyken Devam Et hızlı teste döner', await fp.evaluate(() => /Hızlı Test/.test(document.getElementById('hm2-st').textContent)));
   ok('kapalı fiiller Yolculuk ve Meydan Oku verisinde yok', await fp.evaluate(() => __yol.nodes().length === 8 && Object.keys(VERBS).length === 2)); await fc.close();
+  console.log('Aktif kişiler ve canlı düello');
+  const fsx = new Map(); let denied = false, badShape = 0;
+  const KEYS = { presence: 'av,b,nm,t', duels: 'a,an,ap,ar,av,b,bp,br,g,m,n,s,st,t,vb' };
+  const mkDu = async (codeS, name, skewMs) => { const c = await b.newContext({ viewport: { width: 390, height: 800 } });
+    await c.addInitScript(([cd, nm, sk]) => { const N = Date.now; Date.now = () => N() + sk; sessionStorage.setItem('siga_role', 'member'); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); localStorage.setItem('siga_avi_ogrenci_kodu', JSON.stringify(cd)); localStorage.setItem('siga_name_v1', JSON.stringify({ [cd]: nm })); localStorage.setItem('siga_lb_name_ok_' + cd, '1'); localStorage.setItem('siga_cel_hi_' + cd, 'x'); }, [codeS, name, skewMs]);
+    await c.route(/^https?:/, r => { const q = r.request(), u = q.url().split('#')[0], j = (o, s) => r.fulfill({ status: s || 200, contentType: 'application/json', body: JSON.stringify(o) });
+      if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+      const base = 'projects/x/databases/(default)/documents';
+      if (/documents:commit/.test(u)) { if (denied) return j({}, 403); const w = JSON.parse(q.postData()).writes[0], k = w.update.name.split('/documents')[1], cur = fsx.get(k), pre = w.currentDocument;
+        if (pre && ((pre.exists === false && cur) || (pre.updateTime && (!cur || cur.updateTime !== pre.updateTime)))) return j({}, 400);
+        const now = new Date(Date.now() + fsx.size * 0).toISOString(), f = Object.assign({}, cur && cur.fields, w.update.fields, { t: { timestampValue: now } });
+        if (Object.keys(f).sort().join() !== KEYS[k.split('/')[1]]) badShape++;
+        fsx.set(k, { name: base + k, fields: f, updateTime: now + '#' + Math.random() }); return j({ commitTime: now }); }
+      if (/documents:runQuery/.test(u) && /presence/.test(q.postData())) { if (denied) return j({}, 403); const min = JSON.parse(q.postData()).structuredQuery.where.fieldFilter.value.timestampValue; const L = [...fsx].filter(([k, d]) => k.startsWith('/presence/') && d.fields.t.timestampValue > min); return j(L.length ? L.map(([, d]) => ({ document: d })) : [{ readTime: 'x' }]); }
+      const m = /documents(\/duels\/[^?]+)/.exec(u); if (m) { if (denied) return j({}, 403); const d = fsx.get(m[1]); return d ? j(d) : j({}, 404); }
+      return r.fulfill({ status: 404, body: '' }); });
+    const pg = await c.newPage(); pg.errs = []; pg.on('pageerror', e => pg.errs.push(e.message)); await pg.goto('https://app.test/'); await pg.waitForTimeout(2600); await pg.evaluate(() => { const o = document.getElementById('lnc-g'); if (o) o.click(); }); return pg; };
+  const q1 = await mkDu('KALEM-DEFTER-1111', 'Ali Örnek', 0), q2 = await mkDu('ASLAN-KARTAL-2222', '<b>Veli</b> Örnek', 25 * 60e3); // ikinci telefonun saati 25 dk ileri
+  for (const x of [q1, q2]) await x.evaluate(() => __duello.beat(true)); 
+  await q1.evaluate(() => __meydan.create()); await q1.waitForSelector('#mey-on [data-du]', { timeout: 15000 });
+  ok('aktif kişi üstte adıyla görünür, kendisi listede yok', await q1.evaluate(() => { const r = document.querySelectorAll('.on-r'); return r.length === 1 && r[0].querySelector('b').textContent === '<b>Veli</b> Örnek' && document.getElementById('mey-on').compareDocumentPosition(document.getElementById('mey-m')) === 4; }));
+  if (process.env.SHOT) await q1.screenshot({ path: '/tmp/du1.png' });
+  await q1.click('[data-du]'); await q1.waitForSelector('#mey-cx'); await q1.waitForTimeout(400); await q2.evaluate(() => __duello.inbox()); await q2.waitForSelector('#ma-no');
+  ok('istek karşı tarafa gelir (saat farkına rağmen)', await q2.evaluate(() => /Ali Örnek/.test(document.querySelector('.mey-ask').textContent)));
+  if (process.env.SHOT) await q2.screenshot({ path: '/tmp/du2.png' });
+  await q2.click('#ma-no'); await q1.waitForSelector('#mey-cx', { state: 'detached', timeout: 8000 });
+  ok('ret, isteyene bildirilir ve bekleme sayılır', await q1.evaluate(() => /istemiyor/.test(document.getElementById('app-toast').textContent) && __duello.state() === null));
+  const ask2 = async () => { await q2.evaluate(() => __meydan.create()); await q2.waitForSelector('#mey-on [data-du]', { timeout: 15000 }); await q2.click('[data-du]'); await q2.waitForSelector('#mey-cx'); await q2.waitForTimeout(400); await q1.evaluate(() => __duello.inbox()); await q1.waitForSelector('#ma-ok'); };
+  await ask2(); await q2.click('#mey-cx'); await q1.waitForSelector('.mey-ask', { state: 'detached', timeout: 9000 }); ok('geri çekilen istek karşı tarafta kapanır', true);
+  await q2.waitForTimeout(2500); await ask2(); await q1.click('#ma-ok');
+  const inQ = x => x.waitForFunction(() => !document.getElementById('quiz-screen').classList.contains('hidden'), null, { timeout: 12000 }); await inQ(q1); await inQ(q2);
+  const qs = x => x.evaluate(() => questions.map(z => (z.prompt || '') + z.options.map(o => o.text).join('/')).join('#')); ok('iki taraf aynı sorularla başlar', await qs(q1) === await qs(q2));
+  await q1.evaluate(() => __duello.beat()); await q1.waitForTimeout(200); ok('oyundayken “Oyunda” görünür', await q2.evaluate(async () => (await __duello.online())[0].b === 1));
+  const solve = async (x, wrong) => { const n = await x.evaluate(() => questions.length); for (let i = 0; i < n; i++) { await x.evaluate(w => { const z = questions[currentIdx], bt = document.querySelectorAll('#options-grid .option-btn'); bt[(z.correctIdx + (currentIdx < w ? 1 : 0)) % bt.length].click(); }, wrong); await x.waitForTimeout(160); await x.evaluate(() => { const e = document.getElementById('next-btn'); if (e && !e.disabled) e.click(); }); await x.waitForTimeout(160); } await x.waitForTimeout(500); };
+  await solve(q1, 0); ok('ilk bitiren rakibini bekler', await q1.evaluate(() => /Rakibin çözüyor/.test(document.getElementById('mey-card').textContent)));
+  await solve(q2, 3); await q1.waitForSelector('#mc-re', { timeout: 9000, state: 'attached' }); await q2.waitForSelector('#mc-re', { timeout: 9000, state: 'attached' });
+  ok('sonuç iki tarafta tutarlı', await q1.evaluate(() => /Kazandın/.test(document.getElementById('mey-card').textContent) && /7\/10/.test(document.getElementById('mey-card').textContent)) && await q2.evaluate(() => /kaybettin/.test(document.getElementById('mey-card').textContent) && /10\/10/.test(document.getElementById('mey-card').textContent)));
+  if (process.env.SHOT) { await q2.evaluate(() => { document.querySelectorAll('[class*="ov"][style], #cel-ov').forEach(() => {}); document.getElementById('mey-card').scrollIntoView({ block: 'center' }); }); await q2.waitForTimeout(4000); await q2.screenshot({ path: '/tmp/du3.png' }); }
+  await q2.evaluate(() => document.getElementById('mc-re').click()); await q2.waitForSelector('#mey-cx'); await q2.waitForTimeout(400); await q1.evaluate(() => { document.querySelectorAll('#cel-ov,.nt-ov').forEach(e => e.remove()); return __duello.inbox(); }); await q1.waitForSelector('#ma-ok'); await q1.click('#ma-ok'); await q1.waitForTimeout(3000); await inQ(q2); await q2.waitForTimeout(800);
+  await q1.evaluate(() => goToHome()); await q1.waitForTimeout(2500); await solve(q2, 0); await q2.waitForFunction(() => /Rakibin bıraktı/.test((document.getElementById('mey-card') || {}).textContent || ''), null, { timeout: 9000 }); ok('rövanş açılır; yarıda bırakan karşı tarafa bildirilir', true);
+  ok('sunucuya yazılan alanlar kurallarla aynı', badShape === 0); ok('düelloda sayfa hatası yok', !q1.errs.length && !q2.errs.length, q1.errs[0] || q2.errs[0]);
+  denied = true; await q1.evaluate(() => __duello.beat(true)); await q1.evaluate(() => { goToHome(); __meydan.create(); }); await q1.waitForTimeout(500);
+  ok('kural yayınlanmamışsa açıklama çıkar, linkle meydan okuma çalışır', await q1.evaluate(() => /sunucu ayarını/.test(document.getElementById('mey-on').textContent) && !!document.getElementById('mey-go')));
+  await q1.context().close(); await q2.context().close();
   console.log('Yolculuk (ders haritası)');
   const yp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   await yp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
