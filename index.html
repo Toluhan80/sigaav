@@ -11379,8 +11379,11 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     const api = window.__sigaCode; if (!api) return memberEnter();
     const c = api.newCode();
     gateShell(`<div style="font-size:40px">🔑</div><h2 style="font-size:20px;font-weight:800;margin:6px 0 6px">Senin kodun</h2>
-      <div id="g-code" style="font-family:monospace;font-size:24px;font-weight:900;letter-spacing:.04em;padding:14px 8px;border-radius:16px;background:#ecfdf5;border:2px dashed #059669;color:#064e3b;user-select:all">${c}</div>
-      <button id="g-copy" type="button" style="margin:10px 0 12px;padding:9px 16px;border-radius:12px;background:#f5f5f4;font-weight:800;font-size:14px">📋 Kopyala</button>
+      <label for="g-code-ed" style="display:block;text-align:left;font-size:12px;font-weight:800;margin:0 0 4px">İstersen kendi kodunu yaz (2 kelime + 4 rakam)</label>
+      <input id="g-code-ed" value="${c}" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="30" style="width:100%;box-sizing:border-box;text-align:center;font-family:monospace;font-size:21px;font-weight:900;letter-spacing:.03em;padding:13px 8px;border-radius:16px;background:#ecfdf5;border:2px dashed #059669;color:#064e3b">
+      <div id="g-code-msg" style="min-height:18px;font-size:12px;font-weight:700;margin-top:4px;color:#991b1b"></div>
+      <div style="font-size:11px;color:#78716c;text-align:left;margin-top:2px">Örnek: <b>ASLAN-KALEM-2719</b>. Kolay tahmin edilmesin: kimse bilmediği bir kodu giremez, tahmin edebilen ilerlemene bakabilir.</div>
+      <button id="g-copy" type="button" style="margin:10px 0 12px;padding:9px 16px;border-radius:12px;background:#f5f5f4;font-weight:800;font-size:14px">📋 Kopyala</button><button id="g-dice" type="button" style="margin:10px 6px 12px;padding:9px 16px;border-radius:12px;background:#f5f5f4;font-weight:800;font-size:14px">🎲 Başka öner</button>
       <div style="text-align:left;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;font-weight:600">⚠️ <b>Bu kodu unutma!</b> Bir sonraki girişlerinde bu kod istenecek. Defterine yaz, fotoğrafını çek ya da güvendiğin bir yere kaydet. Kod olmadan ilerlemene ulaşamazsın ve kodu kimseyle paylaşma.</div>
       <label for="g-name" style="display:block;text-align:left;font-size:13px;font-weight:800;margin:14px 0 4px">Adın ve soyadın</label>
       <input id="g-name" maxlength="40" autocomplete="name" placeholder="Örn. Ahmet Yılmaz" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917">
@@ -11388,10 +11391,28 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       <label style="display:flex;align-items:center;gap:8px;justify-content:center;margin:12px 0;font-size:14px;font-weight:700"><input id="g-ok" type="checkbox" style="width:20px;height:20px"> Kodumu bir yere kaydettim</label>
       <button id="g-go" type="button" disabled style="display:block;width:100%;padding:14px;border-radius:14px;background:#047857;color:#fff;font-weight:800;font-size:16px;opacity:.45;margin-bottom:8px">Devam et</button>
       <button id="g-back" type="button" style="display:block;width:100%;padding:12px;border-radius:14px;background:#f5f5f4;font-weight:700">Geri</button>`);
-    $('g-copy').onclick = () => { try { navigator.clipboard.writeText(c); $('g-copy').textContent = '✅ Kopyalandı'; } catch (e) {} };
-    const upd = () => { const on = $('g-ok').checked && $('g-name').value.trim().length >= 2; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; };
-    $('g-ok').onchange = upd; $('g-name').oninput = upd;
-    $('g-go').onclick = () => { const nm = $('g-name').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (nm.length < 2) return; api.set(c); try { window.__sigaName && window.__sigaName.set(c, nm); } catch (e) {} memberEnter(); };
+    const FOLD = { 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C', 'İ': 'I', 'ı': 'I', 'I': 'I', 'i': 'I' };
+    const fold = v => api.norm(String(v || '').replace(/[ŞşĞğÜüÖöÇçİıIi]/g, ch => FOLD[ch])).replace(/-+/g, '-');
+    const WORD_RE = /^[A-Z]{3,10}-[A-Z]{3,10}-\d{4}$/;
+    let free = false, chk = 0;
+    const cur = () => fold($('g-code-ed').value);
+    const msg = (t, ok) => { const m = $('g-code-msg'); m.textContent = t; m.style.color = ok ? '#047857' : '#991b1b'; };
+    $('g-copy').onclick = () => { try { navigator.clipboard.writeText(cur()); $('g-copy').textContent = '✅ Kopyalandı'; } catch (e) {} };
+    $('g-dice').onclick = () => { $('g-code-ed').value = api.newCode(); upd(); };
+    const upd = () => {
+      const code = cur(), my = ++chk; free = false;
+      if (!WORD_RE.test(code)) { msg(code ? 'Biçim: KELİME-KELİME-1234 (kelimeler 3-10 harf, sonda 4 rakam)' : '', false); return fin(); }
+      if (api.exists(code)) { msg('Bu kod bu cihazda zaten kayıtlı. Giriş için “Üye girişi”ni kullan.', false); return fin(); }
+      msg('Müsaitlik kontrol ediliyor…', true); fin();
+      const bk = window.__backup;
+      const done = taken => { if (my !== chk) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
+      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && r.o)); }, () => { clearTimeout(t); done(false); }); } else done(false);
+    };
+    function fin() { const on = free && $('g-ok').checked && $('g-name').value.trim().length >= 2; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
+    let tm = 0; $('g-code-ed').oninput = () => { free = false; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
+    $('g-ok').onchange = fin; $('g-name').oninput = fin;
+    $('g-go').onclick = () => { const code = cur(), nm = $('g-name').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (nm.length < 2 || !free || !WORD_RE.test(code)) return; api.set(code); try { window.__sigaName && window.__sigaName.set(code, nm); } catch (e) {} memberEnter(); };
+    upd();
     $('g-back').onclick = gateHome;
   }
   function gateLogin() {
@@ -11941,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-8';
+    const APP_VERSION = '2026.12.21-9';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-9', d: '2026-12-21', t: 'Kendi kodunu yaz', items: ['🔑 Üye kaydında artık kendi kodunu yazabilirsin (ör. ASLAN-KALEM-2719); istersen önerilen kodu da kullanabilirsin', '✅ Kod yazarken müsaitlik kontrolü yapılır; başkasına ait kod kabul edilmez', '🎲 “Başka öner” düğmesiyle yeni kod önerisi alabilirsin'] },
       { v: '2026.12.21-8', d: '2026-12-21', t: 'Yolculuk: Ders Haritası', items: ['🗺️ Ana sayfada yeni “Yolculuk” düğmesi: her fiil için Mâzî, Muzâri, Emir ve Final istasyonu olan bir yol haritası', '⭐ İstasyonu geçince 1-3 yıldız kazanırsın (%70 geç, %90 iki yıldız, %100 üç yıldız); geçtikçe sıradaki istasyon açılır', '↩️ Geri tuşu haritayı kapatır; ilerleme yedeğe ve bulut eşitlemesine dahildir'] },
       { v: '2026.12.21-7', d: '2026-12-21', t: 'Geri hareketi oyunu kapatmasın', items: ['↩️ Uygulama olarak yüklüyken geri tuşu/hareketi, oda sahibini oyundan atıp uygulamayı kapatabiliyordu. Artık oda sahibi oyundayken geri hareketi “Oyun kapatılsın mı?” diye soruyor; “İptal” dersen oyun devam ediyor'] },
       { v: '2026.12.21-6', d: '2026-12-21', t: 'Canlı oyunda oda sahibi için koruma', items: ['📱 Oda sahibi (arkadaş odasında başkan ya da öğretmen) oyun açıkken ekran artık uykuya geçmiyor; ekran uyursa tarayıcı sayfayı kapatıp herkesi odadan düşürebiliyordu', '🛡️ Oda sahibi oyun sırasında sayfayı yanlışlıkla kapatmaya/yenilemeye çalışırsa uyarı çıkıyor', '🧾 Oyun sırasında uygulama beklenmedik kapanırsa bir sonraki açılışta bildirilir ve hata kaydına yazılır'] },

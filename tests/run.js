@@ -135,6 +135,18 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await sync(DB); ok('DB de birleşmiş ilerlemeyi alır', await tot(DB) === 300);
   await fctx2.close();
   await fctx.close();
+  console.log('Kendi kodunu yazma');
+  const kp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+  await kp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+  await kp.goto('https://app.test/'); await kp.waitForTimeout(1200);
+  await kp.click('#g-new'); await kp.waitForTimeout(400);
+  await kp.fill('#g-name', 'Ali Veli'); await kp.check('#g-ok');
+  await kp.fill('#g-code-ed', 'ab'); await kp.waitForTimeout(600);
+  ok('geçersiz kodda devam kapalı', await kp.isDisabled('#g-go'));
+  await kp.fill('#g-code-ed', 'Şeker-Güneş-1234'); await kp.waitForTimeout(900);
+  ok('Türkçe harfli kod geçerli, devam açık', !(await kp.isDisabled('#g-go')));
+  await kp.click('#g-go'); await kp.waitForTimeout(1200);
+  ok('yazılan kod kaydedilir (SEKER-GUNES-1234)', await kp.evaluate(() => __sigaCode.get()) === 'SEKER-GUNES-1234');
   console.log('Yolculuk (ders haritası)');
   const yp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   await yp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
