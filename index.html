@@ -11962,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-10';
+    const APP_VERSION = '2026.12.21-11';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-11', d: '2026-12-21', t: 'Kutlama ve karşılama ekranları', items: ['🎉 Fiil tamamlama, yolun sonu, yeni ödül, rütbe atlama ve kusursuz testte animasyonlu kutlama kartı ve konfeti', '👋 Günde bir kez saate göre karşılama ve seri bilgisi', '🔇 Animasyonlar “sakin mod” ve “hareketi azalt” ayarlarında kapanır; ses kapalıysa kutlama sesi de çalmaz'] },
       { v: '2026.12.21-10', d: '2026-12-21', t: 'Avatar ve tema ödülleri', items: ['🎭 Ana sayfada yeni avatar düğmesi: puanla açılan 12 avatar ve 6 tema', '🔒 Kilitli ödüller kaç puanda açılacağını gösterir; yeni ödül açılınca bildirim gelir', '☁️ Seçimin yedeğe ve bulut eşitlemesine dahildir'] },
       { v: '2026.12.21-9', d: '2026-12-21', t: 'Kendi kodunu yaz', items: ['🔑 Üye kaydında artık kendi kodunu yazabilirsin (ör. ASLAN-KALEM-2719); istersen önerilen kodu da kullanabilirsin', '✅ Kod yazarken müsaitlik kontrolü yapılır; başkasına ait kod kabul edilmez', '🎲 “Başka öner” düğmesiyle yeni kod önerisi alabilirsin'] },
       { v: '2026.12.21-8', d: '2026-12-21', t: 'Yolculuk: Ders Haritası', items: ['🗺️ Ana sayfada yeni “Yolculuk” düğmesi: her fiil için Mâzî, Muzâri, Emir ve Final istasyonu olan bir yol haritası', '⭐ İstasyonu geçince 1-3 yıldız kazanırsın (%70 geç, %90 iki yıldız, %100 üç yıldız); geçtikçe sıradaki istasyon açılır', '↩️ Geri tuşu haritayı kapatır; ilerleme yedeğe ve bulut eşitlemesine dahildir'] },
@@ -14480,6 +14481,103 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     mount(); setTimeout(mount, 800); setTimeout(apply, 2500);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') apply(); });
     window.__skin = { apply, open: sheet, state: get, unlocked: unlockedCount };
+  })();
+  </script>
+  <!-- ========================================================= -->
+  <!-- KUTLAMA VE KARŞILAMA EKRANLARI -->
+  <!-- ========================================================= -->
+  <style id="cel-css">
+    #cel-ov{position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:20px;animation:celFade .2s ease-out both}
+    @keyframes celFade{from{opacity:0}to{opacity:1}}
+    .cel-bx{width:100%;max-width:340px;border-radius:28px;padding:26px 20px 20px;text-align:center;background:linear-gradient(160deg,#065f46,#047857 55%,#b45309);color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:celPop .45s cubic-bezier(.3,1.5,.5,1) both}
+    @keyframes celPop{from{transform:scale(.6) translateY(30px);opacity:0}to{transform:none;opacity:1}}
+    .cel-ic{font-size:76px;line-height:1.1;display:inline-block;animation:celBounce 1.1s ease-in-out .35s 2 both}
+    @keyframes celBounce{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-16px) scale(1.12) rotate(-6deg)}70%{transform:translateY(0) scale(.96) rotate(4deg)}}
+    .cel-t{font-size:22px;font-weight:900;margin-top:6px}
+    .cel-s{font-size:14px;font-weight:700;opacity:.92;margin-top:6px;line-height:1.45}
+    .cel-b{display:flex;gap:8px;margin-top:18px}
+    .cel-b button{flex:1;padding:12px;border-radius:16px;font-weight:900;font-size:14px;background:#fff;color:#065f46}
+    .cel-b button.alt{background:rgba(255,255,255,.2);color:#fff}
+    #cel-cv{position:fixed;inset:0;z-index:9850;pointer-events:none}
+    #cel-hi{position:fixed;left:50%;top:12px;z-index:9400;transform:translate(-50%,-140%);max-width:92vw;padding:11px 16px;border-radius:18px;background:linear-gradient(135deg,#065f46,#047857);color:#fff;font-weight:800;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.3);transition:transform .45s cubic-bezier(.3,1.4,.5,1);text-align:center}
+    #cel-hi.on{transform:translate(-50%,0)}
+    #cel-hi b{font-size:20px;display:inline-block;margin-right:6px}
+    html.anim-calm .cel-bx,html.anim-calm .cel-ic,html.anim-calm #cel-ov{animation:none}
+    html.anim-calm #cel-hi{transition:none}
+    @media (prefers-reduced-motion:reduce){.cel-bx,.cel-ic,#cel-ov{animation:none}#cel-hi{transition:none}}
+  </style>
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const calm = () => document.documentElement.classList.contains('anim-calm') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
+    const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+    // --- konfeti (saf canvas; yalnızca transform benzeri çizim, DOM'a dokunmaz) ---
+    function confetti(n) {
+      if (calm()) return;
+      let cv = $('cel-cv'); if (cv) cv.remove();
+      cv = document.createElement('canvas'); cv.id = 'cel-cv'; document.body.appendChild(cv);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.width = innerWidth * dpr, Hh = cv.height = innerHeight * dpr, g = cv.getContext('2d');
+      const cols = ['#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#a855f7', '#facc15', '#ec4899'];
+      const ps = Array.from({ length: n || 90 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: Hh * .45, vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 15 - 6) * dpr, s: (4 + Math.random() * 6) * dpr, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[(Math.random() * cols.length) | 0] }));
+      const t0 = performance.now();
+      (function f(t) {
+        const el = t - t0; g.clearRect(0, 0, W, Hh);
+        ps.forEach(p => { p.vy += .45 * dpr; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr; g.save(); g.globalAlpha = Math.max(0, 1 - el / 2400); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); });
+        if (el < 2400) requestAnimationFrame(f); else cv.remove();
+      })(t0);
+    }
+    // --- kart kuyruğu: aynı anda yalnız bir kutlama ---
+    const Q = []; let busy = false;
+    function show(o) { Q.push(o); if (!busy) next(); }
+    function next() {
+      const o = Q.shift(); if (!o) { busy = false; return; } busy = true;
+      const ov = document.createElement('div'); ov.id = 'cel-ov'; ov.setAttribute('role', 'dialog');
+      ov.innerHTML = '<div class="cel-bx"><div class="cel-ic">' + o.ic + '</div><div class="cel-t">' + esc(o.t) + '</div><div class="cel-s">' + esc(o.s || '') + '</div><div class="cel-b">' + (o.btn ? '<button type="button" class="alt" id="cel-go">' + esc(o.btn) + '</button>' : '') + '<button type="button" id="cel-ok">' + (o.ok || 'Harika!') + '</button></div></div>';
+      document.body.appendChild(ov);
+      try { playTone('finish'); } catch (e) {}
+      confetti(o.big ? 140 : 80);
+      const done = () => { ov.remove(); const cv = $('cel-cv'); if (cv) cv.remove(); setTimeout(next, 250); };
+      ov.querySelector('#cel-ok').onclick = done;
+      ov.onclick = e => { if (e.target === ov) done(); };
+      const go = ov.querySelector('#cel-go'); if (go) go.onclick = () => { done(); try { o.act && o.act(); } catch (e) {} };
+    }
+    // --- olaylar ---
+    window.addEventListener('siga:yol', e => {
+      const d = e.detail || {}, V = (window.VERBS && window.VERBS[d.verb]) || {};
+      if (d.all) return show({ ic: '🏆', t: 'Tüm yolu bitirdin!', s: 'Bütün fiillerin bütün istasyonlarını geçtin. Sen gerçek bir Sîga Avcısısın!', big: 1 });
+      if (d.chapterDone) return show({ ic: '🎉', t: (V.name || 'Fiil') + ' tamamlandı!', s: 'Bu fiilin dört istasyonunu da geçtin. Sıradaki fiil seni bekliyor.', big: 1 });
+      if (d.first && d.stars === 3) return show({ ic: '⭐', t: 'Tam puan!', s: 'İstasyonu üç yıldızla geçtin.' });
+    });
+    window.addEventListener('siga:unlock', () => show({ ic: '🎁', t: 'Yeni ödül açıldı!', s: 'Puanın yeni bir avatar ya da temayı açtı.', btn: 'Profilime Git', act: () => { try { window.__skin && window.__skin.open(); } catch (e) {} } }));
+    // rütbe atlama ve kusursuz test: sonuç ekranından sonra
+    function afterResult() {
+      try {
+        const c = code() || 'yerel', info = getLevelInfo(userProfile.totalScore || 0), k = 'siga_cel_lvl_' + c, prev = ls(k);
+        ls(k, String(info.index));
+        if (prev != null && info.index > +prev) show({ ic: '🎖️', t: 'Rütbe atladın!', s: info.label + (info.next ? ' • Sıradaki: ' + info.next : ''), big: 1 });
+        const meta = typeof quizCustomMeta !== 'undefined' ? quizCustomMeta : null;
+        if (!(meta && meta.id === 'yol') && questions && questions.length >= 5 && correctCount === questions.length) show({ ic: '💯', t: 'Kusursuz!', s: questions.length + ' sorunun hepsini doğru yaptın.' });
+      } catch (e) { console.error(e); }
+    }
+    const _sr = window.showResults;
+    if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); setTimeout(afterResult, 700); return r; };
+    // --- günlük karşılama ---
+    function hi() {
+      const c = code(); if (!c) return;
+      const home = $('welcome-screen'); if (!home || home.classList.contains('hidden') || $('siga-gate') || document.querySelector('.nt-ov')) return false;
+      const today = new Date().toISOString().slice(0, 10), k = 'siga_cel_hi_' + c;
+      if (ls(k) === today) return true; ls(k, today);
+      let st = 0; try { st = window.__streakDays ? window.__streakDays() : 0; } catch (e) {}
+      const h = new Date().getHours(), g = h < 6 ? '🌙 İyi geceler' : h < 12 ? '☀️ Günaydın' : h < 18 ? '👋 Hoş geldin' : '🌆 İyi akşamlar';
+      const b = document.createElement('div'); b.id = 'cel-hi'; b.innerHTML = '<b>' + g.split(' ')[0] + '</b>' + esc(g.split(' ').slice(1).join(' ')) + (st > 1 ? ' • 🔥 ' + st + ' günlük serin devam ediyor!' : '!');
+      document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('on')));
+      setTimeout(() => { b.classList.remove('on'); setTimeout(() => b.remove(), 600); }, 3800);
+      return true;
+    }
+    let tries = 0; (function poll() { if (hi() === false && ++tries < 40) setTimeout(poll, 1500); })();
+    window.__cel = { show, confetti, hi };
   })();
   </script>
 </body>
