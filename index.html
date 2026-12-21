@@ -10288,11 +10288,16 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   let wl = null;
   async function wlOn() { try { if (navigator.wakeLock && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { wl = null; } }
   function wlOff() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
-  idleAdd(() => { if (pActive()) wlOn(); else wlOff(); }, null, () => pActive() || !!wl);
+  // Oda sahibi (arkadaş odasında başkan ya da öğretmen) oyun açıkken ekran uyumasın; uyursa tarayıcı sayfayı kapatıp herkesi düşürebiliyor
+  const hostBusy = () => !!(H && role === 'host');
+  idleAdd(() => {
+    if (pActive() || hostBusy()) wlOn(); else wlOff();
+    try { if (hostBusy()) localStorage.setItem('siga_host_live', String(Date.now())); } catch (e) {}
+  }, null, () => pActive() || hostBusy() || !!wl);
   window.__wlState = () => !!wl;
   idleAdd(flushLeft, () => !!(P && P.pendLeft), () => !!P);
   window.addEventListener('popstate', () => { if (pActive()) { try { history.pushState({ lv: 1 }, ''); } catch (e) {} } });
-  window.addEventListener('beforeunload', e => { if (pActive()) { e.preventDefault(); e.returnValue = ''; return ''; } });
+  window.addEventListener('beforeunload', e => { if (pActive() || hostBusy()) { e.preventDefault(); e.returnValue = ''; return ''; } });
   document.addEventListener('contextmenu', e => { if (pActive()) e.preventDefault(); });
   (function () { const st = document.createElement('style'); st.textContent = '#live-body.pl-lock{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'; document.head.appendChild(st); })();
   const _pViewOrig = pView;
@@ -10347,6 +10352,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     if (role === 'host' && notify) setTimeout(() => { try { pr && pr.destroy(); } catch (e) {} }, 500);
     else { try { pr && pr.destroy(); } catch (e) {} }
     players = new Map(); H = null; P = null;
+    try { localStorage.removeItem('siga_host_live'); } catch (e) {}
     hostNet('off'); rcStop();
   }
   const _home = window.goToHome;
@@ -11932,9 +11938,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-5';
+    const APP_VERSION = '2026.12.21-6';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-6', d: '2026-12-21', t: 'Canlı oyunda oda sahibi için koruma', items: ['📱 Oda sahibi (arkadaş odasında başkan ya da öğretmen) oyun açıkken ekran artık uykuya geçmiyor; ekran uyursa tarayıcı sayfayı kapatıp herkesi odadan düşürebiliyordu', '🛡️ Oda sahibi oyun sırasında sayfayı yanlışlıkla kapatmaya/yenilemeye çalışırsa uyarı çıkıyor', '🧾 Oyun sırasında uygulama beklenmedik kapanırsa bir sonraki açılışta bildirilir ve hata kaydına yazılır'] },
       { v: '2026.12.21-5', d: '2026-12-21', t: 'Eşitleme hataları görünür', items: ['☁️ Yeni cihazda kodla girerken bulutta ilerleme bulunamazsa ya da buluta ulaşılamazsa sebebi artık yazıyor', '☁️ Profil Yedeği kartında eşitleme hatası (ör. sunucu izni eksik) kalıcı olarak görünüyor'] },
       { v: '2026.12.21-4', d: '2026-12-21', t: 'Aynı kodla birden fazla cihaz', items: ['📱💻 Aynı kodla istediğin kadar cihazdan girebilirsin: ilerlemen (puan, test geçmişi, tekrar kutuları) bulut üzerinden otomatik eşitlenir', '🔑 Yeni cihazda kodunu yazınca bulutta ilerlemen varsa tek onayla yüklenir', '🔀 İki cihazda da ilerleme yaptıysan puanı yüksek olan esas alınır, test geçmişi birleşir', '☁️ Profil Yedeği kartında “Şimdi Eşitle” düğmesi var'] },
       { v: '2026.12.21-3', d: '2026-12-21', t: 'Bulut yedeği düzeltmesi', items: ['☁️ Bulut yedeği, çok uzun test geçmişinde sunucunun boyut sınırını aşmayacak şekilde ayarlandı'] },
@@ -12747,7 +12754,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       wire();
     }
 
+    // Önceki oturumda oda sahibi olarak oyun açıkken uygulama kapandıysa (işletim sistemi öldürdü, çöktü ya da yenilendi) iz bırak
+    function hostCrashCheck() {
+      try {
+        const t = +localStorage.getItem('siga_host_live') || 0; if (!t) return; localStorage.removeItem('siga_host_live');
+        if (Date.now() - t > 3 * 36e5) return;
+        logErr('Canlı oyun sahibi: uygulama oyun sırasında beklenmedik kapandı/yenilendi', Math.round((Date.now() - t) / 1000) + ' sn önce');
+        setTimeout(() => { try { showToast('⚠️ Önceki canlı oyun beklenmedik şekilde kapanmıştı. Oda artık açık değil, yeniden kurabilirsin.'); } catch (e) {} }, 2500);
+      } catch (e) {}
+    }
     function boot() {
+      hostCrashCheck();
       idleAdd(nameCheck); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
       if (codeNow() && role() !== 'admin') setTimeout(pushSummary, 6000);
     }
