@@ -11941,9 +11941,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-7';
+    const APP_VERSION = '2026.12.21-8';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-8', d: '2026-12-21', t: 'Yolculuk: Ders Haritası', items: ['🗺️ Ana sayfada yeni “Yolculuk” düğmesi: her fiil için Mâzî, Muzâri, Emir ve Final istasyonu olan bir yol haritası', '⭐ İstasyonu geçince 1-3 yıldız kazanırsın (%70 geç, %90 iki yıldız, %100 üç yıldız); geçtikçe sıradaki istasyon açılır', '↩️ Geri tuşu haritayı kapatır; ilerleme yedeğe ve bulut eşitlemesine dahildir'] },
       { v: '2026.12.21-7', d: '2026-12-21', t: 'Geri hareketi oyunu kapatmasın', items: ['↩️ Uygulama olarak yüklüyken geri tuşu/hareketi, oda sahibini oyundan atıp uygulamayı kapatabiliyordu. Artık oda sahibi oyundayken geri hareketi “Oyun kapatılsın mı?” diye soruyor; “İptal” dersen oyun devam ediyor'] },
       { v: '2026.12.21-6', d: '2026-12-21', t: 'Canlı oyunda oda sahibi için koruma', items: ['📱 Oda sahibi (arkadaş odasında başkan ya da öğretmen) oyun açıkken ekran artık uykuya geçmiyor; ekran uyursa tarayıcı sayfayı kapatıp herkesi odadan düşürebiliyordu', '🛡️ Oda sahibi oyun sırasında sayfayı yanlışlıkla kapatmaya/yenilemeye çalışırsa uyarı çıkıyor', '🧾 Oyun sırasında uygulama beklenmedik kapanırsa bir sonraki açılışta bildirilir ve hata kaydına yazılır'] },
       { v: '2026.12.21-5', d: '2026-12-21', t: 'Eşitleme hataları görünür', items: ['☁️ Yeni cihazda kodla girerken bulutta ilerleme bulunamazsa ya da buluta ulaşılamazsa sebebi artık yazıyor', '☁️ Profil Yedeği kartında eşitleme hatası (ör. sunucu izni eksik) kalıcı olarak görünüyor'] },
@@ -13382,7 +13383,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); try { gorevCard(); } catch (e) { console.error(e); } return r; };
 
     // =============== 4) YEDEKLEME (JSON) ===============
-    const EXTRA = c => ({ survivalBest: 'siga_avi_survival_best_v1', kacisBest: 'siga_avi_kacis_best_v1', lb: 'siga_lb_v1_' + (c || 'yerel'), liveHist: 'siga_live_hist_' + c, morph: 'siga_morph_v1' });
+    const EXTRA = c => ({ survivalBest: 'siga_avi_survival_best_v1', kacisBest: 'siga_avi_kacis_best_v1', lb: 'siga_lb_v1_' + (c || 'yerel'), liveHist: 'siga_live_hist_' + c, morph: 'siga_morph_v1', yol: 'siga_yol_v1_' + (c || 'yerel') });
     function buildBackup() {
       const code = codeNow(), ex = EXTRA(code), extra = {};
       Object.entries(ex).forEach(([k, key]) => { try { const v = localStorage.getItem(key); if (v != null) extra[k] = v; } catch (e) {} });
@@ -14187,6 +14188,180 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (isHost) bcast({ t: 'pin', pin: gamePin, boss: nameOf(bossKey) }); else try { myConn && myConn.send({ t: 'pin', pin: gamePin }); } catch (x) {}
     });
     window.__sigaWheel = { open: () => { active ? build() : startView(); }, state: () => ({ active, isHost, members: members.length, boss: bossKey, pin }) };
+  })();
+  </script>
+  <!-- ========================================================= -->
+  <!-- DERS HARİTASI (YOLCULUK): fiil fiil ilerleyen istasyon yolu -->
+  <!-- ========================================================= -->
+  <style id="yol-css">
+    #yol-ov{position:fixed;inset:0;z-index:9500;background:linear-gradient(180deg,#ecfdf5 0%,#f0f9ff 55%,#fefce8 100%);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:none}
+    #yol-ov.on{display:block}
+    html.dark #yol-ov{background:linear-gradient(180deg,#052e2b 0%,#0c1a2e 55%,#1c1917 100%);color:#f5f5f4}
+    .yl-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.88);border-bottom:1px solid #d1fae5;backdrop-filter:blur(6px)}
+    html.dark .yl-top{background:rgba(28,25,23,.9);border-color:#134e4a}
+    .yl-x{width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid #d6d3d1;font-size:18px;font-weight:900}
+    html.dark .yl-x{background:#292524;border-color:#44403c;color:#f5f5f4}
+    .yl-ttl{flex:1;font-weight:900;font-size:17px;line-height:1.2}
+    .yl-ttl small{display:block;font-size:11px;font-weight:700;opacity:.65}
+    .yl-star-total{font-weight:900;font-size:14px;padding:6px 10px;border-radius:99px;background:#fef3c7;color:#92400e}
+    .yl-wrap{max-width:460px;margin:0 auto;padding:12px 16px 120px;position:relative}
+    .yl-wrap::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:repeating-linear-gradient(180deg,#a7f3d0 0 12px,transparent 12px 22px);border-radius:3px;opacity:.7}
+    html.dark .yl-wrap::before{background:repeating-linear-gradient(180deg,#115e59 0 12px,transparent 12px 22px)}
+    .yl-ch{position:relative;margin:26px 0 12px;padding:14px 16px;border-radius:20px;background:#fff;border:2px solid #a7f3d0;text-align:center;box-shadow:0 8px 20px rgba(5,150,105,.12)}
+    html.dark .yl-ch{background:#1c1917;border-color:#115e59}
+    .yl-ch .ar{font-size:34px;font-weight:700;line-height:1.7;color:#065f46}
+    html.dark .yl-ch .ar{color:#6ee7b7}
+    .yl-ch .nm{font-weight:900;font-size:15px}
+    .yl-ch .sb{font-size:12px;font-weight:700;opacity:.7}
+    .yl-ch .pr{margin-top:6px;font-size:12px;font-weight:900;color:#b45309}
+    .yl-row{position:relative;display:flex;justify-content:center;margin:14px 0}
+    .yl-node{position:relative;width:76px;height:76px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;border:4px solid #fff;color:#fff;background:linear-gradient(145deg,#10b981,#047857);box-shadow:0 8px 0 #065f46,0 14px 22px rgba(0,0,0,.2);transition:transform .15s}
+    .yl-node:active{transform:translateY(5px);box-shadow:0 3px 0 #065f46,0 6px 12px rgba(0,0,0,.2)}
+    .yl-node.boss{width:92px;height:92px;font-size:38px;background:linear-gradient(145deg,#f59e0b,#b45309);box-shadow:0 8px 0 #78350f,0 14px 22px rgba(0,0,0,.25)}
+    .yl-node.done{background:linear-gradient(145deg,#fbbf24,#d97706);box-shadow:0 8px 0 #92400e,0 14px 22px rgba(0,0,0,.2)}
+    .yl-node.lock{background:#a8a29e;box-shadow:0 8px 0 #78716c;color:#e7e5e4;cursor:not-allowed}
+    html.dark .yl-node{border-color:#0c0a09}
+    .yl-node.cur{animation:ylPulse 1.6s ease-in-out infinite}
+    @keyframes ylPulse{0%,100%{box-shadow:0 8px 0 #065f46,0 0 0 0 rgba(16,185,129,.55)}50%{box-shadow:0 8px 0 #065f46,0 0 0 16px rgba(16,185,129,0)}}
+    html.anim-calm .yl-node.cur{animation:none}
+    @media (prefers-reduced-motion:reduce){.yl-node.cur{animation:none}}
+    .yl-lbl{position:absolute;top:100%;margin-top:12px;white-space:nowrap;font-size:12px;font-weight:900;color:#065f46;background:rgba(255,255,255,.9);padding:1px 8px;border-radius:99px}
+    html.dark .yl-lbl{background:rgba(12,10,9,.8);color:#a7f3d0}
+    .yl-stars{position:absolute;top:-14px;font-size:14px;letter-spacing:-2px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+    .yl-row.gap{margin-bottom:34px}
+    #yol-sheet{position:fixed;left:0;right:0;bottom:0;z-index:9600;background:#fff;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.9,.3,1);max-width:520px;margin:0 auto;text-align:center}
+    #yol-sheet.on{transform:none}
+    html.dark #yol-sheet{background:#1c1917;color:#f5f5f4}
+    html.anim-calm #yol-sheet{transition:none}
+    #yol-card{margin:0 0 14px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#065f46,#047857);color:#fff;text-align:center;position:relative}
+    #yol-card.miss{background:linear-gradient(135deg,#78350f,#b45309)}
+    #yol-card .st{font-size:44px;letter-spacing:4px}
+    #yol-card .st i{font-style:normal;display:inline-block;opacity:.25;filter:grayscale(1)}
+    #yol-card .st i.on{opacity:1;filter:none;animation:ylStar .5s cubic-bezier(.3,1.8,.5,1) both}
+    @keyframes ylStar{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+    html.anim-calm #yol-card .st i.on{animation:none}
+    #yol-card .bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+    #yol-card button{padding:10px 14px;border-radius:14px;font-weight:900;font-size:13px;background:#fff;color:#065f46}
+    #yol-card button.alt{background:rgba(255,255,255,.18);color:#fff}
+    #home-yol-btn{padding:.75rem 1.1rem;border-radius:1rem;font-weight:900;font-size:.9rem;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 6px 14px rgba(217,119,6,.35);display:inline-flex;align-items:center;gap:6px}
+  </style>
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
+    const KEY = () => 'siga_yol_v1_' + (code() || 'yerel');
+    // İstasyonlar: her fiil için 3 çekim + 1 final; her istasyon farklı bir soru türü
+    const ST = [
+      { k: 'mazi', lbl: 'Mâzî', ic: '🌱', mode: 'meaning_to_siga', tense: 'mazi', n: 8, pass: 70 },
+      { k: 'muz', lbl: 'Muzâri', ic: '🌿', mode: 'ar_to_siga', tense: 'muzari', n: 8, pass: 70 },
+      { k: 'emr', lbl: 'Emir', ic: '🔥', mode: 'siga_to_meaning', tense: 'emr_hazir', n: 8, pass: 70 },
+      { k: 'final', lbl: 'Final', ic: '🏆', mode: 'ar_to_meaning', tense: 'all', n: 10, pass: 80, boss: true }
+    ];
+    let prog = {}, cur = null, lastQ = null, ownPush = false;
+    function load() { try { prog = JSON.parse(localStorage.getItem(KEY()) || '{}') || {}; } catch (e) { prog = {}; } }
+    function save() { try { localStorage.setItem(KEY(), JSON.stringify(prog)); } catch (e) {} try { if (window.__lbPush) window.__lbPush(); } catch (e) {} }
+    const verbIds = () => Object.keys(window.VERBS || {});
+    const nodes = () => { const out = []; verbIds().forEach(v => ST.forEach(s => out.push({ id: v + ':' + s.k, v, s }))); return out; };
+    const stars = (pct, pass) => pct >= 100 ? 3 : pct >= 90 ? 2 : pct >= pass ? 1 : 0;
+    const totalStars = () => { load(); return Object.values(prog).reduce((a, x) => a + ((x && x.s) || 0), 0); };
+    function unlocked(list, i) { return i === 0 || !!(prog[list[i - 1].id] && prog[list[i - 1].id].s >= 1); }
+    function makeQs(nd) {
+      const sv = [selectedTestMode, selectedVerb, selectedTense];
+      let qs = [];
+      try {
+        selectedTestMode = nd.s.mode; selectedVerb = nd.v; selectedTense = nd.s.tense;
+        qs = buildQuestions(nd.s.n) || [];
+        if (!qs.length) { selectedTense = 'all'; qs = buildQuestions(nd.s.n) || []; }
+      } catch (e) { console.error(e); qs = []; }
+      [selectedTestMode, selectedVerb, selectedTense] = sv;
+      return qs;
+    }
+    function play(nd) {
+      const qs = makeQs(nd); if (!qs.length) { showToast('⚠️ Bu istasyon için soru bulunamadı.'); return; }
+      cur = nd; close(true);
+      const V = window.VERBS[nd.v] || {};
+      window.startCustomQuiz(qs, { id: 'yol', title: 'Yolculuk: ' + (V.name || nd.v) + ' • ' + nd.s.lbl, icon: '🗺️' }, () => play(nd));
+    }
+    function sheet(nd, i, list) {
+      let sh = $('yol-sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'yol-sheet'; document.body.appendChild(sh); }
+      const V = window.VERBS[nd.v] || {}, p = prog[nd.id];
+      sh.innerHTML = '<div style="font-size:12px;font-weight:900;opacity:.6">' + esc(V.name || nd.v) + ' • ' + esc(V.sub || '') + '</div><div style="font-size:22px;font-weight:900;margin:2px 0">' + nd.s.ic + ' ' + esc(nd.s.lbl) + (nd.s.boss ? ' İstasyonu' : '') + '</div><div style="font-size:13px;font-weight:700;opacity:.8;margin-bottom:10px">' + nd.s.n + ' soru • hedef %' + nd.s.pass + (p ? ' • en iyi %' + p.b + ' ' + '⭐'.repeat(p.s) : '') + '</div><div style="display:flex;gap:8px"><button type="button" id="yl-go" class="pk-btn" style="flex:1;padding:.85rem">' + (p ? '🔁 Tekrar Oyna' : '🚀 Başla') + '</button><button type="button" id="yl-no" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div>';
+      sh.classList.add('on');
+      $('yl-go').onclick = () => { sh.classList.remove('on'); play(nd); };
+      $('yl-no').onclick = () => sh.classList.remove('on');
+    }
+    function render() {
+      load(); const list = nodes(), ov = $('yol-ov'); if (!ov) return;
+      const done = list.filter(n => prog[n.id] && prog[n.id].s >= 1).length;
+      let firstOpen = list.findIndex((n, i) => unlocked(list, i) && !(prog[n.id] && prog[n.id].s >= 1)); if (firstOpen < 0) firstOpen = list.length - 1;
+      const offs = [0, 56, 84, 56, 0, -56, -84, -56];
+      let h = '<div class="yl-top"><button type="button" class="yl-x" id="yl-close" aria-label="Kapat">✕</button><div class="yl-ttl">🗺️ Yolculuk<small>' + done + ' / ' + list.length + ' istasyon tamamlandı</small></div><div class="yl-star-total">⭐ ' + totalStars() + '</div></div><div class="yl-wrap">';
+      let vi = -1;
+      list.forEach((nd, i) => {
+        if (nd.s.k === 'mazi') {
+          vi++; const V = window.VERBS[nd.v] || {}, got = ST.filter(s => prog[nd.v + ':' + s.k] && prog[nd.v + ':' + s.k].s >= 1).length;
+          h += '<div class="yl-ch"><div class="ar arabic-text" dir="rtl">' + esc(V.arRoot || '') + '</div><div class="nm">' + esc(V.name || nd.v) + '</div><div class="sb">' + esc(V.sub || '') + ' • ' + esc(typeof getBabLabel === 'function' ? getBabLabel(V.bab) : V.bab) + '</div><div class="pr">' + got + ' / ' + ST.length + ' istasyon</div></div>';
+        }
+        const p = prog[nd.id], ok = !!(p && p.s >= 1), open = unlocked(list, i), isCur = i === firstOpen && !ok;
+        const off = offs[(vi * 4 + ST.indexOf(nd.s)) % offs.length];
+        h += '<div class="yl-row' + (nd.s.boss ? ' gap' : '') + '" style="transform:translateX(' + off + 'px)"><button type="button" class="yl-node' + (nd.s.boss ? ' boss' : '') + (ok ? ' done' : '') + (!open ? ' lock' : '') + (isCur ? ' cur' : '') + '" data-i="' + i + '" aria-label="' + esc(nd.s.lbl) + (open ? '' : ' (kilitli)') + '">' + (open ? nd.s.ic : '🔒') + (ok ? '<span class="yl-stars">' + '⭐'.repeat(p.s) + '</span>' : '') + '<span class="yl-lbl">' + esc(nd.s.lbl) + '</span></button></div>';
+      });
+      h += '<div style="text-align:center;margin-top:28px;font-weight:900;font-size:18px">' + (done === list.length ? '🎉 Tüm yolu bitirdin!' : '🏁 Devam et, yol uzun ama güzel!') + '</div></div>';
+      ov.innerHTML = h;
+      $('yl-close').onclick = () => close();
+      ov.querySelectorAll('.yl-node').forEach(b => b.onclick = () => { const i = +b.dataset.i, nd = list[i]; if (!unlocked(list, i)) { showToast('🔒 Önce önceki istasyonu tamamla.'); return; } sheet(nd, i, list); });
+      return firstOpen;
+    }
+    function open(focus) {
+      let ov = $('yol-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'yol-ov'; document.body.appendChild(ov); }
+      const fo = render(); ov.classList.add('on'); document.documentElement.style.overflow = 'hidden';
+      if (!ownPush) { try { history.pushState({ yol: 1 }, '', location.href); ownPush = true; } catch (e) {} }
+      const el = ov.querySelector('.yl-node[data-i="' + (focus != null ? focus : fo) + '"]');
+      if (el) setTimeout(() => { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
+    }
+    function close(silent) {
+      const ov = $('yol-ov'); if (ov) ov.classList.remove('on'); const sh = $('yol-sheet'); if (sh) sh.classList.remove('on');
+      document.documentElement.style.overflow = '';
+      if (ownPush) { ownPush = false; if (!silent) { try { history.back(); } catch (e) {} } }
+    }
+    window.addEventListener('popstate', () => { if (ownPush && $('yol-ov') && $('yol-ov').classList.contains('on')) { ownPush = false; close(true); } });
+    document.addEventListener('siga:screen', () => { const ov = $('yol-ov'); if (ov && ov.classList.contains('on')) close(true); });
+    // ---- sonuç: yıldız kartı ----
+    function resultCard() {
+      const old = $('yol-card');
+      const meta = typeof quizCustomMeta !== 'undefined' ? quizCustomMeta : null;
+      if (!(meta && meta.id === 'yol' && cur)) { if (old) old.remove(); return; }
+      const nd = cur, total = questions.length, ok = correctCount, pct = total ? Math.round(ok / total * 100) : 0, s = stars(pct, nd.s.pass);
+      load(); const list = nodes(), idx = list.findIndex(n => n.id === nd.id), before = prog[nd.id] || null;
+      const first = s >= 1 && !(before && before.s >= 1);
+      if (lastQ !== questions) {
+        lastQ = questions;
+        if (!before || s > before.s || pct > before.b) prog[nd.id] = { s: Math.max(s, (before && before.s) || 0), b: Math.max(pct, (before && before.b) || 0) };
+        save();
+        const chapterDone = first && ST.every(x => prog[nd.v + ':' + x.k] && prog[nd.v + ':' + x.k].s >= 1);
+        try { window.dispatchEvent(new CustomEvent('siga:yol', { detail: { id: nd.id, verb: nd.v, stars: s, pct, first, boss: !!nd.s.boss, chapterDone, all: list.every(n => prog[n.id] && prog[n.id].s >= 1), total: totalStars() } })); } catch (e) {}
+      }
+      const next = list[idx + 1], canNext = s >= 1 && next;
+      const c = old || document.createElement('div'); c.id = 'yol-card'; c.className = s >= 1 ? '' : 'miss';
+      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.8">🗺️ YOLCULUK • ' + esc((window.VERBS[nd.v] || {}).name || nd.v).toUpperCase() + ' • ' + esc(nd.s.lbl).toUpperCase() + '</div><div class="st">' + [1, 2, 3].map(k => '<i class="' + (k <= s ? 'on' : '') + '" style="animation-delay:' + (k * .18) + 's">⭐</i>').join('') + '</div><div style="font-size:26px;font-weight:900">%' + pct + ' <span style="font-size:14px;opacity:.8">(' + ok + '/' + total + ')</span></div><div style="font-size:13px;font-weight:800;margin-top:2px">' + (s >= 1 ? (first ? '✅ İstasyon tamamlandı' + (canNext ? ', yeni istasyon açıldı!' : '!') : '✅ Geçtin!') : '💪 Hedef %' + nd.s.pass + ' — bir daha dene') + '</div><div class="bt">' + (canNext ? '<button type="button" id="yc-next">▶ Sonraki İstasyon</button>' : '') + '<button type="button" id="yc-again" class="' + (canNext ? 'alt' : '') + '">🔁 Tekrar</button><button type="button" id="yc-map" class="alt">🗺️ Haritaya Dön</button></div>';
+      if (!old) { const host = document.querySelector('#result-screen > div') || $('result-screen'); if (host) host.insertBefore(c, host.firstChild); }
+      const q = id => c.querySelector(id);
+      if (q('#yc-next')) q('#yc-next').onclick = () => { load(); play(next); };
+      q('#yc-again').onclick = () => play(nd);
+      q('#yc-map').onclick = () => { try { if (typeof goToHome === 'function') goToHome(); } catch (e) {} setTimeout(() => open(canNext ? idx + 1 : idx), 80); };
+    }
+    const _sr = window.showResults;
+    if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); try { resultCard(); } catch (e) { console.error(e); } return r; };
+    // ---- ana sayfa düğmesi ----
+    function homeBtn() {
+      if ($('home-yol-btn')) return;
+      const hb = document.querySelector('#welcome-screen [onclick="quickStartNow()"]'); if (!hb || !hb.parentNode) return;
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'home-yol-btn'; b.innerHTML = '<span>🗺️</span><span>Yolculuk</span>'; b.onclick = () => open();
+      hb.parentNode.appendChild(b);
+    }
+    homeBtn(); setTimeout(homeBtn, 800); try { idleAdd(homeBtn); } catch (e) {}
+    window.__yol = { open, close, totalStars, nodes, play, state: () => { load(); return JSON.parse(JSON.stringify(prog)); } };
   })();
   </script>
 </body>

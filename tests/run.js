@@ -135,6 +135,26 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await sync(DB); ok('DB de birleşmiş ilerlemeyi alır', await tot(DB) === 300);
   await fctx2.close();
   await fctx.close();
+  console.log('Yolculuk (ders haritası)');
+  const yp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+  await yp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+  await yp.goto('https://app.test/'); await yp.waitForTimeout(1200);
+  ok('Yolculuk düğmesi ana sayfada', await yp.evaluate(() => !!document.getElementById('home-yol-btn')));
+  await yp.evaluate(() => __yol.open()); await yp.waitForTimeout(300);
+  ok('80 istasyon, yalnız ilki açık', await yp.evaluate(() => document.querySelectorAll('.yl-node').length === 80 && document.querySelectorAll('.yl-node:not(.lock)').length === 1));
+  await yp.evaluate(() => __yol.play(__yol.nodes()[0])); await yp.waitForTimeout(500);
+  const ynq = await yp.evaluate(() => questions.length);
+  for (let i = 0; i < ynq; i++) {
+    await yp.evaluate(() => { const q = questions[currentIdx], bt = document.querySelectorAll('#options-grid .option-btn'); if (bt[q.correctIdx]) bt[q.correctIdx].click(); });
+    await yp.waitForTimeout(220);
+    await yp.evaluate(() => { const n = document.getElementById('next-btn'); if (n && !n.disabled) n.click(); }); await yp.waitForTimeout(220);
+  }
+  await yp.waitForTimeout(700);
+  ok('tam doğru → 3 yıldız kaydedilir', await yp.evaluate(() => (__yol.state()['nasara:mazi'] || {}).s === 3));
+  ok('sonuç ekranında yıldız kartı var', await yp.evaluate(() => !!document.getElementById('yol-card')));
+  await yp.evaluate(() => { goToHome(); __yol.open(); }); await yp.waitForTimeout(300);
+  ok('ikinci istasyon açıldı', await yp.evaluate(() => document.querySelectorAll('.yl-node:not(.lock)').length === 2));
+  ok('ilerleme yedeğe dahil', await yp.evaluate(() => { const b = __backup.buildBackup(); return !!(b.extra && b.extra.yol); }));
   await b.close();
   console.log(fails ? '\n' + fails + ' TEST BAŞARISIZ' : '\nTüm testler geçti'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
