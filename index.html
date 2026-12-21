@@ -11962,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-12';
+    const APP_VERSION = '2026.12.21-13';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-13', d: '2026-12-21', t: 'Sade ana sayfa ve açılış seçimi', items: ['🚪 Uygulama her açıldığında “Ders Çalış” ya da “Oyun Oyna” seçimi sorulur', '📚 Ders Çalış: “Devam Et” (kaldığın Yolculuk istasyonu), Yolculuk, Quiz Kur, tablolar, gramer', '🎮 Oyun Oyna: Meydan Oku, Canlı Oyun, Arkadaş Odası, Sıralama ve diğer oyunlar', '🧹 Arama kutusu, başlık ve ayrı düğmeler ana sayfadan kaldırıldı (arama alt menüde). Yönetici ekranı değişmedi'] },
       { v: '2026.12.21-12', d: '2026-12-21', t: 'Meydan okuma', items: ['⚔️ Ana sayfada yeni “Meydan Oku” düğmesi: soru türü, fiil ve soru sayısını seç, önce sen çöz, linki arkadaşına gönder', '🎯 Arkadaşın linki açınca AYNI soruları AYNI sırayla çözer; sonuçlar yan yana karşılaştırılır (eşitlikte puan belirler)', '🔁 Kaybeden ya da kazanan “Karşı Meydan Oku” ile yeni bir düello başlatabilir; adın gizli kalır, yalnızca maskeli kod görünür'] },
       { v: '2026.12.21-11', d: '2026-12-21', t: 'Kutlama ve karşılama ekranları', items: ['🎉 Fiil tamamlama, yolun sonu, yeni ödül, rütbe atlama ve kusursuz testte animasyonlu kutlama kartı ve konfeti', '👋 Günde bir kez saate göre karşılama ve seri bilgisi', '🔇 Animasyonlar “sakin mod” ve “hareketi azalt” ayarlarında kapanır; ses kapalıysa kutlama sesi de çalmaz'] },
       { v: '2026.12.21-10', d: '2026-12-21', t: 'Avatar ve tema ödülleri', items: ['🎭 Ana sayfada yeni avatar düğmesi: puanla açılan 12 avatar ve 6 tema', '🔒 Kilitli ödüller kaç puanda açılacağını gösterir; yeni ödül açılınca bildirim gelir', '☁️ Seçimin yedeğe ve bulut eşitlemesine dahildir'] },
@@ -14386,7 +14387,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       hb.parentNode.appendChild(b);
     }
     homeBtn(); setTimeout(homeBtn, 800); try { idleAdd(homeBtn); } catch (e) {}
-    window.__yol = { open, close, totalStars, nodes, play, state: () => { load(); return JSON.parse(JSON.stringify(prog)); } };
+    window.__yol = { open, close, totalStars, nodes, play, next: () => { load(); const l = nodes(); for (let i = 0; i < l.length; i++) if (unlocked(l, i) && !(prog[l[i].id] && prog[l[i].id].s >= 1)) return l[i]; return null; }, state: () => { load(); return JSON.parse(JSON.stringify(prog)); } };
   })();
   </script>
   <!-- ========================================================= -->
@@ -14566,7 +14567,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); setTimeout(afterResult, 700); return r; };
     // --- günlük karşılama ---
     function hi() {
-      const c = code(); if (!c) return;
+      const c = code(); if (!c) return; if (window.__lnc && window.__lnc.on()) return true;
       const home = $('welcome-screen'); if (!home || home.classList.contains('hidden') || $('siga-gate') || document.querySelector('.nt-ov')) return false;
       const today = new Date().toISOString().slice(0, 10), k = 'siga_cel_hi_' + c;
       if (ls(k) === today) return true; ls(k, today);
@@ -14722,6 +14723,101 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     homeBtn(); setTimeout(homeBtn, 900); try { idleAdd(homeBtn); } catch (e) {}
     readHash();
     window.__meydan = { create: createSheet, link, makeQs, rng, state: () => ({ ch, role }) };
+  })();
+  </script>
+  <!-- ========================================================= -->
+  <!-- YENİ ANA SAYFA: açılış seçimi (Ders Çalış / Oyun Oyna) + sade ana sayfa -->
+  <!-- ========================================================= -->
+  <style id="hm2-css">
+    html.hm2 #home-search, html.hm2 [onclick="quickStartNow()"], html.hm2 #home-yol-btn, html.hm2 #home-mey-btn, html.hm2 #welcome-screen h1, html.hm2 #welcome-screen h1 + p{display:none!important}
+    html.hm2 #home-hdr{margin-bottom:1rem}
+    #lnc-ov{position:fixed;inset:0;z-index:9300;overflow-y:auto;background:linear-gradient(180deg,#f6f1e6,#ecfdf5);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;animation:lncIn .35s ease-out both}
+    html.dark #lnc-ov{background:linear-gradient(180deg,#0c0a09,#052e2b);color:#f5f5f4}
+    @keyframes lncIn{from{opacity:0}to{opacity:1}}
+    html.anim-calm #lnc-ov{animation:none}
+    .lnc-w{width:100%;max-width:400px;text-align:center}
+    .lnc-w .em{font-size:56px;line-height:1.1}
+    .lnc-w h1{font-size:26px;font-weight:900;margin-top:6px}
+    .lnc-w .sub{font-size:13px;font-weight:700;opacity:.65;margin-top:2px}
+    .lnc-w .q{font-size:17px;font-weight:900;margin:26px 0 16px}
+    .lnc-b{display:block;width:100%;border-radius:30px;padding:26px 18px;margin-bottom:18px;color:#fff;text-align:center;transition:transform .12s}
+    .lnc-b:active{transform:translateY(6px)}
+    .lnc-b span{display:block;font-size:52px;line-height:1.1}
+    .lnc-b b{display:block;font-size:26px;font-weight:900;margin-top:4px}
+    .lnc-b small{display:block;font-size:13px;font-weight:700;opacity:.92;margin-top:4px}
+    .lnc-s{background:linear-gradient(145deg,#065f46,#047857);box-shadow:0 9px 0 #064e3b,0 16px 26px rgba(6,95,70,.3)}
+    .lnc-s:active{box-shadow:0 3px 0 #064e3b}
+    .lnc-g{background:linear-gradient(145deg,#e11d48,#be123c);box-shadow:0 9px 0 #881337,0 16px 26px rgba(190,18,60,.3)}
+    .lnc-g:active{box-shadow:0 3px 0 #881337}
+    .hm2-top{border-radius:26px;padding:18px;text-align:center;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25),0 14px 24px rgba(0,0,0,.15)}
+    .hm2-top small{display:block;font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.88}
+    .hm2-top h3{font-size:22px;font-weight:900;margin:4px 0 2px}
+    .hm2-top p{font-size:13px;font-weight:700;opacity:.92}
+    .hm2-top .go{display:block;width:100%;margin-top:12px;padding:13px;border-radius:16px;background:#fff;font-weight:900;font-size:16px}
+    .hm2-st{background:linear-gradient(145deg,#065f46,#047857)}.hm2-st .go{color:#065f46}
+    .hm2-gm{background:linear-gradient(145deg,#e11d48,#be123c)}.hm2-gm .go{color:#be123c}
+    .hm2-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:18px;background:#fff;border:1px solid #e7e5e4;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+    .hm2-card:active{transform:scale(.98)}
+    html.dark .hm2-card{background:#1c1917;border-color:#44403c;color:#f5f5f4}
+    .hm2-card .ic{font-size:28px;flex:none}.hm2-card b{display:block;font-size:15px;font-weight:900}.hm2-card small{display:block;font-size:12px;font-weight:600;opacity:.7;margin-top:1px}
+    .hm2-card .ar{margin-left:auto;opacity:.4;font-weight:900}
+  </style>
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const isMember = () => { try { return sessionStorage.getItem('siga_role') === 'member'; } catch (e) { return false; } };
+    let done = /[#&](gorev|meydan)=/.test(location.hash), shown = false;
+    const call = (fn, ...a) => { try { const f = typeof fn === 'string' ? fn.split('.').reduce((o, k) => o && o[k], window) : fn; if (typeof f === 'function') return f(...a); showToast('⚠️ Bu özellik şu an açılamadı.'); } catch (e) { console.error(e); } };
+    // ---- açılış seçimi ----
+    function pick(tab) { const o = $('lnc-ov'); if (o) o.remove(); window.__lncOn = false; try { goToHome(tab); } catch (e) { try { openWelcomeHub(tab); } catch (e2) {} } try { render(); } catch (e) {} }
+    function launcher() {
+      const ov = document.createElement('div'); ov.id = 'lnc-ov'; window.__lncOn = true;
+      let st = 0; try { st = window.__streakDays ? window.__streakDays() : 0; } catch (e) {}
+      const h = new Date().getHours(), g = h < 6 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'Hoş geldin' : 'İyi akşamlar';
+      ov.innerHTML = '<div class="lnc-w"><div class="em">' + (st > 1 ? '🔥' : '🌿') + '</div><h1>' + g + '! 👋</h1><div class="sub">' + (st > 1 ? st + ' günlük serin devam ediyor' : 'Hadi bugün de bir şeyler öğrenelim') + '</div><div class="q">Bugün ne yapmak istersin?</div>' +
+        '<button type="button" class="lnc-b lnc-s" id="lnc-s"><span>📚</span><b>Ders Çalış</b><small>Yolculuk, tablolar, gramer, tekrar</small></button>' +
+        '<button type="button" class="lnc-b lnc-g" id="lnc-g"><span>🎮</span><b>Oyun Oyna</b><small>Arkadaşlarınla yarış, canlı oyunlar</small></button></div>';
+      document.body.appendChild(ov);
+      $('lnc-s').onclick = () => pick('study'); $('lnc-g').onclick = () => pick('game');
+    }
+    function tick() {
+      if (done) return;
+      if (!isMember()) { return; }
+      if ($('siga-gate') || document.querySelector('.nt-ov')) return;
+      const home = $('welcome-screen'); if (!home || home.classList.contains('hidden')) return;
+      done = true; shown = true; launcher();
+    }
+    // ---- sade ana sayfa ----
+    function card(ic, t, sub, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'hm2-card hm2-added'; b.innerHTML = '<span class="ic">' + ic + '</span><span><b>' + esc(t) + '</b><small>' + esc(sub) + '</small></span><span class="ar">›</span>'; b.onclick = fn; return b; }
+    function render() {
+      const root = document.documentElement; if (!isMember()) { root.classList.remove('hm2'); return; } root.classList.add('hm2');
+      const st = $('welcome-hub-study'), gm = $('welcome-hub-game'); if (!st || !gm) return;
+      // Ders Çalış: Devam Et + Yolculuk
+      let top = $('hm2-st'); if (top) top.remove();
+      let nx = null; try { nx = window.__yol && window.__yol.next(); } catch (e) {}
+      const V = nx ? (window.VERBS[nx.v] || {}) : null;
+      top = document.createElement('div'); top.id = 'hm2-st'; top.className = 'hm2-top hm2-st';
+      top.innerHTML = '<small>' + (nx ? 'KALDIĞIN YERDEN' : 'HAZIR MISIN?') + '</small><h3>' + (nx ? nx.s.ic + ' ' + esc(V.name || nx.v) + ' • ' + esc(nx.s.lbl) : '🚀 Hızlı Test') + '</h3><p>' + (nx ? nx.s.n + ' soru' : '10 soruluk hızlı test') + '</p><button type="button" class="go" id="hm2-go">▶ Devam Et</button>';
+      st.insertBefore(top, st.children[1] || null);
+      $('hm2-go').onclick = () => { if (nx) call(window.__yol && window.__yol.play, nx); else call('quickStartNow'); };
+      const srs = $('srs-card'); if (srs && srs.parentNode !== st) { const g0 = st.querySelector('.grid'); if (g0) st.insertBefore(srs, g0); }
+      const sg = st.querySelector('.grid'); if (sg) { sg.querySelectorAll('.hm2-added').forEach(e => e.remove()); sg.insertBefore(card('🗺️', 'Yolculuk', 'Fiil fiil istasyonları geç, yıldız topla', () => call('__yol.open')), sg.firstChild); }
+      // Oyun Oyna: Meydan Oku + oyunlar
+      let gt = $('hm2-gm'); if (gt) gt.remove();
+      gt = document.createElement('div'); gt.id = 'hm2-gm'; gt.className = 'hm2-top hm2-gm';
+      gt.innerHTML = '<small>ARKADAŞLARINLA</small><h3>⚔️ Meydan Oku</h3><p>Aynı soruları çöz, kim kazanacak?</p><button type="button" class="go" id="hm2-mey">⚔️ Başla</button>';
+      gm.insertBefore(gt, gm.children[1] || null);
+      $('hm2-mey').onclick = () => call('__meydan.create');
+      const gg = gm.querySelector('.grid'); if (gg) { gg.querySelectorAll('.hm2-added').forEach(e => e.remove());
+        [card('📱', 'Canlı Oyun', 'Sınıf odasına katıl ya da kur', () => call('openLiveMenu')), card('🎡', 'Arkadaş Odası', 'Çark ve arkadaşlarla oyun', () => call('__sigaWheel.open')), card('🏆', 'Sıralama', 'Haftalık kürsü', () => call('openLeaderboard'))].reverse().forEach(c => gg.insertBefore(c, gg.firstChild)); }
+    }
+    const _hub = window.openWelcomeHub;
+    if (typeof _hub === 'function') window.openWelcomeHub = function () { const r = _hub.apply(this, arguments); try { render(); } catch (e) {} return r; };
+    window.addEventListener('siga:yol', () => setTimeout(render, 300));
+    setInterval(() => { tick(); if (isMember() && !document.documentElement.classList.contains('hm2')) render(); }, 1200);
+    setTimeout(() => { tick(); render(); }, 600);
+    window.__lnc = { on: () => !!window.__lncOn, pick, render, shown: () => shown };
   })();
   </script>
 </body>
