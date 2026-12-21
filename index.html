@@ -11387,7 +11387,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       <div style="text-align:left;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;font-weight:600">⚠️ <b>Bu kodu unutma!</b> Bir sonraki girişlerinde bu kod istenecek. Defterine yaz, fotoğrafını çek ya da güvendiğin bir yere kaydet. Kod olmadan ilerlemene ulaşamazsın ve kodu kimseyle paylaşma.</div>
       <label for="g-name" style="display:block;text-align:left;font-size:13px;font-weight:800;margin:14px 0 4px">Adın ve soyadın</label>
       <input id="g-name" maxlength="40" autocomplete="name" placeholder="Örn. Ahmet Yılmaz" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917">
-      <div style="text-align:left;font-size:11px;color:#78716c;margin-top:4px">Yalnızca öğretmenin görür; sıralamada görünmez.</div>
+      <div style="text-align:left;font-size:11px;color:#78716c;margin-top:4px">Sıralamada diğer öğrenciler de adını ve soyadını görür.</div>
       <label style="display:flex;align-items:center;gap:8px;justify-content:center;margin:12px 0;font-size:14px;font-weight:700"><input id="g-ok" type="checkbox" style="width:20px;height:20px"> Kodumu bir yere kaydettim</label>
       <button id="g-go" type="button" disabled style="display:block;width:100%;padding:14px;border-radius:14px;background:#047857;color:#fff;font-weight:800;font-size:16px;opacity:.45;margin-bottom:8px">Devam et</button>
       <button id="g-back" type="button" style="display:block;width:100%;padding:12px;border-radius:14px;background:#f5f5f4;font-weight:700">Geri</button>`);
@@ -11411,7 +11411,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     function fin() { const on = free && $('g-ok').checked && $('g-name').value.trim().length >= 2; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
     let tm = 0; $('g-code-ed').oninput = () => { free = false; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
     $('g-ok').onchange = fin; $('g-name').oninput = fin;
-    $('g-go').onclick = () => { const code = cur(), nm = $('g-name').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (nm.length < 2 || !free || !WORD_RE.test(code)) return; api.set(code); try { window.__sigaName && window.__sigaName.set(code, nm); } catch (e) {} memberEnter(); };
+    $('g-go').onclick = () => { const code = cur(), nm = $('g-name').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (nm.length < 2 || !free || !WORD_RE.test(code)) return; api.set(code); try { localStorage.setItem('siga_lb_name_ok_' + code, '1'); window.__sigaName && window.__sigaName.set(code, nm); } catch (e) {} memberEnter(); };
     upd();
     $('g-back').onclick = gateHome;
   }
@@ -11962,9 +11962,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-13';
+    const APP_VERSION = '2026.12.22-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-1', d: '2026-12-22', t: 'Sıralamada ad soyad', items: ['🏆 Sıralamada kod yerine ad ve soyad görünür', '👀 Adın diğer öğrencilere de görünür; daha önce adını yazdıysan bunu bir kez haber veririz'] },
       { v: '2026.12.21-13', d: '2026-12-21', t: 'Sade ana sayfa ve açılış seçimi', items: ['🚪 Uygulama her açıldığında “Ders Çalış” ya da “Oyun Oyna” seçimi sorulur', '📚 Ders Çalış: “Devam Et” (kaldığın Yolculuk istasyonu), Yolculuk, Quiz Kur, tablolar, gramer', '🎮 Oyun Oyna: Meydan Oku, Canlı Oyun, Arkadaş Odası, Sıralama ve diğer oyunlar', '🧹 Arama kutusu, başlık ve ayrı düğmeler ana sayfadan kaldırıldı (arama alt menüde). Yönetici ekranı değişmedi'] },
       { v: '2026.12.21-12', d: '2026-12-21', t: 'Meydan okuma', items: ['⚔️ Ana sayfada yeni “Meydan Oku” düğmesi: soru türü, fiil ve soru sayısını seç, önce sen çöz, linki arkadaşına gönder', '🎯 Arkadaşın linki açınca AYNI soruları AYNI sırayla çözer; sonuçlar yan yana karşılaştırılır (eşitlikte puan belirler)', '🔁 Kaybeden ya da kazanan “Karşı Meydan Oku” ile yeni bir düello başlatabilir; adın gizli kalır, yalnızca maskeli kod görünür'] },
       { v: '2026.12.21-11', d: '2026-12-21', t: 'Kutlama ve karşılama ekranları', items: ['🎉 Fiil tamamlama, yolun sonu, yeni ödül, rütbe atlama ve kusursuz testte animasyonlu kutlama kartı ve konfeti', '👋 Günde bir kez saate göre karşılama ve seri bilgisi', '🔇 Animasyonlar “sakin mod” ve “hareketi azalt” ayarlarında kapanır; ses kapalıysa kutlama sesi de çalmaz'] },
@@ -12267,7 +12268,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const FB = () => window.__sigaFB || null;
     const lbUrl = id => { const f = FB(); return 'https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/leaderboard' + (id ? '/' + id : '') ; };
     async function sha(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('siga:' + s)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return 'h' + (h >>> 0).toString(16); } }
-    const label = c => { const p = String(c).split('-'); return p.length >= 2 ? p[0] + '-' + p[1] + '-••' + String(p[2] || '').slice(-2) : c; };
+    const label = c => { try { const n = window.__sigaName && window.__sigaName.get(c); if (n && localStorage.getItem('siga_lb_name_ok_' + c) === '1') return n; } catch (e) {} return 'İsimsiz oyuncu'; };
     function dayStreak() { try { if (typeof window.__streakDays === 'function') return window.__streakDays(); } catch (e) {} return 0; }
     let pushT = null;
     function lbPush() {
@@ -12288,7 +12289,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         for (let i = 0; i < 5; i++) {
           const r = await fetch(lbUrl('') + '?pageSize=300&key=' + f.apiKey + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { cache: 'no-store', signal: ac ? ac.signal : undefined });
           if (!r.ok) throw new Error(r.status === 403 ? 'Sıralama henüz açılmadı (öğretmenin Firestore kuralını güncellemesi gerekiyor).' : 'Sunucu yanıtı: ' + r.status);
-          const j = await r.json(); (j.documents || []).forEach(dc => { const F = dc.fields || {}, g = k => F[k] ? (F[k].integerValue != null ? +F[k].integerValue : F[k].stringValue) : null; out.push({ id: dc.name.split('/').pop(), lbl: g('lbl') || '?', w: g('w') || 0, wk: g('wk') || '', m: g('m') || 0, mo: g('mo') || '', pw: g('pw') || 0, best: g('best') || 0, ds: g('ds') || 0, tot: g('tot') || 0, rk: g('rk') || '', t: g('t') || 0 }); });
+          const j = await r.json(); (j.documents || []).forEach(dc => { const F = dc.fields || {}, g = k => F[k] ? (F[k].integerValue != null ? +F[k].integerValue : F[k].stringValue) : null; out.push({ id: dc.name.split('/').pop(), lbl: /-••\d{0,2}$/.test(g('lbl') || '') ? 'İsimsiz oyuncu' : (g('lbl') || 'İsimsiz oyuncu'), w: g('w') || 0, wk: g('wk') || '', m: g('m') || 0, mo: g('mo') || '', pw: g('pw') || 0, best: g('best') || 0, ds: g('ds') || 0, tot: g('tot') || 0, rk: g('rk') || '', t: g('t') || 0 }); });
           tok = j.nextPageToken || ''; if (!tok) break;
         }
       } finally { clearTimeout(tm); }
@@ -12404,7 +12405,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const rest = list.slice(3, 50);
         const rowH = (x, i, d) => `<div class="lb-row ${x.id === myId ? 'me' : ''}" style="animation-delay:${d}s" data-w="${Math.max(4, Math.round(x.v / top * 100))}">
             <span class="lb-fill"></span><span class="lb-rank">${i + 1}</span>
-            <div style="flex:1;min-width:0"><div style="font-family:monospace;font-weight:900;font-size:13px">${esc(x.lbl)}${x.id === myId ? '<span class="lb-sen">SEN</span>' : ''} ${trendH(x)} ${badgeH(x, d + .3)}</div>
+            <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:13px">${esc(x.lbl)}${x.id === myId ? '<span class="lb-sen">SEN</span>' : ''} ${trendH(x)} ${badgeH(x, d + .3)}</div>
             <div class="nt-sub" style="font-size:11px;color:#78716c">${esc(x.rk)}</div></div>
             <b style="font-size:15px" data-cu="${x.v}" data-cd="${d + .15}">0</b></div>`;
         let mine = '';
@@ -12549,25 +12550,33 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const NAME_KEY = 'siga_name_v1';
     window.__sigaName = {
       get: c => (rd(NAME_KEY, {})[c || codeNow()] || ''),
-      set: (c, n) => { const m = rd(NAME_KEY, {}); m[c] = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40); wr(NAME_KEY, m); setTimeout(pushSummary, 300); }
+      set: (c, n) => { const m = rd(NAME_KEY, {}); m[c] = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40); wr(NAME_KEY, m); setTimeout(pushSummary, 300); setTimeout(() => { try { window.__lbPush && window.__lbPush(); } catch (e) {} }, 400); }
     };
     function askName() {
       if ($('rs-name-ov')) return;
       const ov = document.createElement('div'); ov.id = 'rs-name-ov'; ov.className = 'nt-ov';
       ov.innerHTML = `<div class="nt-card" style="text-align:center"><div style="font-size:40px">👋</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Adını yazar mısın?</h2>
-        <p class="nt-sub" style="font-size:13px;color:#57534e;margin:0 0 12px">Öğretmenin, çözdüğün testleri kimin çözdüğünü görebilsin. Adın yalnızca öğretmene görünür, sıralamada çıkmaz.</p>
+        <p class="nt-sub" style="font-size:13px;color:#57534e;margin:0 0 12px">Öğretmenin, çözdüğün testleri kimin çözdüğünü görebilsin. Adın ve soyadın sıralamada diğer öğrencilere de görünür.</p>
         <input id="rs-name-in" maxlength="40" autocomplete="name" placeholder="Adın ve soyadın" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917;text-align:center">
         <div id="rs-name-err" style="min-height:18px;font-size:12px;font-weight:700;color:#be123c;margin:6px 0"></div>
         <button id="rs-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Kaydet</button></div>`;
       document.body.appendChild(ov);
-      const go = () => { const v = $('rs-name-in').value.trim(); if (v.length < 2) { $('rs-name-err').textContent = 'En az 2 harf yaz.'; return; } window.__sigaName.set(codeNow(), v); ov.remove(); if (window.showToast) window.showToast('✅ Teşekkürler, ' + v.split(' ')[0] + '!'); };
+      const go = () => { const v = $('rs-name-in').value.trim(); if (v.length < 2) { $('rs-name-err').textContent = 'En az 2 harf yaz.'; return; } try { localStorage.setItem('siga_lb_name_ok_' + codeNow(), '1'); } catch (e) {} window.__sigaName.set(codeNow(), v); ov.remove(); if (window.showToast) window.showToast('✅ Teşekkürler, ' + v.split(' ')[0] + '!'); };
       $('rs-name-go').onclick = go; $('rs-name-in').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('rs-name-in') && $('rs-name-in').focus(), 80);
     }
     function nameCheck() {
-      const c = codeNow(); if (!c || role() === 'admin' || window.__sigaName.get(c)) return;
+      const c = codeNow(); if (!c || role() === 'admin') return;
+      let seen = false; try { seen = localStorage.getItem('siga_lb_name_ok_' + c) === '1'; } catch (e) {}
+      const has = !!window.__sigaName.get(c); if (has && seen) return;
       const ws = $('welcome-screen');
       if ($('siga-gate') || $('siga-panel') || !ws || ws.classList.contains('hidden') || /katil=/.test(location.hash) || document.querySelector('.nt-ov')) return;
-      askName();
+      if (has) lbNotice(c); else askName();
+    }
+    function lbNotice(c) {
+      const ov = document.createElement('div'); ov.id = 'lb-name-ov'; ov.className = 'nt-ov';
+      ov.innerHTML = '<div class="nt-card" style="text-align:center"><div style="font-size:40px">🏆</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Sıralamada artık adın görünecek</h2><p style="font-size:13px;margin:0 0 12px">Kod yerine adın ve soyadın yazacak; diğer öğrenciler de görecek.</p><button id="lb-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Tamam</button></div>';
+      document.body.appendChild(ov);
+      $('lb-name-go').onclick = () => { try { localStorage.setItem('siga_lb_name_ok_' + c, '1'); } catch (e) {} ov.remove(); try { window.__lbPush && window.__lbPush(); } catch (e) {} };
     }
 
     // ---------- sonuçlar: kuyruk + gönderim ----------

@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const SEED = `localStorage.setItem("siga_seen_ver",JSON.stringify("9999"));localStorage.setItem("siga_avi_ogrenci_kodu",JSON.stringify("KARTAL-YILDIZ-4821"));localStorage.setItem("siga_name_v1",JSON.stringify({"KARTAL-YILDIZ-4821":"Ö"}));document.documentElement.classList.add("anim-calm")`;
+const SEED = `localStorage.setItem("siga_lb_name_ok_KARTAL-YILDIZ-4821","1");localStorage.setItem("siga_seen_ver",JSON.stringify("9999"));localStorage.setItem("siga_avi_ogrenci_kodu",JSON.stringify("KARTAL-YILDIZ-4821"));localStorage.setItem("siga_name_v1",JSON.stringify({"KARTAL-YILDIZ-4821":"Ö"}));document.documentElement.classList.add("anim-calm")`;
 const page0 = HTML.replace(/apiKey: '[^']*'/, "apiKey: ''").replace('<head>', '<head><script>' + SEED + '</script>');
 const FAKE_PEER = `(function(){const bc=new BroadcastChannel('fp');class C{constructor(p,t,i){this.p=p;this.peer=t;this.cid=i;this.h={};this.open=false}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}emit(e,a){(this.h[e]||[]).forEach(f=>f(a))}send(m){bc.postMessage({kind:'data',to:this.peer,from:this.p.id,cid:this.cid,payload:JSON.parse(JSON.stringify(m))})}close(){bc.postMessage({kind:'close',to:this.peer,cid:this.cid});this.emit('close')}}
 class P{constructor(id){this.id=id||('r'+Math.random().toString(36).slice(2));this.h={};this.cs={};bc.addEventListener('message',e=>{const d=e.data;if(d.to!==this.id)return;if(d.kind==='conn'){const c=new C(this,d.from,d.cid);c.open=true;this.cs[d.cid]=c;this.emit('connection',c);bc.postMessage({kind:'ack',to:d.from,cid:d.cid,from:this.id})}else if(d.kind==='ack'){const c=this.cs[d.cid];if(c){c.open=true;c.emit('open')}}else if(d.kind==='data'){const c=this.cs[d.cid];if(c)c.emit('data',d.payload)}else if(d.kind==='close'){const c=this.cs[d.cid];if(c)c.emit('close')}});setTimeout(()=>this.emit('open',this.id),30)}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}emit(e,a){(this.h[e]||[]).forEach(f=>f(a))}connect(t){const i='c'+Math.random().toString(36).slice(2);const c=new C(this,t,i);this.cs[i]=c;bc.postMessage({kind:'conn',to:t,from:this.id,cid:i});return c}destroy(){}reconnect(){}}window.Peer=P})();`;
@@ -218,6 +218,15 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await ap.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
   await ap.goto('https://app.test/'); await ap.waitForTimeout(2800);
   ok('girişsiz/yönetici görünümünde seçim ekranı ve sade ana sayfa yok', await ap.evaluate(() => !document.getElementById('lnc-ov') && !document.documentElement.classList.contains('hm2')));
+  console.log('Sıralamada ad soyad');
+  const nctx = await b.newContext({ viewport: { width: 390, height: 800 } }); const sent = [];
+  await nctx.route(/^https?:/, r => { const rq = r.request(); if (rq.url() === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }); if (rq.url().includes('documents/leaderboard') && rq.method() === 'PATCH') { sent.push(JSON.parse(rq.postData()).fields.lbl.stringValue); return r.fulfill({ contentType: 'application/json', body: '{}' }); } return r.fulfill({ status: 404, body: '' }); });
+  const np = await nctx.newPage(); await np.goto('https://app.test/'); await np.waitForTimeout(1200);
+  await np.evaluate(() => { document.getElementById('siga-gate')?.remove(); __sigaCode.set('ASLAN-KALEM-4321'); __sigaName.set('ASLAN-KALEM-4321', 'Ali Veli'); __lbPush(); }); await np.waitForTimeout(2500);
+  ok('bildirim görülmeden ad da kod da gönderilmez', sent.length > 0 && sent.every(x => x === 'İsimsiz oyuncu'));
+  await np.evaluate(() => { localStorage.setItem('siga_lb_name_ok_ASLAN-KALEM-4321', '1'); __lbPush(); }); await np.waitForTimeout(2200);
+  ok('bildirimden sonra sıralamaya ad soyad gönderilir', sent[sent.length - 1] === 'Ali Veli');
+  await nctx.close();
   console.log('Yolculuk (ders haritası)');
   const yp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   await yp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
