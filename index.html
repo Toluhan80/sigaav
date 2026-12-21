@@ -10290,6 +10290,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function wlOff() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
   // Oda sahibi (arkadaş odasında başkan ya da öğretmen) oyun açıkken ekran uyumasın; uyursa tarayıcı sayfayı kapatıp herkesi düşürebiliyor
   const hostBusy = () => !!(H && role === 'host');
+  window.__liveHostActive = hostBusy;
   idleAdd(() => {
     if (pActive() || hostBusy()) wlOn(); else wlOff();
     try { if (hostBusy()) localStorage.setItem('siga_host_live', String(Date.now())); } catch (e) {}
@@ -10568,6 +10569,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   addEventListener('popstate', () => {
     if (ignorePop) { ignorePop = false; return; }
     if (window.__livePlayerActive && window.__livePlayerActive()) return;
+    // Oda sahibi oyundayken geri hareketi oyunu kapatıp herkesi düşürmesin (uygulama olarak yüklüyken yanlışlıkla çok kolay tetikleniyor)
+    if (window.__liveHostActive && window.__liveHostActive() && !confirm('Oyun kapatılsın mı?\n\nOda sahibi çıkarsa herkes odadan düşer.')) { history.pushState({ aa: 1 }, '', location.href); pushed = true; return; }
     pushed = false;
     const v = current();
     if (v === 'welcome-screen') return;
@@ -11938,9 +11941,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.21-6';
+    const APP_VERSION = '2026.12.21-7';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.21-7', d: '2026-12-21', t: 'Geri hareketi oyunu kapatmasın', items: ['↩️ Uygulama olarak yüklüyken geri tuşu/hareketi, oda sahibini oyundan atıp uygulamayı kapatabiliyordu. Artık oda sahibi oyundayken geri hareketi “Oyun kapatılsın mı?” diye soruyor; “İptal” dersen oyun devam ediyor'] },
       { v: '2026.12.21-6', d: '2026-12-21', t: 'Canlı oyunda oda sahibi için koruma', items: ['📱 Oda sahibi (arkadaş odasında başkan ya da öğretmen) oyun açıkken ekran artık uykuya geçmiyor; ekran uyursa tarayıcı sayfayı kapatıp herkesi odadan düşürebiliyordu', '🛡️ Oda sahibi oyun sırasında sayfayı yanlışlıkla kapatmaya/yenilemeye çalışırsa uyarı çıkıyor', '🧾 Oyun sırasında uygulama beklenmedik kapanırsa bir sonraki açılışta bildirilir ve hata kaydına yazılır'] },
       { v: '2026.12.21-5', d: '2026-12-21', t: 'Eşitleme hataları görünür', items: ['☁️ Yeni cihazda kodla girerken bulutta ilerleme bulunamazsa ya da buluta ulaşılamazsa sebebi artık yazıyor', '☁️ Profil Yedeği kartında eşitleme hatası (ör. sunucu izni eksik) kalıcı olarak görünüyor'] },
       { v: '2026.12.21-4', d: '2026-12-21', t: 'Aynı kodla birden fazla cihaz', items: ['📱💻 Aynı kodla istediğin kadar cihazdan girebilirsin: ilerlemen (puan, test geçmişi, tekrar kutuları) bulut üzerinden otomatik eşitlenir', '🔑 Yeni cihazda kodunu yazınca bulutta ilerlemen varsa tek onayla yüklenir', '🔀 İki cihazda da ilerleme yaptıysan puanı yüksek olan esas alınır, test geçmişi birleşir', '☁️ Profil Yedeği kartında “Şimdi Eşitle” düğmesi var'] },
