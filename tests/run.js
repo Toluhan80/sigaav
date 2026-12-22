@@ -210,6 +210,8 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await hp.evaluate(() => goToHome('game')); await hp.waitForTimeout(400);
   ok('Oyun Oyna: Meydan Oku ve Canlı Oyun kartları var', await hp.evaluate(() => !!document.getElementById('hm2-mey') && /Canlı Oyun/.test(document.getElementById('welcome-hub-game').textContent)));
   await hp.evaluate(() => document.getElementById('hm2-mey').click()); await hp.waitForTimeout(400);
+  ok('Oyun Modu’nda hiçbir kart iki kez çıkmaz', await hp.evaluate(async () => { for (let i = 0; i < 3; i++) { goToHome('study'); await new Promise(r => setTimeout(r, 150)); goToHome('game'); await new Promise(r => setTimeout(r, 400)); } const t = [...document.querySelectorAll('#welcome-hub-game .hm2-card b')].filter(e => e.offsetParent).map(e => e.textContent); return t.length === 4 && new Set(t).size === 4; }));
+  ok('Yolculuk istasyon adı kırpılmaz, sonraki istasyona binmez', await hp.evaluate(() => { __yol.open(); const n = [...document.querySelectorAll('.yl-node')].slice(0, 12), v = n.every((e, i) => { const l = e.querySelector('.yl-lbl').getBoundingClientRect(); const nx = document.querySelectorAll('.yl-node')[i + 1].getBoundingClientRect(); return getComputedStyle(e).overflow === 'visible' && l.bottom <= nx.top; }); __yol.close(); return v; }));
   ok('Meydan Oku kartı paneli açar', await hp.evaluate(() => !!document.querySelector('.mey-ov')));
   await hp.evaluate(() => { document.querySelector('.mey-ov').remove(); goToHome('study'); }); await hp.waitForTimeout(300);
   await hp.evaluate(() => document.getElementById('hm2-go').click()); await hp.waitForTimeout(600);

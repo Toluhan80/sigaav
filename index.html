@@ -11922,9 +11922,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-6';
+    const APP_VERSION = '2026.12.22-7';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-7', d: '2026-12-22', t: 'Görünüm hataları', items: ['🎮 Oyun Modu’nda aynı kartların iki kez çıkması düzeldi', '🗺️ Yolculuk’ta istasyon adları ve kazandığın yıldızlar artık görünüyor', '👓 Bazı soluk yazılar daha okunur oldu'] },
       { v: '2026.12.22-6', d: '2026-12-22', t: 'Düzen düzeltmeleri', items: ['🎨 Tema ve renk düğmeleri ⋮ menüsüne taşındı; artık hiçbir düğmenin üstüne binmiyor', '✕ Soru ekranında “Çık” düğmesi ⋮ düğmesinin altında kalmıyor', '🗺️ Yolculuk istasyonlarında gerçek soru sayısı yazıyor'] },
       { v: '2026.12.22-5', d: '2026-12-22', t: 'Unvan adları', items: ['🏷️ Marketteki iki unvan rütbe adlarıyla karışmasın diye “Kelime Kâşifi” ve “Kök Avcısı” oldu; alanların unvanı durur'] },
       { v: '2026.12.22-4', d: '2026-12-22', t: 'Dirhem ve Market', items: ['🪙 Test çöz, hedefini tamamla, düello kazan: Dirhem biriktir. Harcayınca puanın azalmaz', '🛍️ Markette sarık, fes, taç, gözlük, pelerin, çerçeve, rozet, unvan, tema ve konfeti var; almadan önce üzerinde deneyebilirsin', '🏆 “Düello Şampiyonu” unvanı satılmaz: 10 düello kazanarak alınır', '👀 Kostümün, rozetin ve unvanın sıralamada ve düelloda arkadaşlarına görünür'] },
@@ -15083,7 +15084,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       gt.innerHTML = '<small>ARKADAŞLARINLA</small><h3>⚔️ Meydan Oku</h3><p>Aktif arkadaşına düello isteği gönder!</p><button type="button" class="go" id="hm2-mey">⚔️ Başla</button>';
       gm.insertBefore(gt, gm.children[1] || null);
       $('hm2-mey').onclick = () => call('__meydan.create');
-      const gg = gm.querySelector('.grid'); if (gg) { gg.querySelectorAll('.hm2-added').forEach(e => e.remove());
+      gm.querySelectorAll('.hm2-added').forEach(e => e.remove()); gm.querySelectorAll(':scope > .grid').forEach(e => { if (!e.children.length) e.remove(); }); const gg = gm.querySelector('.grid'); if (gg) {
         [card('🛍️', 'Market', 'Dirhem’inle kostüm, rozet ve unvan al', () => call('__mkt.open'), 'mkt'), card('📱', 'Canlı Oyun', 'Sınıf odasına katıl ya da kur', () => call('openLiveMenu'), 'live'), card('🎡', 'Arkadaş Odası', 'Çark ve arkadaşlarla oyun', () => call('__sigaWheel.open'), 'wheel'), card('🏆', 'Sıralama', 'Haftalık kürsü', () => call('openLeaderboard'), 'rank')].reverse().forEach(c => gg.insertBefore(c, gg.firstChild)); }
     }
     const _hub = window.openWelcomeHub;
@@ -15283,6 +15284,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   </script>
   <!-- Sabit düğmeler içeriğin üstüne binmesin: tema denetimleri ⋮ menüsünün içinde -->
   <style id="nofloat-css">
+    /* Yolculuk: genel button{overflow:hidden} istasyon adını ve yıldızları kırpıyordu */
+    #yol-ov .yl-node{overflow:visible!important}
+    #yol-ov .yl-row{margin-bottom:44px}#yol-ov .yl-row.gap{margin-bottom:52px}
+    #yol-ov .yl-node.lock .yl-lbl{color:#57534e}html.dark #yol-ov .yl-node.lock .yl-lbl{color:#d6d3d1}
+    /* soluk yazılar */
+    html:not(.dark) .text-stone-400{color:#716b66}html:not(.dark) .lt-chip{color:#44403c!important}
+    .pk-btn:not(.alt){background:#047857}#wtab-game.text-white{background:#8a5a0b!important;color:#fff!important}html:not(.dark) .lt-n{color:#292524!important}
+    #muh-morph-toggle.text-white{background-color:#92400e!important;border-color:#92400e!important}
+    html.dark #live-screen .text-stone-600{color:#d6d3d1!important}html.dark #live-screen :is(.text-sky-900,.text-violet-900,.text-indigo-900){color:#bae6fd!important}
     #app-menu-pop #theme-controls-dock{position:static!important;display:flex;flex-wrap:wrap;gap:6px;max-width:none!important;padding:8px 6px 6px;border-top:1px solid #e7e5e4;margin-top:4px;opacity:1;transform:none}
     #app-menu-pop #theme-controls-dock .dock-pill-btn{display:inline-flex!important;height:44px!important;min-width:44px;padding:0 14px!important;box-shadow:none}
     #app-menu-pop #theme-controls-dock :is(#dock-toggle,#dock-anim-btn){display:none!important}
