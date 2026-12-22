@@ -3132,6 +3132,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     const MUHTELIFE_DB = buildMuhtelifeDatabase();
+    Object.values(MUHTELIFE_DB).forEach(l => l.forEach(x => { x.ar = x.ar.replace(/([\u064B-\u0650\u0652])\u0651/g, '\u0651$1'); })); // şedde her yerde harekeden önce yazılır (görünüş aynı)
 
     /**
      * AYET VE HADİSLERDE SÎGA AVI
@@ -4232,7 +4233,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     // ================= ORTAK SÎGA BİRLEŞTİRME & SORU ÜRETİCİ =================
     function getMergedEmsilePool() {
       const raw = EMSILE_DB.filter(item => {
-        const verbOk = selectedVerb === 'all' || item.verbId === selectedVerb;
+        const verbOk = ayetMatches({ cat: item.verbId }, selectedVerb);
         const tenseOk = selectedTense === 'all' || item.group === selectedTense;
         return verbOk && tenseOk;
       });
@@ -4423,7 +4424,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       // ar_to_siga / ar_to_meaning: aynı yazılışlı formlar birleştirilmiş havuz.
       const isMeaningMode = selectedTestMode === 'meaning_to_siga' || selectedTestMode === 'siga_to_meaning';
       const mergedPool = isMeaningMode
-        ? EMSILE_DB.filter(item => (selectedVerb === 'all' || item.verbId === selectedVerb) && (selectedTense === 'all' || item.group === selectedTense))
+        ? EMSILE_DB.filter(item => ayetMatches({ cat: item.verbId }, selectedVerb) && (selectedTense === 'all' || item.group === selectedTense))
         : getMergedEmsilePool();
       const picked = shuffle(mergedPool).slice(0, Math.min(countLimit, mergedPool.length));
 
@@ -5373,6 +5374,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     function startMuhtelifeQuiz() {
+      selectGameMode('single');
       selectedTestMode = 'emsile_muhtelife';
       selectedVerb = activeMuhtelifeVerb;
       if (!QUESTION_COUNTS.includes(selectedCount)) {
@@ -5554,6 +5556,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
     function startVerbQuizFromSearch(verbId, sourceType) {
       if (!VERBS[verbId]) return;
+      selectGameMode('single');
       selectedVerb = verbId;
       if (sourceType === 'muhtelife') {
         selectedTestMode = 'emsile_muhtelife';
@@ -7671,7 +7674,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       b.title = code ? 'Kodunu kopyalamak için dokun' : 'Öğrenci kodu oluştur';
       b.onclick = () => {
         if (!code) { const c = newCode(); const m = rd(MAP_KEY, {}); delete m[GUEST]; wr(MAP_KEY, m); code = c; wr(CODE_KEY, c); store(); card(); codeChanged(); toast('🔑 Kodun: ' + c + ' — bir yere not et. İlerlemen bu kodla bu cihazda saklanır.'); }
-        else { let ok = false; try { navigator.clipboard.writeText(code); ok = true; } catch (e) {} toast(ok ? '📋 Kodun kopyalandı: ' + code : '🔑 Kodun: ' + code); }
+        else window.__copy(code).then(ok => toast(ok ? '📋 Kodun kopyalandı: ' + code : '🔑 Kodun: ' + code + ' (kopyalanamadı, elle yaz)'));
       };
     }
     function card() {
@@ -11405,7 +11408,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     let free = false, chk = 0;
     const cur = () => fold($('g-code-ed').value);
     const msg = (t, ok) => { const m = $('g-code-msg'); m.textContent = t; m.style.color = ok ? '#047857' : '#991b1b'; };
-    $('g-copy').onclick = () => { try { navigator.clipboard.writeText(cur()); $('g-copy').textContent = '✅ Kopyalandı'; } catch (e) {} };
+    $('g-copy').onclick = () => window.__copy(cur()).then(ok => { const b = $('g-copy'); if (b) b.textContent = ok ? '✅ Kopyalandı' : '⚠️ Elle yaz'; });
     $('g-dice').onclick = () => { $('g-code-ed').value = api.newCode(); upd(); };
     const upd = () => {
       const code = cur(), my = ++chk; free = false;
@@ -11925,9 +11928,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-11';
+    const APP_VERSION = '2026.12.22-12';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-12', d: '2026-12-22', t: 'Genel bakım', items: ['☁️ İki cihazda ayrı ayrı kazandığın puanlar artık toplanıyor; yıldızların ve tekrar kutuların da korunuyor', '📋 Kopyalama başarısız olursa artık doğru uyarı çıkıyor', '👤 Takım oyunundan sonra tek başına çalışınca sonucun kaydediliyor', '📜 Görevlerdeki gramer sorularının şıkları karışık geliyor'] },
       { v: '2026.12.22-11', d: '2026-12-22', t: 'Ad kontrolü', items: ['📛 Öğretmen, gerçek adını kullanmayanlardan adını düzeltmesini isteyebilir', '🗑️ Başkasının adını kullananların kaydı öğretmen tarafından silinebilir'] },
       { v: '2026.12.22-10', d: '2026-12-22', t: 'Kervan Yolu', items: ['🏜️ Uygulama yepyeni bir görünüme kavuştu: Kervan Yolu', '🌙 Karanlık temada çöl gecesi, aydınlık temada gündüz', '🚪 Açılışta Ders Çalış ve Oyun Oyna kapıları', '📱 Animasyonlar telefonunun gücüne göre kendiliğinden ayarlanır', '⭐ Puanların, rütben ve Dirhemlerin aynen duruyor'] },
       { v: '2026.12.22-9', d: '2026-12-22', t: 'Gerçek ad zorunlu', items: ['📛 Uygulama artık isimsiz kullanılamaz; herkes gerçek adını ve soyadını yazmalı', '⚠️ Adını yazmayanların ya da başka ad kullandığı anlaşılanların kayıtları silinir', '☁️ Aynı kod iki cihazda aynı anda kullanılırken puanın ezilmesi önlendi'] },
@@ -13293,6 +13297,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
     }
 
+    window.__copy = copyText;
     // =============== 1) KARIŞTIRILANLAR DÜELLOSU ===============
     const PAIRS = [['harace', 'ehrace'], ['zehebe', 'ezhebe'], ['alime', 'allame'], ['semia', 'semmea'], ['ketebe', 'katebe'], ['gatele', 'katele']];
     const forms = vid => EMSILE_DB.filter(x => x.verbId === vid);
@@ -13447,12 +13452,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function grammarQs(count, cat) {
       const bank = (typeof GRAMMAR_QUIZ_BANK !== 'undefined') ? GRAMMAR_QUIZ_BANK : [];
       const pool = bank.filter(x => !cat || cat === 'all' || x.cat === cat);
-      return shuf(pool).slice(0, count).map(g => ({
+      return shuf(pool).slice(0, count).map(g => { const od = shuf(g.opts.map((_, i) => i)); return ({
         modeId: 'grammar', prompt: g.q, metaIcon: '📜', metaText: `<span>Gramer Kuralı • ${esc(g.catLabel || '')}</span>`,
         displayHtml: g.ar ? `<div dir="rtl" class="arabic-text text-3xl sm:text-4xl font-bold text-emerald-950 leading-relaxed">${esc(g.ar)}</div>` : '<div class="text-5xl">📜</div>',
-        options: g.opts.map(t => ({ text: t, isArabic: false })), correctIdx: g.ans,
+        options: od.map(i => ({ text: g.opts[i], isArabic: false })), correctIdx: od.indexOf(g.ans),
         learnTitle: '📜 Kural', learnBody: g.exp || '', learnArabic: g.ar || '', reviewPrompt: g.q, reviewAnswer: g.opts[g.ans]
-      }));
+      }); });
     }
     function buildMixQs(t) {
       const entries = (t.w || []).filter(x => VERBS[x[0]]).map(x => ({ key: x[0] + '__' + x[1], verbId: x[0], siga: x[1] }));
@@ -13679,41 +13684,67 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const F = (j && j.fields) || {}; let o = null; try { o = JSON.parse((F.d && F.d.stringValue) || ''); } catch (e) {}
       return { o, pre: j && j.updateTime ? 'updateTime=' + encodeURIComponent(j.updateTime) : '', t: +((F.t && F.t.integerValue) || 0), tot: +((F.tot && F.tot.integerValue) || 0) };
     }
-    function cloudPayload(d0) {
-      const d = d0 || buildBackup(); delete d.code; delete d.name;
+    function cloudPayload(d0, sync) {
+      const d = d0 || buildBackup(); delete d.code; delete d.name; const base = snap(d); if (sync) d.sync = sync;
       let str = JSON.stringify(d);
       const bytes = x => { try { return new Blob([x]).size; } catch (e) { return x.length * 3; } };
       if (bytes(str) > 700000 && Array.isArray(d.quizHistory)) { d.quizHistory = d.quizHistory.slice(-150); str = JSON.stringify(d); }
       if (bytes(str) > 700000) { d.quizHistory = []; str = JSON.stringify(d); }
-      return { str, tot: Math.max(0, Math.round((d.userProfile && d.userProfile.totalScore) || 0)), n: Math.max(0, Math.round((d.userProfile && d.userProfile.totalQuizzes) || 0)) };
+      return { str, base, tot: Math.max(0, Math.round((d.userProfile && d.userProfile.totalScore) || 0)), n: Math.max(0, Math.round((d.userProfile && d.userProfile.totalQuizzes) || 0)) };
     }
     // Eşitleme kaydı: bu cihazın bulutla en son ne zaman, hangi puanla eşitlendiği (koda göre)
     const metaKey = c => 'siga_cloud_meta_' + c;
     function metaGet(c) { try { return JSON.parse(localStorage.getItem(metaKey(c)) || 'null'); } catch (e) { return null; } }
-    function metaSet(c, m) { try { m.mk = window.__mkt ? window.__mkt.sig() : 0; localStorage.setItem(metaKey(c), JSON.stringify(m)); localStorage.setItem(CBK_T, String(Date.now())); } catch (e) {} }
+    function metaSet(c, m, open) { try { localStorage.removeItem(tryKey(c)); m.mk = open ? -1 : window.__mkt ? window.__mkt.sig() : 0; localStorage.setItem(metaKey(c), JSON.stringify(m)); localStorage.setItem(CBK_T, String(Date.now())); } catch (e) {} }
     const localSig = () => ({ tot: Math.round((userProfile && userProfile.totalScore) || 0), n: Math.round((userProfile && userProfile.totalQuizzes) || 0), mk: window.__mkt ? window.__mkt.sig() : 0 });
     // pre: okuduğumuz belge o arada değiştiyse sunucu yazmayı reddeder; iki cihaz birbirinin puanını ezemez
-    async function cloudPut(code, pl, pre) {
+    async function cloudPut(code, pl, pre, t) {
       const f = fbc(), id = await cbId(code); if (!f || !f.apiKey || !id) return { ok: false, st: 0 };
-      const t = Date.now();
       const body = { fields: { d: { stringValue: pl.str }, t: { integerValue: String(t) }, tot: { integerValue: String(pl.tot) }, n: { integerValue: String(pl.n) } } };
       try { const r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey + (pre ? '&currentDocument.' + pre : ''), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, st: r.status, t, clash: !!pre && (r.status === 400 || r.status === 409 || r.status === 412) }; } catch (e) { return { ok: false, st: 0 }; }
     }
-    // İki cihazın ilerlemesini birleştir: puanı yüksek olan esas alınır, test geçmişi ve günlük kayıtlar birleşir
-    function mergeData(a, b) {
+    // İki cihazın ilerlemesini birleştir. a: bu cihaz, b: bulut, m: son ortak durum (varsa).
+    // m varsa bu cihazın o günden beri kazandığı, buluttakinin üstüne eklenir; yoksa puanı yüksek olan esas alınır.
+    const TOTS = { tot: 'totalScore', n: 'totalQuizzes', q: 'totalQuestions', c: 'totalCorrect' };
+    const pj = v => { try { const o = JSON.parse(v || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
+    function snap(d) { const p = (d && d.userProfile) || {}, o = {}; Object.keys(TOTS).forEach(k => { o[k] = Math.max(0, Math.round(+p[TOTS[k]] || 0)); }); const l = pj(d && d.extra && d.extra.lb) || {}; o.lb = { wk: l.wk || '', w: +l.w || 0, mo: l.mo || '', m: +l.m || 0 }; return o; }
+    function mergeStats(x, y) { const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => { if (!o[k] || (+(y[k] || {}).total || 0) > (+o[k].total || 0)) o[k] = y[k]; }); return o; }
+    function mergeBoxes(x, y) { // aynı sîga iki yerde varsa en son çalışılan kayıt kalır
+      const DAY = 864e5, BD = (window.__leitner && window.__leitner.BOX_DAYS) || [1, 3, 7, 21], at = v => (+v.nextReviewAt || 0) - BD[Math.min(4, Math.max(1, +v.box || 1)) - 1] * DAY;
+      const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => { if (!o[k] || at(y[k]) > at(o[k])) o[k] = y[k]; }); return o;
+    }
+    function mergeData(a, b, m) {
       const sa = (a.userProfile && a.userProfile.totalScore) || 0, sb = (b.userProfile && b.userProfile.totalScore) || 0;
       const base = sa >= sb ? a : b, oth = base === a ? b : a;
-      const out = JSON.parse(JSON.stringify(base));
+      const out = JSON.parse(JSON.stringify(base)), A = snap(a), B = snap(b);
       const seen = new Set(), h = [];
       [].concat(base.quizHistory || [], oth.quizHistory || []).forEach(x => { const k = x && (x.createdAt + '|' + x.score + '|' + x.total); if (k && !seen.has(k)) { seen.add(k); h.push(x); } });
       h.sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)); out.quizHistory = h.slice(0, 50);
       const dl = Object.assign({}, (oth.daily && oth.daily.dailyLog) || {}), bl = (base.daily && base.daily.dailyLog) || {};
       Object.keys(bl).forEach(k => { dl[k] = Math.max(+dl[k] || 0, +bl[k] || 0); });
       if (out.daily) { out.daily.dailyLog = dl; out.daily.streakDays = Math.max((a.daily && a.daily.streakDays) || 0, (b.daily && b.daily.streakDays) || 0); }
-      if (out.userProfile) out.userProfile.dailyLog = dl;
-      const xa = (a.extra || {}).mkt, xb = (b.extra || {}).mkt; if (window.__mkt && (xa || xb)) { out.extra = out.extra || {}; out.extra.mkt = window.__mkt.merge(xa, xb); }
+      const P = out.userProfile, pa = a.userProfile || {}, pb = b.userProfile || {};
+      if (P) {
+        P.dailyLog = dl; const full = m && Object.keys(TOTS).every(k => m[k] != null);
+        Object.keys(TOTS).forEach(k => { P[TOTS[k]] = full ? B[k] + Math.max(0, A[k] - m[k]) : Math.max(A[k], B[k]); });
+        P.totalCorrect = Math.min(P.totalCorrect, P.totalQuestions); P.bestPercent = Math.max(+pa.bestPercent || 0, +pb.bestPercent || 0);
+        ['verbStats', 'sigaStats', 'modeStats'].forEach(k => { P[k] = mergeStats(pa[k], pb[k]); });
+      }
+      const la = a.leitner && a.leitner.items, lb = b.leitner && b.leitner.items; if (la || lb) out.leitner = Object.assign({}, out.leitner, { items: mergeBoxes(la || {}, lb || {}) });
+      const ea = a.extra || {}, eb = b.extra || {}, X = out.extra = out.extra || {};
+      if (window.__mkt && (ea.mkt || eb.mkt)) X.mkt = window.__mkt.merge(ea.mkt, eb.mkt);
+      const ya = pj(ea.yol), yb = pj(eb.yol); if (ya || yb) { const o = {}; [ya || {}, yb || {}].forEach(y => Object.keys(y).forEach(k => { const v = y[k] || {}, w = o[k] || { s: 0, b: 0 }; o[k] = { s: Math.max(w.s, +v.s || 0), b: Math.max(w.b, +v.b || 0) }; })); X.yol = JSON.stringify(o); }
+      const ka = pj(ea.lb), kb = pj(eb.lb); if (ka && kb) {
+        const o = Object.assign({}, kb, ka), ml = (m && m.lb) || {};
+        [['wk', 'w'], ['mo', 'm']].forEach(([t, v]) => { const x = String(ka[t] || ''), y = String(kb[t] || ''), xv = +ka[v] || 0, yv = +kb[v] || 0; o[t] = x > y ? x : y; o[v] = x !== y ? (x > y ? xv : yv) : ml[t] === x ? yv + Math.max(0, xv - (+ml[v] || 0)) : Math.max(xv, yv); if (t === 'wk') o.pw = x === y ? Math.max(+ka.pw || 0, +kb.pw || 0) : +(x > y ? ka : kb).pw || 0; });
+        o.best = Math.max(+ka.best || 0, +kb.best || 0); X.lb = JSON.stringify(o);
+      }
+      ['survivalBest', 'kacisBest'].forEach(k => { const v = Math.max(parseInt(ea[k], 10) || 0, parseInt(eb[k], 10) || 0); if (v) X[k] = String(v); });
+      const ha = pj(ea.liveHist), hb = pj(eb.liveHist); if (Array.isArray(ha) && Array.isArray(hb)) { const t = new Map(); ha.concat(hb).forEach(x => { if (x) t.set(x.t + '|' + x.g + '|' + x.n, x); }); X.liveHist = JSON.stringify([...t.values()].sort((x, y) => (x.t || 0) - (y.t || 0)).slice(-40)); }
       return out;
     }
+    // Yazma sunucuya ulaşıp cevabı yolda kaybolursa: yedeğin içindeki cihaz damgası bunu gösterir, kazanılan puan ikinci kez eklenmez
+    const devId = () => { try { return localStorage.getItem('siga_dev') || 'x'; } catch (e) { return 'x'; } }, tryKey = c => 'siga_cloud_try_' + c;
     const quizOpen = () => { const q = $('quiz-screen'); return !!(q && !q.classList.contains('hidden') && q.offsetParent !== null); };
     let syncBusy = false;
     // Her cihazda aynı kodla eşitleme: yeni olan buluttan gelir, yerel değişiklik buluta gider, ikisi de değiştiyse birleşir
@@ -13726,32 +13757,34 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         const cur = await cloudGet(code);
         if (cur.err) { cloudStatus('⚠️ Eşitlenemedi: ' + cur.err); if (manual) showToast('⚠️ ' + cur.err); return false; }
-        const m = metaGet(code), sig = localSig();
+        const sy = (cur.o && cur.o.sync) || {}, tr = pj((() => { try { return localStorage.getItem(tryKey(code)); } catch (e) { return ''; } })());
+        let m = metaGet(code); const sig = localSig(); if (tr && tr.t && sy[devId()] === tr.t) m = Object.assign({}, tr, { mk: m && m.mk }); // önceki yazma aslında ulaşmış
         const hasLocal = sig.n > 0 || sig.tot > 0;
         const localChanged = hasLocal && (!m || m.tot !== sig.tot || m.n !== sig.n || (m.mk || 0) !== sig.mk);
         const cloudChanged = !!(cur.o && (!m || cur.t !== (m.t || 0))); // eşit değilse başka cihaz yazmıştır (telefon saatleri farklı olabilir)
-        if (!cur.o) { if (!hasLocal) return false; const r = await push(code, null, manual, cur.pre, again); clash = r === 'clash'; return clash ? false : r; }
+        if (!cur.o) { if (!hasLocal) return false; const r = await push(code, null, manual, cur.pre, again, sy); clash = r === 'clash'; return clash ? false : r; }
         if (cloudChanged && !localChanged) {
           if (quizOpen()) return false;
           if (validateBackup(cur.o)) return false;
-          applyBackup(cur.o); metaSet(code, { t: cur.t, tot: cur.tot, n: (cur.o.userProfile && cur.o.userProfile.totalQuizzes) || 0 });
+          applyBackup(cur.o); metaSet(code, Object.assign({ t: cur.t }, snap(cur.o)));
           cloudStatus(); showToast('☁️ Başka cihazdaki ilerlemen yüklendi.'); return true;
         }
         if (cloudChanged && localChanged) {
           if (quizOpen() || validateBackup(cur.o)) return false;
-          const merged = mergeData(buildBackup(), cur.o);
-          applyBackup(merged); showToast('☁️ İki cihazdaki ilerleme birleştirildi.');
-          const r = await push(code, merged, manual, cur.pre, again); clash = r === 'clash'; return clash ? false : r;
+          const merged = mergeData(buildBackup(), cur.o, m);
+          applyBackup(merged); metaSet(code, Object.assign({ t: cur.t }, snap(cur.o)), true); /* bulut hesaba katıldı; yazma başarısız olursa ikinci kez eklenmesin */ showToast('☁️ İki cihazdaki ilerleme birleştirildi.');
+          const r = await push(code, merged, manual, cur.pre, again, sy); clash = r === 'clash'; return clash ? false : r;
         }
-        if (localChanged) { const r = await push(code, null, manual, cur.pre, again); clash = r === 'clash'; return clash ? false : r; }
+        if (localChanged) { const r = await push(code, null, manual, cur.pre, again, sy); clash = r === 'clash'; return clash ? false : r; }
         if (manual) { cloudStatus(); showToast('☁️ Zaten eşit.'); }
         return true;
       } catch (e) { return false; } finally { syncBusy = false; if (clash && (again || 0) < 3) setTimeout(() => cloudSync(manual, (again || 0) + 1), 250 + Math.random() * 600); }
     }
-    async function push(code, data, manual, pre, again) {
-      const pl = cloudPayload(data); const r = await cloudPut(code, pl, pre); if (r.clash && (again || 0) < 3) return 'clash'; // yeniden oku, birleştir, yaz
+    async function push(code, data, manual, pre, again, sync) {
+      const t = Date.now(), pl = cloudPayload(data, Object.assign({}, sync, { [devId()]: t })); try { localStorage.setItem(tryKey(code), JSON.stringify(Object.assign({ t }, pl.base))); } catch (e) {}
+      const r = await cloudPut(code, pl, pre, t); if (r.clash && (again || 0) < 3) return 'clash'; // yeniden oku, birleştir, yaz
       if (!r.ok) { cloudStatus('⚠️ Buluta yazılamadı' + (r.st ? ' (' + r.st + ')' : '') + (r.st === 403 ? ': yönetici Firestore kurallarına "backups" eklemeli.' : '.')); if (manual) showToast(r.st === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi' + (r.st ? ' (' + r.st + ')' : '') + '.'); return false; }
-      metaSet(code, { t: r.t, tot: pl.tot, n: pl.n }); cloudStatus(); if (manual) showToast('☁️ Eşitlendi.');
+      metaSet(code, Object.assign({ t: r.t }, pl.base)); cloudStatus(); if (manual) showToast('☁️ Eşitlendi.');
       return true;
     }
     const cloudSave = manual => cloudSync(manual);
@@ -13764,12 +13797,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const err = validateBackup(r.o); if (err) { showToast('⚠️ ' + err); return; }
       const p = r.o.userProfile;
       if (!confirm('Bulut yedeği yüklensin mi?\n\nTarih: ' + (r.t ? new Date(r.t).toLocaleString('tr-TR') : '?') + '\nPuan: ' + (p.totalScore || 0) + ' • Test: ' + (p.totalQuizzes || 0) + '\n\nBu cihazdaki mevcut ilerlemenin yerine geçer.')) return;
-      applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: p.totalQuizzes || 0 }); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
+      applyBackup(r.o); metaSet(code, Object.assign({ t: r.t }, snap(r.o))); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
     }
     // Giriş ekranı: yeni cihazda kod yazılınca bulutta ilerleme var mı? (kod henüz bu cihazda açık değil)
     async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; if (r && r.none && window.__flagGet) { const x = await window.__flagGet(code); if (x && x.k === 'del') r.gone = true; } return r || { err: 'Yanıt yok.' }; }
     const peekWhy = r => r && r.err ? 'Buluta ulaşılamadı: ' + r.err + '\n\n' : (r && r.none ? 'Bu kod için bulutta kayıtlı ilerleme yok. (İlerlemenin olduğu eski cihazda Profil Yedeği → “Şimdi Eşitle”ye bas, sonra tekrar dene.)\n\n' : '');
-    function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: (r.o.userProfile && r.o.userProfile.totalQuizzes) || 0 }); }
+    function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, Object.assign({ t: r.t }, snap(r.o))); }
     function cloudStatus(msg) {
       const el = $('bk-cloud-st'); if (!el) return;
       let t = 0; try { t = +localStorage.getItem(CBK_T) || 0; } catch (e) {}
@@ -14766,7 +14799,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function hi() {
       const c = code(); if (!c) return; if (window.__lnc && window.__lnc.on()) return true;
       const home = $('welcome-screen'); if (!home || home.classList.contains('hidden') || $('siga-gate') || document.querySelector('.nt-ov')) return false;
-      const today = new Date().toISOString().slice(0, 10), k = 'siga_cel_hi_' + c;
+      const today = new Date().toDateString(), k = 'siga_cel_hi_' + c;
       if (ls(k) === today) return true; ls(k, today);
       let st = 0; try { st = window.__streakDays ? window.__streakDays() : 0; } catch (e) {}
       const h = new Date().getHours(), g = h < 6 ? '🌙 İyi geceler' : h < 12 ? '☀️ Günaydın' : h < 18 ? '👋 Hoş geldin' : '🌆 İyi akşamlar';
@@ -14870,7 +14903,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function share(o, text) {
       const url = link(o), msg = text + '\n' + url;
       if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
-      try { navigator.clipboard.writeText(msg); showToast('📋 Meydan okuma linki kopyalandı. Arkadaşına gönder!'); } catch (e) { showToast('⚠️ Kopyalanamadı: ' + url); }
+      window.__copy(msg).then(ok => showToast(ok ? '📋 Meydan okuma linki kopyalandı. Arkadaşına gönder!' : '⚠️ Kopyalanamadı: ' + url));
     }
     function resultCard() {
       const old = $('mey-card');

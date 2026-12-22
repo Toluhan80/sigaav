@@ -86,7 +86,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
 
   console.log('Bulut yedeği ve hata kaydı (sahte Firestore)');
   const page1 = HTML.replace('<head>', '<head><script>' + SEED + '</script>');
-  const store = {}, errsPosted = [];
+  const store = {}, errsPosted = []; let dropReply = false;
   const fctx = await b.newContext({ viewport: { width: 390, height: 800 } });
   const fh = r => {
     const u = r.request().url(), m = r.request().method();
@@ -94,7 +94,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     if (/peerjs/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: FAKE_PEER });
     let mm;
     if ((mm = /documents\/backups\/([0-9a-f]+)/.exec(u))) {
-      if (m === 'PATCH') { const cu = store[mm[1]], pq = new URL(u).searchParams, ut = pq.get('currentDocument.updateTime'); if ((pq.get('currentDocument.exists') === 'false' && cu) || (ut && (!cu || cu.updateTime !== ut))) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"status":"FAILED_PRECONDITION"}}' }); store[mm[1]] = Object.assign(JSON.parse(r.request().postData()), { updateTime: new Date().toISOString() + '#' + Math.random() }); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }); }
+      if (m === 'PATCH') { const cu = store[mm[1]], pq = new URL(u).searchParams, ut = pq.get('currentDocument.updateTime'); if ((pq.get('currentDocument.exists') === 'false' && cu) || (ut && (!cu || cu.updateTime !== ut))) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"status":"FAILED_PRECONDITION"}}' }); store[mm[1]] = Object.assign(JSON.parse(r.request().postData()), { updateTime: new Date().toISOString() + '#' + Math.random() }); if (dropReply) return r.abort(); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }); }
       return store[mm[1]] ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }) : r.fulfill({ status: 404, body: '{}' });
     }
     if (/documents\/errors/.test(u) && m === 'POST') { errsPosted.push(JSON.parse(r.request().postData())); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
@@ -134,12 +134,17 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('cihaz DB girişte bulut ilerlemesini bulur ve yükler', peek === 100 && await tot(DB) === 100);
   await setP(DB, 200, 4); await sync(DB); ok('DB ilerler ve buluta yazar', cloudTot() === 200);
   await sync(DA); ok('DA açılınca DB\'nin ilerlemesini alır', await tot(DA) === 200);
-  await setP(DA, 300, 5); await setP(DB, 250, 5); await sync(DB); await sync(DA); for (let i = 0; i < 20 && cloudTot() !== 300; i++) await DA.waitForTimeout(150);
-  ok('iki cihaz da değişince puanı yüksek olan esas alınır (DA 300)', await tot(DA) === 300 && cloudTot() === 300);
-  for (let i = 0; i < 20 && cloudTot() !== 300; i++) await DA.waitForTimeout(150);
-  await sync(DB); ok('DB de birleşmiş ilerlemeyi alır', await tot(DB) === 300);
-  let lost = 0; for (let k = 0; k < 6; k++) { const hi = 400 + k * 100; await setP(DA, hi, 10 + k); await setP(DB, hi - 50, 10 + k); await Promise.all([sync(DA), sync(DB)]); for (let i = 0; i < 40 && cloudTot() !== hi; i++) await DA.waitForTimeout(150); await sync(DB); await sync(DA); if (cloudTot() !== hi || await tot(DA) !== hi || await tot(DB) !== hi) lost++; }
+  await setP(DA, 300, 5); await setP(DB, 250, 5); await sync(DB); await sync(DA); for (let i = 0; i < 20 && cloudTot() !== 350; i++) await DA.waitForTimeout(150);
+  ok('iki cihazda ayrı kazanılan puanlar toplanır (200 + 100 + 50)', await tot(DA) === 350 && cloudTot() === 350, String(cloudTot()));
+  await sync(DB); ok('DB de birleşmiş ilerlemeyi alır', await tot(DB) === 350);
+  let lost = 0, base = 350; for (let k = 0; k < 6; k++) { const hi = base + 30 + k; await setP(DA, base + 20, 10 + k); await setP(DB, base + 10 + k, 10 + k); base = hi; await Promise.all([sync(DA), sync(DB)]); for (let i = 0; i < 40 && cloudTot() !== hi; i++) await DA.waitForTimeout(150); await sync(DB); await sync(DA); if (cloudTot() !== hi || await tot(DA) !== hi || await tot(DB) !== hi) lost++; }
   ok('iki cihaz tam aynı anda eşitlerse puan kaybolmaz (6 deneme)', lost === 0, String(lost));
+  dropReply = true; await setP(DA, base + 40, 20); await sync(DA); dropReply = false; await sync(DA); await sync(DB);
+  ok('cevabı kaybolan yazma puanı ikinci kez eklemez', cloudTot() === base + 40 && await tot(DA) === base + 40 && await tot(DB) === base + 40, String(cloudTot())); base += 40;
+  dropReply = true; await setP(DA, base + 40, 21); await sync(DA); dropReply = false; await setP(DB, base + 5, 21); await sync(DB); await sync(DA); await sync(DB);
+  ok('cevap kaybolmuşken öteki cihaz da ilerlerse toplam doğru', cloudTot() === base + 45 && await tot(DA) === base + 45 && await tot(DB) === base + 45, String(cloudTot()));
+  const mg = await DA.evaluate(() => { const mk = (t, q, x) => ({ userProfile: { totalScore: t, totalQuizzes: q, totalQuestions: q * 10, totalCorrect: q * 5, sigaStats: x.ss }, quizHistory: [], leitner: { items: x.l }, extra: { yol: JSON.stringify(x.y), lb: JSON.stringify(x.lb) } }); const D = 864e5, a = mk(120, 3, { ss: { k1: { total: 2 } }, l: { p: { box: 1, nextReviewAt: 10 * D }, r: { box: 2, nextReviewAt: 5 * D } }, y: { 'n:1': { s: 3, b: 100 } }, lb: { wk: 'W2', w: 60, mo: 'M', m: 60, best: 4 } }), b = mk(110, 2, { ss: { k2: { total: 1 } }, l: { p: { box: 2, nextReviewAt: 11 * D } }, y: { 'n:1': { s: 1, b: 70 }, 'n:2': { s: 2, b: 90 } }, lb: { wk: 'W2', w: 50, mo: 'M', m: 50, best: 9 } }); const m = { tot: 100, n: 1, q: 10, c: 5, lb: { wk: 'W2', w: 40, mo: 'M', m: 40 } }; const o = __backup.mergeData(a, b, m), y = JSON.parse(o.extra.yol), l = JSON.parse(o.extra.lb); return [o.userProfile.totalScore, o.userProfile.totalQuizzes, Object.keys(o.userProfile.sigaStats).length, Object.keys(o.leitner.items).length, o.leitner.items.p.box, y['n:1'].s, y['n:2'].s, l.w, l.best].join(); });
+  ok('birleştirmede yıldız, tekrar kutusu, haftalık puan ve rekor da korunur', mg === '130,4,2,2,1,3,2,70,9', mg);
   await fctx2.close();
   await fctx.close();
   console.log('Kendi kodunu yazma');
@@ -252,6 +257,9 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     return r.fulfill({ status: 404, body: '' }); });
   const xp = await actx.newPage(); const xerr = []; xp.on('pageerror', e => xerr.push(e.message)); await xp.goto('https://app.test/'); await xp.waitForTimeout(1200);
   const X = f => xp.evaluate(f), tab = async t => { await xp.click(`#ap-foot [data-tab="${t}"]`); await xp.waitForTimeout(250); };
+  ok('iki çekim tablosunda aynı kelime aynı yazılır', await X(() => Object.keys(MUHTELIFE_DB).every(v => MUHTELIFE_DB[v].filter(x => x.siga === 'Fiil-i Mâzî' || x.siga === 'Fiil-i Muzâri').every(x => EMSILE_DB.some(e => e.verbId === v && e.ar === x.ar)))));
+  ok('Tüm Mücerred / Mezîd her test türünde soru üretir', await X(() => { const s = [selectedTestMode, selectedVerb, selectedTense]; selectedTense = 'all'; const r = TEST_MODES.every(m => ['all_mucerred', 'all_mezid'].every(v => { selectedTestMode = m.id; selectedVerb = v; const q = buildQuestions(10); return q.length > 0 && q.every(x => !!VERBS[x.verbId].mezidType === (v === 'all_mezid') || m.id === 'confusables'); })); [selectedTestMode, selectedVerb, selectedTense] = s; return r; }));
+  ok('takım oyunundan sonra aramadan çalışma bireysel açılır', await X(() => { gameMode = 'team'; startVerbQuizFromSearch(Object.keys(VERBS)[0], 'muttaride'); const r = gameMode === 'single'; goToHome(); return r; }));
   await X(() => openAdminPanel()); await xp.waitForTimeout(700);
   ok('Özet: düşen ve girmeyen öğrenci listelenir', await X(() => { const t = document.getElementById('ap-body').textContent; return /%80’den %55’e/.test(t) && /10 gündür girmedi/.test(t) && !/Örnek Bir/.test(t); }));
   await xp.click('[data-st="s2"]'); await xp.waitForTimeout(250);
