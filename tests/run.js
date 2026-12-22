@@ -76,6 +76,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   console.log('Tablo Doldurma');
   const p4 = await open(ctx); await p4.evaluate(() => openTableFillScreen('nasara')); await p4.waitForTimeout(400);
   await p4.click('#tf-go'); await p4.waitForTimeout(500);
+  ok('satırda sağdan sola Müfred, Tesniye, Cem', await p4.evaluate(() => { const g = [...document.querySelectorAll('#tf-table .tf-g:not(.tf-head)')]; return g.map(x => x.children.length).join() === '3,3,3,3,2' && g.every(x => { const c = [...x.children].map(e => e.getBoundingClientRect()); return c.every((z, i) => !i || (z.left < c[i - 1].left && Math.abs(z.top - c[0].top) < 2)); }) && [...g[0].querySelectorAll('[data-i]')].map(e => e.dataset.i).join() === '0,1,2'; }));
   const n0 = await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length);
   await p4.click('#tf-table .tf-blank');
   for (let k = 0; k < 12; k++) { const n = await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length); if (n < n0) break; await p4.evaluate(k => document.querySelectorAll('#tf-chips .tf-chip:not(.used)')[k]?.click(), k); await p4.waitForTimeout(150); if (await p4.evaluate(() => document.querySelectorAll('#tf-table .tf-blank').length) >= n0) await p4.click('#tf-table .tf-blank'); }

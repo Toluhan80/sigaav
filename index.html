@@ -11993,9 +11993,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-16';
+    const APP_VERSION = '2026.12.22-17';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-17', d: '2026-12-22', t: 'Tablo Doldurma yeni düzen', items: ['Çekimler artık emsile kitabındaki gibi: her satırda sağdan sola Müfred, Tesniye, Cem yan yana.', 'Alttaki seçenekler de üçlü sırada; uzun çekimler hücreye sığacak şekilde küçülür.'] },
       { v: '2026.12.22-16', d: '2026-12-22', t: 'Daha akıcı giriş', items: ['Ders Çalış ya da Oyun Oyna’yı seçtikten sonraki takılma giderildi, kapıdan geçiş kısaldı.'] },
       { v: '2026.12.22-15', d: '2026-12-22', t: 'Görev linki öğretmende', items: ['Görev linkini yalnızca öğretmen hazırlar; düğmesi yalnızca öğretmenin ana sayfasında durur.', 'Öğretmen, seçtiği öğrencilerin ya da bütün sınıfın en çok yanlış yaptığı sîgalardan test hazırlayıp paylaşabilir.', 'Görevlere zorluk seviyesi eklendi.'] },
       { v: '2026.12.22-14', d: '2026-12-22', t: 'Zorluk seviyeleri', items: ['Testlerde artık Kolay, Orta ve Zor seviyeleri var. Seçtiğin seviye hatırlanır.', 'Orta: Anlam → Sîga testinde sîganın adı gizlenir, Arapçayı okuyarak bulursun. Puan ×1,25.', 'Zor: Şıklar birbirine en çok benzeyen çekimlerden gelir. Puan ×1,5.', 'Cevap verince bütün şıkların sîga adı görünür. Düello, yolculuk ve canlı oyun aynı kaldı.'] },
@@ -14150,11 +14151,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   })();
   </script>
   <style id="tfill-css">
-    #tablefill-screen .tf-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.45rem .7rem;border-radius:.9rem;border:1px solid #e7e5e4;background:#fff}
-    html.dark #tablefill-screen .tf-row{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
-    #tablefill-screen .tf-lbl{font-size:.75rem;font-weight:800;color:#44403c;line-height:1.25}
-    html.dark #tablefill-screen .tf-lbl{color:#d6d3d1}
-    #tablefill-screen .tf-cell{min-width:7.5rem;min-height:2.6rem;padding:.15rem .7rem;border-radius:.8rem;text-align:center;font-size:1.55rem;font-weight:700;border:2px solid transparent;background:#f5f5f4;transition:background .2s,border-color .2s}
+    #tablefill-screen .tf-sec{padding:10px;border-radius:16px;border:1px solid #e7e5e4;background:#fff}#tablefill-screen .tf-sec+.tf-sec{margin-top:12px}
+    #tablefill-screen .tf-sec h3{font-size:15px;font-weight:900;text-align:center;margin:0 0 8px}
+    html.dark #tablefill-screen .tf-sec{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+    #tablefill-screen .tf-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tablefill-screen .tf-g.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #tablefill-screen .tf-head span{text-align:center;font-size:13px;font-weight:900;padding:4px 0}
+    #tablefill-screen .tf-rn{font-size:12px;font-weight:800;text-align:center;margin:8px 0 4px;opacity:.8}
+    #tablefill-screen .tf-c{min-width:0;text-align:center}#tablefill-screen .tf-c small{display:block;font-size:11px;font-weight:700;opacity:.8;margin-top:2px}
+    #tablefill-screen .tf-cell{display:block;width:100%;min-height:52px;padding:2px 4px;border-radius:12px;text-align:center;font-size:23px;line-height:46px;white-space:nowrap;overflow:hidden;font-weight:700;border:2px solid transparent;background:#f5f5f4;transition:background .2s,border-color .2s}
+    #tablefill-screen #tf-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;direction:rtl;max-height:27vh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:4px}
     html.dark #tablefill-screen .tf-cell{background:rgba(255,255,255,.06)}
     #tablefill-screen .tf-blank{border:2px dashed #a8a29e;color:#a8a29e;cursor:pointer;background:transparent}
     #tablefill-screen .tf-blank.sel{border-color:#d97706;border-style:solid;background:#fffbeb;color:#b45309;box-shadow:0 0 0 3px rgba(217,119,6,.18)}
@@ -14163,10 +14168,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     #tablefill-screen .tf-late{border-color:#f59e0b;background:#fffbeb}
     html.dark #tablefill-screen .tf-ok{background:rgba(16,185,129,.14)}
     html.dark #tablefill-screen .tf-late{background:rgba(245,158,11,.14)}
-    #tablefill-screen .tf-chip{padding:.35rem .9rem;border-radius:.9rem;border:2px solid #d6d3d1;background:#fff;font-size:1.45rem;font-weight:700;transition:transform .12s,opacity .2s}
+    #tablefill-screen .tf-chip{min-width:0;padding:0 4px;line-height:44px;white-space:nowrap;overflow:hidden;border-radius:.9rem;border:2px solid #d6d3d1;background:#fff;font-size:21px;font-weight:700;transition:transform .12s,opacity .2s}
     html.dark #tablefill-screen .tf-chip{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
     #tablefill-screen .tf-chip:active{transform:scale(.95)}
-    #tablefill-screen .tf-chip.used{opacity:0;transform:scale(.6);pointer-events:none}
+    #tablefill-screen .tf-chip.used{display:none}
     @keyframes tfIn{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
     #tablefill-screen .tf-cell.tf-pop{animation:tfIn .38s cubic-bezier(.34,1.56,.64,1)}
     #tablefill-screen .tf-pick{padding:.5rem .8rem;border-radius:.9rem;border:2px solid #e7e5e4;background:#fff;font-weight:800;font-size:.85rem}
@@ -14244,17 +14249,35 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       G.iv = setInterval(() => { const el = $('tf-time'); if (el && G) el.textContent = fmt(Date.now() - G.t0); }, 500);
     }
     const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    // Emsile düzeni: her satırda sağdan sola Müfred • Tesniye • Cem; mütekellim satırında iki hücre
+    const cellHtml = (c, v) => c.done
+      ? `<div dir="rtl" class="tf-cell arabic-text${c.hidden ? (c.tries ? ' tf-late' : ' tf-ok') : ''}" data-i="${c.i}">${arHtml(c.r.ar, v.id)}</div>`
+      : `<button type="button" dir="rtl" class="tf-cell tf-blank arabic-text${G.sel === c ? ' sel' : ''}" data-i="${c.i}" aria-label="${esc(c.r.siga)} boş hücre">؟</button>`;
+    function tableHtml(v) {
+      const secs = [];
+      G.cells.forEach(c => {
+        const k = c.r.siga.lastIndexOf(' – '), tense = c.r.siga.slice(0, k), rest = c.r.siga.slice(k + 3), m = /^(Müfred|Tesniye|Cem)\s+(.+)$/.exec(rest), row = m ? m[2] : 'Nefsi Mütekellim';
+        let sec = secs.find(x => x.t === tense); if (!sec) secs.push(sec = { t: tense, rows: [] });
+        let rw = sec.rows.find(x => x.n === row); if (!rw) sec.rows.push(rw = { n: row, c: [] }); rw.c.push({ c, col: m ? ['Müfred', 'Tesniye', 'Cem'].indexOf(m[1]) : rw.c.length, lbl: m ? '' : rest.replace('Nefsi Mütekellim ', '') });
+      });
+      return secs.map(sec => `<section class="tf-sec">${secs.length > 1 ? `<h3>${esc(sec.t)}</h3>` : ''}<div class="tf-g tf-head" dir="rtl"><span>Müfred</span><span>Tesniye</span><span>Cem</span></div>${sec.rows.map(rw => `<div class="tf-rn">${esc(rw.n)}</div><div class="tf-g${rw.c.length === 2 ? ' two' : ''}" dir="rtl">${rw.c.slice().sort((a, b) => a.col - b.col).map(x => `<div class="tf-c"${rw.c.length === 2 ? '' : ` style="grid-column:${x.col + 1}"`}>${cellHtml(x.c, v)}${x.lbl ? `<small dir="ltr">${esc(x.lbl)}</small>` : ''}</div>`).join('')}</div>`).join('')}</section>`).join('');
+    }
+    // Uzun çekimler hücreye sığana kadar küçülür (alt satıra inmez)
+    function fit(root) {
+      (root || screen()).querySelectorAll('.tf-cell:not(.tf-blank),.tf-chip').forEach(e => { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth && f > 13) { f -= 1; e.style.fontSize = f + 'px'; } });
+    }
+    addEventListener('resize', () => { if (G && $('tf-table')) fit(); });
     function render() {
       const sc = screen(), v = G.v, grp = GROUPS().find(g => g.id === S.group), left = G.cells.filter(c => !c.done).length;
       sc.innerHTML = `<div class="space-y-3">
         <div class="p-4 rounded-2xl bg-white border border-stone-200 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2"><span dir="rtl" class="arabic-text text-2xl font-bold text-emerald-900">${esc(v.arRoot)}</span><div><div class="font-extrabold text-sm">${esc(v.name)} • ${esc(grp ? grp.label : '')}</div><div class="text-xs text-stone-500">${esc(LEVELS[S.level].lbl)} • <span id="tf-left">${left}</span> boş hücre kaldı</div></div></div>
           <div class="flex items-center gap-2 text-xs font-extrabold"><span id="tf-score" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">⭐ ${G.score}</span><span id="tf-mis" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">✘ ${G.mistakes}</span><span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">⏱ <span id="tf-time">${fmt(Date.now() - G.t0)}</span></span><button type="button" id="tf-back" class="px-3 py-1 rounded-full bg-stone-100 hover:bg-stone-200">⚙️ Ayarlar</button></div></div>
-        <div id="tf-table" class="space-y-1.5">${G.cells.map(c => `<div class="tf-row"><div class="tf-lbl">${esc(c.r.siga)}</div>${c.done
-          ? `<div dir="rtl" class="tf-cell arabic-text${c.hidden ? (c.tries ? ' tf-late' : ' tf-ok') : ''}" data-i="${c.i}">${arHtml(c.r.ar, v.id)}</div>`
-          : `<button type="button" dir="rtl" class="tf-cell tf-blank arabic-text${G.sel === c ? ' sel' : ''}" data-i="${c.i}" aria-label="${esc(c.r.siga)} boş hücre">؟</button>`}</div>`).join('')}</div>
+        <div id="tf-table">${tableHtml(v)}</div>
         <div class="tf-bar"><div id="tf-hint" class="text-[11px] font-extrabold text-stone-500 mb-1.5">${G.sel ? 'Seçili hücre: <b>' + esc(G.sel.r.siga) + '</b> — doğru çekime dokun' : 'Bir boş hücre seç'}</div>
-          <div class="flex flex-wrap justify-center gap-2" id="tf-chips">${G.chips.map(ch => `<button type="button" dir="rtl" class="tf-chip arabic-text${ch.used ? ' used' : ''}" data-k="${ch.k}">${esc(ch.ar)}</button>`).join('')}</div></div></div>`;
+          <div id="tf-chips">${G.chips.map(ch => `<button type="button" dir="rtl" class="tf-chip arabic-text${ch.used ? ' used' : ''}" data-k="${ch.k}">${esc(ch.ar)}</button>`).join('')}</div></div></div>`;
+      const nav = $('aa-nav'), bar = sc.querySelector('.tf-bar'); if (bar) bar.style.bottom = (nav && nav.offsetHeight && getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight + 4 : 0) + 'px';
+      fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (G && $('tf-table')) fit(); });
       sc.onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.id === 'tf-back') { setup(); return; }
@@ -14271,7 +14294,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function paintSel() {
       if (!G) return;
       document.querySelectorAll('#tf-table .tf-blank.sel').forEach(e => e.classList.remove('sel'));
-      if (G.sel) { const b = document.querySelector('#tf-table .tf-blank[data-i="' + G.sel.i + '"]'); if (b) b.classList.add('sel'); }
+      if (G.sel) { const b = document.querySelector('#tf-table .tf-blank[data-i="' + G.sel.i + '"]'); if (b) { b.classList.add('sel'); const t = b.getBoundingClientRect(), bar = document.querySelector('#tablefill-screen .tf-bar'), lim = bar ? bar.getBoundingClientRect().top : innerHeight; if (t.bottom > lim - 8 || t.top < 70) window.scrollBy({ top: t.top - Math.max(80, (lim - t.height) / 2), behavior: document.documentElement.classList.contains('anim-calm') ? 'auto' : 'smooth' }); } }
       const h = $('tf-hint'); if (h) h.innerHTML = G.sel ? 'Seçili hücre: <b>' + esc(G.sel.r.siga) + '</b> — doğru çekime dokun' : 'Bir boş hücre seç';
     }
     function paintDone(c) {
@@ -14280,7 +14303,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       d.setAttribute('dir', 'rtl'); d.dataset.i = c.i;
       d.className = 'tf-cell arabic-text' + (c.hidden ? (c.tries ? ' tf-late' : ' tf-ok') : '');
       d.innerHTML = arHtml(c.r.ar, G.v.id);
-      old.replaceWith(d); return d;
+      old.replaceWith(d); fit(d.parentNode); return d;
     }
     function paintCounters() {
       const left = G.cells.filter(c => !c.done).length;
@@ -15680,7 +15703,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     html.ar #mkt-ov .it{background:var(--ar-surface);border:var(--u-bw,2.5px) solid var(--ar-edge);border-radius:var(--u-r2,14px);box-shadow:0 4px 0 var(--ar-ink);min-height:112px}html.ar #mkt-ov .it.sel{border-color:var(--ar-gold);background:var(--ar-gold-bg);box-shadow:0 4px 0 var(--ar-gold-lip)}html.ar #mkt-ov .it em{color:var(--ar-gold-t)}html.ar #mkt-ov .it .ok{color:var(--ar-study-t)}html.ar #mkt-ov :is(.it .tx,.it .po,.nt){color:var(--ar-muted)}html.ar #mkt-ov .gr{gap:12px 9px}
     /* rütbe kartı, tablo doldurma, yönetici paneli, kural kartları */
     html.ar .rc-bar{height:22px;border:var(--u-bw,2.5px) solid var(--ar-edge);border-radius:var(--u-rs,9px);background:var(--ar-surface-2);box-shadow:none}html.ar .rc-old{background:var(--ar-blue);border-radius:0}html.ar .rc-new{background:var(--ar-ok)}html.ar .rc-gold .rc-bar{box-shadow:0 0 0 3px var(--ar-gold)}html.ar .rc-gold .rc-new{background:var(--ar-gold)}html.ar .rc-rank{border-radius:var(--u-rs,10px);border:2px solid var(--ar-edge);background:var(--ar-gold);color:var(--ar-gold-text)}
-    html.ar :is(.tf-pick,.tf-chip){background:var(--ar-surface)!important;color:var(--ar-text)!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rb,12px)!important;box-shadow:0 3px 0 var(--ar-ink);min-height:46px}html.ar .tf-pick.on{background:var(--ar-study-f)!important;color:#fff!important}html.ar .tf-row{background:var(--ar-surface)!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rb,12px)!important}html.ar .tf-lbl{color:var(--ar-text)!important;font-size:13px!important}html.ar .tf-cell{border-radius:var(--u-rs,10px)!important;background:var(--ar-surface-2)}html.ar .tf-blank{border:2px dashed var(--ar-muted)!important}html.ar .tf-blank.sel{border:var(--u-bw,2.5px) solid var(--ar-gold)!important;background:var(--ar-gold-bg)!important;box-shadow:none!important}html.ar .tf-bar{background:var(--ar-surface)!important;border:var(--u-bw,2.5px) solid var(--ar-edge)!important;border-radius:var(--u-r2,14px)!important;box-shadow:0 -4px 0 var(--ar-bg)}
+    html.ar :is(.tf-pick,.tf-chip){background:var(--ar-surface)!important;color:var(--ar-text)!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rb,12px)!important;box-shadow:0 3px 0 var(--ar-ink);min-height:46px}html.ar .tf-pick.on{background:var(--ar-study-f)!important;color:#fff!important}html.ar .tf-row{background:var(--ar-surface)!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rb,12px)!important}html.ar .tf-sec{background:var(--ar-surface)!important;border:2px solid var(--ar-edge)!important;color:var(--ar-text)}html.ar .tf-cell{border-radius:var(--u-rs,10px)!important;background:var(--ar-surface-2)}html.ar .tf-blank{border:2px dashed var(--ar-muted)!important}html.ar .tf-blank.sel{border:var(--u-bw,2.5px) solid var(--ar-gold)!important;background:var(--ar-gold-bg)!important;box-shadow:none!important}html.ar .tf-bar{background:var(--ar-surface)!important;border:var(--u-bw,2.5px) solid var(--ar-edge)!important;border-radius:var(--u-r2,14px)!important;box-shadow:0 -4px 0 var(--ar-bg)}
     html.ar #siga-panel{background:var(--ar-bg);color:var(--ar-text)}html.ar #siga-panel :is(.cd,.k div,.st){background:var(--ar-surface);border:var(--u-bw,2.5px) solid var(--ar-edge);border-radius:var(--u-r2,14px);box-shadow:0 4px 0 var(--ar-ink)}html.ar #siga-panel .cd.l{padding:2px 12px}html.ar #siga-panel :is(.st,.bab){margin-bottom:12px}html.ar #siga-panel .btn{background:var(--ar-study-f);border:var(--u-bw,2.5px) solid var(--ar-edge);border-radius:var(--u-rb,12px);box-shadow:0 4px 0 var(--ar-study-lip)}html.ar #siga-panel .btn.w{background:var(--ar-surface);color:var(--ar-text);box-shadow:0 4px 0 var(--ar-ink)}html.ar #siga-panel .nv{background:var(--ar-surface);border-top:2.5px solid var(--ar-edge)}html.ar #siga-panel .nv .on{color:var(--ar-text);box-shadow:inset 0 4px 0 var(--ar-gold)}html.ar #siga-panel :is(.sub,small,.k span,.d7 div){color:var(--ar-muted)}html.ar #siga-panel .r{border-color:var(--ar-line)}html.ar #siga-panel :is(.red){background:var(--ar-err-bg);color:var(--ar-err-t)}html.ar #siga-panel .amb{background:var(--ar-gold-bg);color:var(--ar-gold-t)}html.ar #siga-panel .grn{background:var(--ar-ok-bg);color:var(--ar-ok-t)}html.ar #siga-panel .tag{border-radius:8px}html.ar #siga-panel :is(.fl button,.fl select,.ch button){background:var(--ar-surface);border:2px solid var(--ar-edge)!important;border-radius:var(--u-rs,10px)!important;color:var(--ar-text);min-height:44px}html.ar #siga-panel .fl .on{background:var(--ar-gold);color:var(--ar-gold-text)}html.ar #siga-panel .ch button[aria-pressed="true"]{background:var(--ar-ok-bg);color:var(--ar-ok-t)}html.ar #siga-panel .d7 i{border:2px solid var(--ar-edge);border-bottom:0;background:var(--ar-study)}
     html.ar #level-card>div{background:var(--ar-gold-bg)!important;border:var(--u-bw,2.5px) solid var(--ar-edge)!important;border-radius:var(--u-r2,14px);box-shadow:0 4px 0 var(--ar-ink)}html.ar #progress-screen :is(.rounded-2xl.border){border:var(--u-bw,2.5px) solid var(--ar-edge)!important;border-radius:var(--u-r2,14px)!important}html.ar .minimal-shell .minimal-shell{box-shadow:none!important}
     html.ar #live-screen button:nth-of-type(2){--lc:var(--ar-gold)}html.ar #live-screen button:nth-of-type(3){--lc:var(--ar-study)}html.ar #live-screen button:nth-of-type(4){--lc:var(--ar-play)}html.ar #live-screen button:nth-of-type(5){--lc:var(--ar-off)}
