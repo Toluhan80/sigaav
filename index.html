@@ -8935,11 +8935,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       <p class="text-sm text-stone-600">Çocuklar kendi telefonundan katılır. Her çocuk kendi adını yazarak katılır; adı yalnızca bu oyun boyunca öğretmen ekranında görünür.</p>
       <div class="grid sm:grid-cols-2 gap-3">
         <button id="lv-host" type="button" class="p-5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-left sm:col-span-2"><div class="font-extrabold text-emerald-900">🎮 Oyun Kur</div><div class="text-xs text-stone-600 mt-1">Oyunu seç, PIN oluştur, herkes telefonundan katılsın.</div></button>
-        <button id="lv-wheel" type="button" class="p-5 rounded-2xl border-2 border-violet-300 bg-violet-50 text-left sm:col-span-2"><div class="font-extrabold text-violet-900">🎡 Arkadaş Odası (çarkla başkan seç)</div><div class="text-xs text-stone-600 mt-1">Yönetici olmadan: arkadaşlar odaya girer, çark bir başkan seçer, başkan oyunu kurar.</div></button>
         <button id="lv-join" type="button" class="p-5 rounded-2xl border-2 border-amber-300 bg-amber-50 text-left sm:col-span-2"><div class="font-extrabold text-amber-900">🙋 Oyuna Katıl</div><div class="text-xs text-stone-600 mt-1">Telefonundan PIN'i yazıp katıl.</div></button>
       </div></div>`);
     $('lv-host').onclick = () => hostSetup(); $('lv-join').onclick = () => joinView('');
-    $('lv-wheel').onclick = () => { if (window.__sigaWheel) window.__sigaWheel.open(); };
   };
   window.openLiveJoin = function (pin) { show(); leave(true); autoJoin = !!pin; joinView(pin || ''); autoJoin = false; };
 
@@ -11378,7 +11376,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     ['live', '📱 Canlı oyun menüsü (PIN ile katılım linki yine çalışır)', '#aa-nav [data-k="live"],#live-card,[data-ft-card="live"]'],
     ['yol', '🗺️ Yolculuk', '#home-yol-btn,[data-ft-card="yol"]'],
     ['mey', '⚔️ Meydan Oku', '#home-mey-btn,#hm2-gm'],
-    ['wheel', '🎡 Arkadaş Odası', '#lv-wheel,[data-ft-card="wheel"]'],
+    ['wheel', '🎡 Arkadaş Odası', '[data-ft-card="wheel"]'],
     ['mkt', '🛍️ Market (Dirhem)', '#mkt-chip,#mkt-gain,#sk-mkt,[data-ft-card="mkt"]'],
     ['rank', '🏆 Sıralama', '#nt-lb-pill,#nt-mi-lb,#nt-lb-card,[data-ft-card="rank"]'],
     ['find', '🔍 Kök / Sîga arama', '#home-search,#aa-nav [data-k="find"],[onclick*="openSearchScreen"]'],
@@ -11995,9 +11993,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-21';
+    const APP_VERSION = '2026.12.22-22';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-22', d: '2026-12-22', t: 'Arkadaş Odası tek yerde', items: ['🎡 Arkadaş Odası artık yalnızca Oyun Modu menüsünde; Canlı Oyun ekranındaki ikinci düğme kaldırıldı'] },
       { v: '2026.12.22-21', d: '2026-12-22', t: 'Kod kutusu düzeltildi', items: ['🔑 Ana sayfadaki öğrenci kodu artık kendi satırında, tek parça görünüyor'] },
       { v: '2026.12.22-20', d: '2026-12-22', t: 'Daha akıcı uygulama', items: ['Testler, oyunlar ve menüler daha az takılır; uygulama boştayken telefonu daha az yorar.', 'Orta seviye telefonlarda animasyonlar kendiliğinden hafif açılır. ⋮ menüsünden değiştirebilirsin.'] },
       { v: '2026.12.22-19', d: '2026-12-22', t: 'Sizden gelen istekler', items: ['Testten ya da oyundan yarıda çıksan da o ana kadarki puanın kaydedilir. Uygulama kapanırsa bir sonraki açılışta eklenir.', 'Puan simgesi artık soruyu kapatmıyor.', 'Quiz Kur’daki ayarların hatırlanır, her seferinde yeniden seçmen gerekmez.'] },
