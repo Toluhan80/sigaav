@@ -394,7 +394,7 @@
     #app-strip .strip-back{background:#fef3c7;border-color:#fcd34d}
     #start-screen button[onclick="goToHome()"],#muhtelife-screen button[onclick="goToHome()"],#tables-screen button[onclick="goToHome()"],#progress-screen button[onclick="goToHome()"],
     #search-screen button[onclick="goToHome()"],#grammar-screen button[onclick="goToHome()"],
-    #match-screen button[onclick="goToHome()"],body:has(#app-strip.on) #esc-header-home{display:none!important}
+    #match-screen button[onclick="goToHome()"],html.as-on #esc-header-home{display:none!important}
     /* --- Tema kutusu: tek küçük ikon --- */
     #theme-controls-dock{left:10px;bottom:10px;gap:6px}
     #theme-controls-dock .dock-pill-btn{height:34px;padding:0 10px}
@@ -417,7 +417,7 @@
     @media (max-width:640px){
       #quiz-screen{padding:8px!important}
       #quiz-screen .flex-1.flex-col.justify-between{padding:12px!important}
-      #quiz-screen div:has(> #question-prompt){padding:14px!important;border-radius:20px!important}
+      #quiz-screen#quiz-screen .rounded-3xl.text-center{padding:14px!important;border-radius:20px!important}
       #quiz-screen #options-grid{gap:8px!important}
       #quiz-screen .option-btn{padding:10px 12px!important}
       #start-screen button[onclick="startQuiz()"]{position:sticky;bottom:10px;z-index:30}
@@ -715,10 +715,10 @@
     html.anim-calm .esc-corridor.danger .esc-alarm{animation:none;opacity:1}
 
     /* Büyük Kaçış: oynarken sahne hep görünsün (yapışkan), içerik sıkı */
-    #escape-screen:has(#esc-play-panel:not(.hidden)){padding:6px 8px 12px}
-    #escape-screen:has(#esc-play-panel:not(.hidden)) > div{overflow:visible}
-    #escape-screen:has(#esc-play-panel:not(.hidden)) .hudayi-accent-bar,
-    #escape-screen:has(#esc-play-panel:not(.hidden)) .hudayi-accent-bar + div{display:none}
+    #escape-screen.esc-on{padding:6px 8px 12px}
+    #escape-screen.esc-on > div{overflow:visible}
+    #escape-screen.esc-on .hudayi-accent-bar,
+    #escape-screen.esc-on .hudayi-accent-bar + div{display:none}
     #esc-play-panel{padding:0 4px 8px!important;gap:8px;justify-content:flex-start!important}
     #esc-play-panel #esc-corridor{position:sticky;top:var(--esc-top,0px);z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.28);margin-bottom:2px}
     #esc-play-panel #esc-canvas{height:clamp(105px,20vh,200px)}
@@ -1229,7 +1229,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       <!-- İlerleme Çubuğu -->
       <div id="timer-bar-wrap" class="w-full h-1.5 bg-stone-100 overflow-hidden">
-        <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-transform duration-100 ease-linear" style="width: 100%;transform-origin:left;transform:scaleX(1)"></div>
+        <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500" style="width: 100%;transform-origin:left;transform:scaleX(1)"></div>
       </div>
 
       <div class="p-5 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
@@ -1855,7 +1855,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             </div>
           </div>
           <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
-            <div id="surv-timer-bar" class="h-full bg-emerald-500 transition-transform duration-100 ease-linear" style="width: 100%;transform-origin:left;transform:scaleX(1)"></div>
+            <div id="surv-timer-bar" class="h-full bg-emerald-500" style="width: 100%;transform-origin:left;transform:scaleX(1)"></div>
           </div>
         </div>
 
@@ -4223,7 +4223,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       answered = true;
       stopTimer();
-      document.getElementById('timer-badge')?.classList.remove('timer-urgent');
+      { const tb = document.getElementById('timer-badge'); if (tb) { tb.classList.remove('timer-urgent'); tb.__c = null; } }
 
       const isCorrect = (q.validCombos || []).some(c =>
         c.tense === builderSel.tense &&
@@ -4810,6 +4810,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     // ================= SAYAÇ YÖNETİMİ =================
+    // Süre çubuğu ekran kartında akar; yalnızca başlarken, dururken ve süre değişince ayarlanır
+    function runBar(bar, left, total, paused) {
+      if (!bar) return; const end = Date.now() + left; if (!paused && bar.__end && Math.abs(bar.__end - end) < 200) return; if (paused && bar.__end === 0) return;
+      const v = 'scaleX(' + Math.max(0, Math.min(1, left / total)) + ')'; if (bar.__a) bar.__a.cancel(); bar.__a = null; bar.style.transform = v; bar.__end = paused ? 0 : end;
+      if (!paused && left > 0 && bar.animate) bar.__a = bar.animate([{ transform: v }, { transform: 'scaleX(0)' }], { duration: left, easing: 'linear', fill: 'forwards' });
+    }
+    function stopBar(id) { const b = document.getElementById(id); if (b && b.__a) { try { b.style.transform = getComputedStyle(b).transform; b.__a.cancel(); } catch (e) {} b.__a = null; } if (b) b.__end = null; }
+    const setCls = (e, c) => { if (e && e.__c !== c) { e.__c = c; e.className = c; } }, setTxt = (e, t) => { t = String(t); if (e && e.textContent !== t) e.textContent = t; };
     function startTimer() {
       stopTimer();
       timeLeftMs = questionDuration * 1000;
@@ -4818,7 +4826,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       const badge = document.getElementById('timer-badge');
       if (badge) {
-        badge.className = 'flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition';
+        badge.__c = null; badge.className = 'flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition';
         badge.innerHTML = `<span>⏱</span><span id="timer-text">${questionDuration}</span><span class="text-xs font-bold">sn</span>`;
       }
       updateTimerDisplay();
@@ -4841,6 +4849,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     function stopTimer() {
+      stopBar('timer-bar');
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
@@ -4852,29 +4861,29 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const pct = Math.max(0, Math.min(100, (timeLeftMs / (questionDuration * 1000)) * 100));
 
       const textEl = document.getElementById('timer-text');
-      if (textEl) textEl.textContent = sec;
+      setTxt(textEl, sec);
 
       const badge = document.getElementById('timer-badge');
       const bar = document.getElementById('timer-bar');
-      if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, pct / 100))})`;
+      runBar(bar, timeLeftMs, questionDuration * 1000, isPaused);
 
       if (isPaused) {
         if (badge) {
-          badge.className = 'flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 text-amber-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition';
+          setCls(badge, 'flex items-center gap-1.5 bg-amber-50 border-2 border-amber-300 text-amber-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition');
         }
         return;
       }
 
       if (sec <= 5) {
         if (badge) {
-          badge.className = 'flex items-center gap-1.5 bg-rose-100 border-2 border-rose-400 text-rose-800 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition timer-urgent';
+          setCls(badge, 'flex items-center gap-1.5 bg-rose-100 border-2 border-rose-400 text-rose-800 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition timer-urgent');
         }
-        if (bar) bar.className = 'h-full bg-gradient-to-r from-rose-500 to-rose-600 transition-transform duration-100 ease-linear';
+        setCls(bar, 'h-full bg-gradient-to-r from-rose-500 to-rose-600');
       } else {
         if (badge) {
-          badge.className = 'flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition';
+          setCls(badge, 'flex items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-extrabold text-lg sm:text-xl px-3.5 py-1 rounded-xl transition');
         }
-        if (bar) bar.className = 'h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-transform duration-100 ease-linear';
+        setCls(bar, 'h-full bg-gradient-to-r from-emerald-500 to-teal-500');
       }
     }
 
@@ -5040,7 +5049,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       answered = true;
       stopTimer();
-      document.getElementById('timer-badge')?.classList.remove('timer-urgent');
+      { const tb = document.getElementById('timer-badge'); if (tb) { tb.classList.remove('timer-urgent'); tb.__c = null; } }
 
       const isCorrect = selectedIdx === q.correctIdx;
       recordQuestionStat(q, isCorrect);
@@ -5099,7 +5108,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     function handleTimeout() {
       if (answered) return;
       stopTimer();
-      document.getElementById('timer-badge')?.classList.remove('timer-urgent');
+      { const tb = document.getElementById('timer-badge'); if (tb) { tb.classList.remove('timer-urgent'); tb.__c = null; } }
       answered = true;
       const q = questions[currentIdx];
       recordQuestionStat(q, false);
@@ -6650,6 +6659,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     function stopSurvivalTimer() {
+      stopBar('surv-timer-bar');
       if (survTimerInterval) {
         clearInterval(survTimerInterval);
         survTimerInterval = null;
@@ -6863,22 +6873,16 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       survDeadlineMs = Date.now() + SURVIVAL_TURN_SEC * 1000;
       const bar = document.getElementById('surv-timer-bar');
       const pill = document.getElementById('surv-timer-pill');
-      if (bar) bar.style.transform = 'scaleX(1)';
+      if (bar) { bar.__end = null; runBar(bar, SURVIVAL_TURN_SEC * 1000, SURVIVAL_TURN_SEC * 1000); }
       if (pill) pill.textContent = `⏱ ${SURVIVAL_TURN_SEC}s`;
 
       survTimerInterval = setInterval(() => {
         if (survAnswered) return;
         const leftMs = Math.max(0, survDeadlineMs - Date.now());
         const sec = Math.ceil(leftMs / 1000);
-        const pct = (leftMs / (SURVIVAL_TURN_SEC * 1000)) * 100;
-        if (pill) pill.textContent = `⏱ ${sec}s`;
+        setTxt(pill, `⏱ ${sec}s`);
         if (leftMs > 0 && window.__gfTick) window.__gfTick(leftMs);
-        if (bar) {
-          bar.style.transform = `scaleX(${Math.max(0, Math.min(1, pct / 100))})`;
-          bar.className = sec <= 3
-            ? 'h-full bg-rose-500 transition-transform duration-100 ease-linear'
-            : 'h-full bg-emerald-500 transition-transform duration-100 ease-linear';
-        }
+        setCls(bar, sec <= 3 ? 'h-full bg-rose-500' : 'h-full bg-emerald-500');
         if (leftMs <= 0) {
           handleSurvivalTimeout();
         }
@@ -8021,7 +8025,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   // ================= BOYUT =================
   function resize() {
     if (!cv) return; const r = cv.getBoundingClientRect(); if (!r.width) return;
-    dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.round(r.width); H = Math.round(r.height);
+    dpr = Math.min(window.__kvLv && window.__kvLv() !== 'Tam' ? 1 : 1.5, window.devicePixelRatio || 1); W = Math.round(r.width); H = Math.round(r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0); u = H / 190;
     stars = Array.from({ length: Math.round(W / 8) }, () => ({ x: rnd(0, W), y: rnd(0, H * .72), r: rnd(.5, 1.6), l: Math.floor(rnd(0, 3)), t: rnd(0, TAU) }));
   }
@@ -10771,7 +10775,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   // ================= BOYUT / KURULUM =================
   function resize() {
     if (!cv) return; const r = cv.getBoundingClientRect(); if (!r.width) return;
-    dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.round(r.width); H = Math.round(r.height);
+    dpr = Math.min(window.__kvLv && window.__kvLv() !== 'Tam' ? 1 : 1.5, window.devicePixelRatio || 1); W = Math.round(r.width); H = Math.round(r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0); u = H / 190;
     stars = Array.from({ length: Math.round(W / 8) }, () => ({ x: rnd(0, W), y: rnd(0, H * .72), r: rnd(.5, 1.6), l: Math.floor(rnd(0, 3)), t: rnd(0, TAU) }));
     snap();
@@ -11174,7 +11178,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
   function loadBest() { try { best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { best = 0; } const p = $('esc-best-pill'); if (p) p.textContent = '🏆 En yüksek: ' + best + ' puan'; }
   // soru sayacı + bekleyen zamanlayıcılar
-  function clearTimers() { if (timer) { clearInterval(timer); timer = null; } tms.forEach(clearTimeout); tms = []; }
+  function clearTimers() { stopBar('esc-timer-bar'); if (timer) { clearInterval(timer); timer = null; } tms.forEach(clearTimeout); tms = []; }
   // ekran gizlenince / çıkışta: sayaçlar + animasyon döngüsü (requestAnimationFrame) tamamen durur
   window.stopEscapeTimer = function () { clearTimers(); if (SC()) SC().stop(); };
 
@@ -11250,8 +11254,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   }
   function tickUI(first) {
     const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000), bar = $('esc-timer-bar'), pill = $('esc-timer-pill');
-    if (pill) { pill.textContent = '⏱ ' + s + 's'; pill.classList.toggle('esc-hot', s <= 3); }
-    if (bar) { bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / (secs * 1000))) + ')'; bar.className = 'h-full ' + (s <= 3 ? 'bg-rose-500' : mini ? 'bg-amber-500' : 'bg-emerald-500'); }
+    if (first && bar) bar.__end = null; if (pill) { setTxt(pill, '⏱ ' + s + 's'); if (pill.classList.contains('esc-hot') !== (s <= 3)) pill.classList.toggle('esc-hot', s <= 3); }
+    runBar(bar, left, secs * 1000); setCls(bar, 'h-full ' + (s <= 3 ? 'bg-rose-500' : mini ? 'bg-amber-500' : 'bg-emerald-500'));
     return left;
   }
   function record(ok) {
@@ -11333,7 +11337,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 })();
   </script>
   <script>
-(function(){function set(){try{var s=document.getElementById('app-strip');var h=s&&s.classList.contains('on')?s.offsetHeight:0;document.documentElement.style.setProperty('--esc-top',h+'px')}catch(e){}}
+(function(){function set(){try{var s=document.getElementById('app-strip');var on=!!(s&&s.classList.contains('on')),k=on+'|'+innerWidth;if(k===set.k)return;set.k=k;var e=document.getElementById('escape-screen');if(e)e.style.setProperty('--esc-top',(on?s.offsetHeight:0)+'px')}catch(e){}}
 set();addEventListener('resize',set);var s=document.getElementById('app-strip');if(s&&window.MutationObserver)new MutationObserver(set).observe(s,{attributes:true,attributeFilter:['class']});
 var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=function(){set();var r=o.apply(this,arguments);try{window.scrollTo(0,0)}catch(e){}return r}})();
   </script>
@@ -11991,9 +11995,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-19';
+    const APP_VERSION = '2026.12.22-20';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-20', d: '2026-12-22', t: 'Daha akıcı uygulama', items: ['Testler, oyunlar ve menüler daha az takılır; uygulama boştayken telefonu daha az yorar.', 'Orta seviye telefonlarda animasyonlar kendiliğinden hafif açılır. ⋮ menüsünden değiştirebilirsin.'] },
       { v: '2026.12.22-19', d: '2026-12-22', t: 'Sizden gelen istekler', items: ['Testten ya da oyundan yarıda çıksan da o ana kadarki puanın kaydedilir. Uygulama kapanırsa bir sonraki açılışta eklenir.', 'Puan simgesi artık soruyu kapatmıyor.', 'Quiz Kur’daki ayarların hatırlanır, her seferinde yeniden seçmen gerekmez.'] },
       { v: '2026.12.22-18', d: '2026-12-22', t: 'Tek düğmeyle Oyun Kur', items: ['Canlı Oyun ekranında artık tek bir “Oyun Kur” düğmesi var. Dört oyun da aynı sayfada seçilir.'] },
       { v: '2026.12.22-17', d: '2026-12-22', t: 'Tablo Doldurma yeni düzen', items: ['Çekimler artık emsile kitabındaki gibi: her satırda sağdan sola Müfred, Tesniye, Cem yan yana.', 'Alttaki seçenekler de üçlü sırada; uzun çekimler hücreye sığacak şekilde küçülür.'] },
@@ -12180,7 +12185,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function fxCanvas() {
       let cv = $('rc-fx'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'rc-fx'; document.body.appendChild(cv); }
-      const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
       const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return { cv, x };
     }
     function resultCard(before, after, gained) {
@@ -12215,7 +12220,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const R = (a, b) => a + Math.random() * (b - a);
       function burst(x, y, n, opt) { if (CALM) return; opt = opt || {}; const m = LITE ? Math.ceil(n * .35) : n; for (let i = 0; i < m; i++) { const a = opt.ang != null ? opt.ang + R(-opt.spread, opt.spread) : R(0, Math.PI * 2), v = R(opt.vmin || 120, opt.vmax || 520); P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: opt.g == null ? 520 : opt.g, l: R(opt.lmin || .9, opt.lmax || 1.8), L: 0, s: R(4, 9), r: R(0, 6), vr: R(-10, 10), c: opt.c || COL[i % COL.length], k: opt.k || (Math.random() < .5 ? 'rect' : 'dot') }); } }
       function confettiRain() { if (CALM) return; const n = LITE ? 40 : 140; for (let i = 0; i < n; i++) P.push({ x: R(0, W()), y: R(-Hh() * .6, -10), vx: R(-40, 40), vy: R(80, 220), g: 60, l: R(3, 5), L: 0, s: R(5, 10), r: R(0, 6), vr: R(-6, 6), c: COL[i % COL.length], k: 'rect', sway: R(0, 6) }); }
-      function barEdge() { const b = el('rc-bar').getBoundingClientRect(), e = el('rc-edge').getBoundingClientRect(); return { x: e.left + 2, y: b.top + b.height / 2, b }; }
+      let bR = null, bT = 0, bCur = 0, leftH = ''; function barEdge() { const n = performance.now(); if (!bR || n - bT > 600) { bR = el('rc-bar').getBoundingClientRect(); bT = n; } return { x: bR.left + bR.width * bCur / 100 + 2, y: bR.top + bR.height / 2, b: bR }; }
       function drawFx(dt) {
         const x = fx.x; x.clearRect(0, 0, W(), Hh());
         for (let i = P.length - 1; i >= 0; i--) {
@@ -12245,13 +12250,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         lastTickPct = ph.from;
       }
       function setFill(i, p) {
-        const ph = phases[i], cur = ph.from + (ph.to - ph.from) * p;
+        const ph = phases[i], cur = bCur = ph.from + (ph.to - ph.from) * p;
         el('rc-new').style.width = Math.max(0, cur - ph.from) + '%';
         if (cur >= 99.5) el('rc-new').style.borderRadius = (ph.from <= 0 ? '999px' : '0 999px 999px 0');
         el('rc-edge').style.left = cur + '%'; el('rc-edge').style.opacity = p > 0 && p < 1 ? 1 : 0;
         const pc = el('rc-pct'); pc.style.left = Math.min(94, Math.max(6, cur)) + '%'; pc.textContent = '%' + Math.round(cur);
         const N = LEVELS[ph.idx + 1], scNow = LEVELS[ph.idx].min + (N ? (N.min - LEVELS[ph.idx].min) * cur / 100 : 0);
-        el('rc-left').innerHTML = N ? '⭐ ' + esc(N.label) + ' için <b>' + Math.max(0, Math.ceil(N.min - scNow)).toLocaleString('tr-TR') + ' puan</b> kaldı' : '👑 En yüksek rütbedesin!';
+        const lh = N ? '⭐ ' + esc(N.label) + ' için <b>' + Math.max(0, Math.ceil(N.min - scNow)).toLocaleString('tr-TR') + ' puan</b> kaldı' : '👑 En yüksek rütbedesin!'; if (lh !== leftH) { leftH = lh; el('rc-left').innerHTML = lh; }
         ov.querySelectorAll('.rc-tick').forEach(tk => { const tp = +tk.dataset.p; if (!tk.classList.contains('on') && cur >= tp - .01) { tk.classList.add('on'); sfx('ding'); const r = tk.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 14, { vmin: 60, vmax: 220, g: 200, lmin: .5, lmax: 1, c: '#facc15', k: 'star' }); } });
         if (cur - lastTickPct >= 3.5) { lastTickPct = cur; sfx('tick', cur / 100); }
         if (p > 0 && p < 1 && Math.random() < (LITE ? .25 : .8)) { const e = barEdge(); burst(e.x, e.y, 3, { ang: -Math.PI / 2, spread: 1.3, vmin: 60, vmax: 200, g: 420, lmin: .35, lmax: .7, c: Math.random() < .5 ? '#bbf7d0' : '#fef08a', k: 'dot' }); }
@@ -12291,7 +12296,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (T >= END && !P.length) { cancelAnimationFrame(raf); return; }
         raf = requestAnimationFrame(frame);
       }
-      setPhase(0); setFill(0, 0); el('rc-left').innerHTML = '';
+      setPhase(0); setFill(0, 0); el('rc-left').innerHTML = leftH = '';
       card.addEventListener('click', e => { if (e.target.id === 'rc-go') return; if (!endFired) skip = true; });
       el('rc-go').addEventListener('click', () => { done = true; cancelAnimationFrame(raf); try { $('rc-fx') && $('rc-fx').remove(); } catch (e) {} ov.remove(); });
       raf = requestAnimationFrame(t => { last = t; frame(t); });
@@ -14860,7 +14865,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (calm()) return;
       let cv = $('cel-cv'); if (cv) cv.remove();
       cv = document.createElement('canvas'); cv.id = 'cel-cv'; document.body.appendChild(cv);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.width = innerWidth * dpr, Hh = cv.height = innerHeight * dpr, g = cv.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = cv.width = innerWidth * dpr, Hh = cv.height = innerHeight * dpr, g = cv.getContext('2d');
       const cols = fx === 'f_altin' ? ['#fbbf24', '#f59e0b', '#fde68a', '#d97706'] : ['#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#a855f7', '#facc15', '#ec4899'];
       const ps = Array.from({ length: n || 90 }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: Hh * .45, vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 15 - 6) * dpr, s: (4 + Math.random() * 6) * dpr, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[(Math.random() * cols.length) | 0] }));
       const t0 = performance.now();
@@ -15730,7 +15735,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       document.querySelectorAll('#welcome-screen button.group,#welcome-screen .hm2-card').forEach(b => { if (b.dataset.tc) return; const t = (b.querySelector('h3,b') || b).textContent, k = Object.keys(T).find(x => t.includes(x)); b.dataset.tc = 1; b.style.setProperty('--tc', 'var(--ar-' + (k ? T[k] : 'ok') + '-bg)'); });
       const q = $('siga-gate'); if (q && !q.querySelector('.ar-logo')) { const t = [...q.querySelectorAll('div,h1,h2')].find(e => !e.children.length && e.textContent.trim() === 'Sîga Avı'); if (t) { t.innerHTML = '<span class="ar-logo"><span>SÎGA AVI</span></span>'; const p = t.previousElementSibling; if (p) p.style.display = 'none'; } }
     }
-    tidy(); setInterval(tidy, 700); document.addEventListener('click', () => setTimeout(tidy, 30)); const mo = new MutationObserver(tidy); mo.observe(document.body, { childList: true }); const gh = $('welcome-hub-game'); if (gh) mo.observe(gh, { attributes: true, attributeFilter: ['class'] });
+    tidy(); setInterval(() => { const w = $('welcome-screen'); if (document.visibilityState === 'visible' && ((w && !w.classList.contains('hidden')) || $('siga-gate'))) tidy(); }, 1500); document.addEventListener('click', () => setTimeout(tidy, 30)); const mo = new MutationObserver(tidy); mo.observe(document.body, { childList: true }); const gh = $('welcome-hub-game'); if (gh) mo.observe(gh, { attributes: true, attributeFilter: ['class'] });
     window.__arRoute = function () { // istasyonları kıvrımlı yolla bağla
       const w = document.querySelector('#yol-ov .yl-wrap'); if (!w) return; const o = w.getBoundingClientRect(), N = [...w.querySelectorAll('.yl-node')], pt = N.map(n => { const r = n.getBoundingClientRect(); return [r.left - o.left + r.width / 2, r.top - o.top + r.height / 2]; });
       const D = (a) => a.map((p, i) => { if (!i) return 'M' + p; const q = a[i - 1], m = (q[1] + p[1]) / 2; return 'C' + q[0] + ' ' + m + ' ' + p[0] + ' ' + m + ' ' + p; }).join(''); let last = N.findIndex(n => n.classList.contains('cur')); if (last < 0) last = N.length - 1;
@@ -15949,7 +15954,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
   function decide() {
     const p = pref(); let lv = 2; if (p !== 'auto') lv = p === 'full' ? 2 : 0;
     else if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) lv = 0;
-    else { const s = get(), m = navigator.deviceMemory, c = navigator.hardwareConcurrency; if (s.lv != null && Date.now() - s.at < 7 * 864e5) lv = s.lv; else if ((m && m <= 2) || (c && c <= 2)) lv = 1; if (low && lv > 1) lv = 1; }
+    else { const s = get(), m = navigator.deviceMemory, c = navigator.hardwareConcurrency; if (s.lv != null && Date.now() - s.at < 7 * 864e5) lv = s.lv; else if ((m && m <= 4) || (c && c <= 4)) lv = 1; if (low && lv > 1) lv = 1; }
     S.lv = lv; R.classList.toggle('kv-lite', lv === 1); if (p === 'auto') R.classList.toggle('anim-calm', lv === 0); return lv;
   }
   window.__kvLv = () => LV[S.lv];
@@ -16047,8 +16052,8 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
   function dust(g, D, W, t, P, h) { for (const p of D) { const x = (p[0] * W + t * (14 + p[2] * 26)) % (W + 40) - 20, y = ridge(x) - 8 + p[1] * h + Math.sin(t * p[2] + p[3] * 7) * 5; g.fillStyle = 'rgba(' + (P.st ? '160,160,210,' : '255,214,158,') + (.07 + .16 * p[3]) + ')'; g.beginPath(); g.ellipse(x, y, 5 + p[2] * 9, .8 + p[2], -.05, 0, 7); g.fill(); } }
   // ================= ANA SAYFA =================
   function homeScene(ws) { const e = document.createElement('div'); e.className = 'kv-top'; ws.insertBefore(e, ws.firstChild); const w = Math.max(320, ws.clientWidth || innerWidth);
-    job(async () => { const P = pal(), q = Q(), vw = Math.min(w, 760), snap = { w, h: 500, vw, ox: (w - vw) / 2, hz: 112, top: 300, gy: 460, a: 60, cx: [0, 0], R: 97, rise: 78, spr: 400 }; Object.assign(G, snap); const c = await memo('home', async () => { const c = cv(w * q, 330 * q), g = c.getContext('2d'), D = (k, y, h) => g.drawImage(k, -24 * q, y * q, (w + 48) * q, h * q); D(await sky(q, P), 0, G.hz + 40); D(await mountains(q, P), G.my, G.mh); D(await dunes(q, P), G.dy, G.dh); D(await front(q, P), G.fy, G.fh); return c; }); if (!e.isConnected) return; c.style.height = '330px'; e.appendChild(c); const f = cv(w * q, 330 * q); f.style.height = '330px'; e.appendChild(f); S.H = { e, g: f.getContext('2d'), q, G: snap, P, t: 9, dust: Array.from({ length: 22 }, (_, i) => [T[i * 7], T[i * 13 + 1], .4 + T[i * 3 + 2], T[i * 5 + 3]]) }; drawHome(S.H); }); }
-  const drawHome = keepG(H => { Object.assign(G, H.G); const g = H.g, W = G.w, t = H.t, s = .5, gap = 74, span = W + gap * 4 + 160, hd = (t * 11 + W * .5) % span - 60, pk = H.P.st ? ['#4a2130', '#173a52', '#57431f'] : ['#8c2f22', '#17605f', '#b0761f']; g.setTransform(H.q, 0, 0, H.q, 0, 0); g.clearRect(0, 0, W, 330); for (let k = 2; k >= 0; k--) { const x = hd - k * gap; if (x > -50 && x < W + 50) camel(g, x, ridge(x) + 3, s, t * 2.5 + k * 1.3, H.P, pk[k], Math.atan2(ridge(x + 12) - ridge(x - 12), 24)); } if (S.lv === 2) dust(g, H.dust, W, t, H.P, 40); });
+    job(async () => { const P = pal(), q = Q(), vw = Math.min(w, 760), snap = { w, h: 500, vw, ox: (w - vw) / 2, hz: 112, top: 300, gy: 460, a: 60, cx: [0, 0], R: 97, rise: 78, spr: 400 }; Object.assign(G, snap); const c = await memo('home', async () => { const c = cv(w * q, 330 * q), g = c.getContext('2d'), D = (k, y, h) => g.drawImage(k, -24 * q, y * q, (w + 48) * q, h * q); D(await sky(q, P), 0, G.hz + 40); D(await mountains(q, P), G.my, G.mh); D(await dunes(q, P), G.dy, G.dh); D(await front(q, P), G.fy, G.fh); return c; }); if (!e.isConnected) return; c.style.height = '330px'; e.appendChild(c); const f = cv(w * q, 220 * q); f.style.height = '220px'; e.appendChild(f); S.H = { e, g: f.getContext('2d'), q, G: snap, P, t: 9, dust: Array.from({ length: 22 }, (_, i) => [T[i * 7], T[i * 13 + 1], .4 + T[i * 3 + 2], T[i * 5 + 3]]) }; drawHome(S.H); }); }
+  const drawHome = keepG(H => { Object.assign(G, H.G); const g = H.g, W = G.w, t = H.t, s = .5, gap = 74, span = W + gap * 4 + 160, hd = (t * 11 + W * .5) % span - 60, pk = H.P.st ? ['#4a2130', '#173a52', '#57431f'] : ['#8c2f22', '#17605f', '#b0761f']; g.setTransform(H.q, 0, 0, H.q, 0, 0); g.clearRect(0, 0, W, 220); for (let k = 2; k >= 0; k--) { const x = hd - k * gap; if (x > -50 && x < W + 50) camel(g, x, ridge(x) + 3, s, t * 2.5 + k * 1.3, H.P, pk[k], Math.atan2(ridge(x + 12) - ridge(x - 12), 24)); } if (S.lv === 2) dust(g, H.dust, W, t, H.P, 40); });
   function hero(box, game) { const rk = mk('hero' + (game ? 1 : 0) + (box.clientWidth || 360) + 'x' + (box.clientHeight || 210)); if (mem.has(rk)) { box.insertBefore(dup(mem.get(rk)), box.firstChild); return; } const c = cv(4, 4); box.insertBefore(c, box.firstChild); job(async () => { if (!box.isConnected) return; const P = pal(), q = Q(), W = box.clientWidth || 360, H = box.clientHeight || 210, am = P.st ? [.42, .4, .66] : [.92, .84, .76]; const k = await memo('hero' + (game ? 1 : 0) + W + 'x' + H, async () => { let k;
       if (!game) { const cx = W - 84, a = 47, gy = H - 14, spr = gy - 74, ap = spr - apex(a); k = await px(W * q, H * q, (x, y, d, o) => { const X = x / q, Y = y / q, f = Y < gy ? ad2(X - cx, Y, a, spr) : 99; if (f < 0) { const t = Math.hypot((X - cx) / a, (Y - gy + 30) / 88); setp(d, o, mix(255, 92, sm(.08, 1.15, t)), mix(224, 42, sm(.05, 1.05, t)), mix(150, 16, sm(0, .9, t))); return; } let li = 1, lt = 1 / (1 + ((X - cx) * (X - cx) + (Y - ap + 6) * (Y - ap + 6)) / 3000); if (f < 9) { li = (f < 2 ? .64 : f > 7.6 ? .62 : 1.04) * (.82 + fb(X * .4, Y * .4) * .3); B[0] = 228 * li; B[1] = 180 * li; B[2] = 122 * li; } else if (f < 16) { const w = tl(X, Y, 9) < .11; li = f > 15 || f < 10 ? .55 : .9; const C = w ? [234, 214, 160] : [16, 120, 118]; B[0] = C[0] * li; B[1] = C[1] * li; B[2] = C[2] * li; } else blk(X, Y, 21); if (Y > gy) { B[0] *= .8; B[1] *= .74; B[2] *= .7; lt += .35 * Math.exp(-Math.abs(X - cx) / 60); } setp(d, o, B[0] * (am[0] * .8 + lt * .5), B[1] * (am[1] * .8 + lt * .34), B[2] * (am[2] * .8 + lt * .14)); }); const g = k.getContext('2d'); g.scale(q, q); const lf = await leaf(q, 0, P); [[cx - a, 1], [cx + a, -1]].forEach(([x, s]) => { g.save(); g.beginPath(); for (let u = 0; u <= 30; u++) { const y = ap + (gy - ap) * u / 30, dx = y >= spr ? a : Math.sqrt(Math.max(0, Math.pow(a * 1.62, 2) - Math.pow(y - spr, 2))) - a * .62; u ? g.lineTo(cx - s * dx, y) : g.moveTo(cx - s * dx, y); } g.lineTo(cx - s * a * .62, gy); g.lineTo(cx - s * a * .62, ap); g.clip(); g.translate(x, 0); g.scale(s, 1); g.drawImage(lf, 0, ap, a * .4, gy - ap); g.restore(); }); lantern(g, cx, ap - 10, 1, 0); }
       else { k = await square(W, H, q, P, 1); }
@@ -16102,7 +16107,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
   function reset() { gen++; sprP = null; sqK = ''; S.shopC = null; S.H = null; document.querySelectorAll('.kv-top,#kvo,.hm2-top>canvas').forEach(e => e.remove()); document.querySelectorAll('#mkt-ov .me>canvas,#mkt-ov .kv-lp').forEach(e => e.remove()); if (!isKv()) { document.querySelectorAll('.kv-duel').forEach(e => e.classList.remove('kv-duel')); return; } job(textures); const y = $('yol-ov'); if (y && y.classList.contains('on') && window.__yol) { y.querySelectorAll('.yl-land').forEach(e => e.remove()); window.__arRoute(); } if (document.querySelector('.kv-duel')) squareBg(); later(); }
   let wasD = night(); new MutationObserver(() => { if (night() !== wasD) { wasD = night(); reset(); } }).observe(R, { attributes: true, attributeFilter: ['class'] }); let rw = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === rw) return; clearTimeout(rt); rt = setTimeout(() => { rw = innerWidth; reset(); }, 300); });
   addEventListener('deviceorientation', e => { if (e.gamma != null) S.tilt = cl(e.gamma, -28, 28) * .32; });
-  let last = 0, acc = 0; (function loop(now) { requestAnimationFrame(loop); const O = S.O, H = S.H, oOn = O && O.ready && !O.busy && $('kvo'), hOn = !oOn && !$('lnc-ov') && H && H.e.isConnected && H.e.offsetParent && scrollY < 170 && !document.querySelector('.skin-ov,#mkt-ov,.nt-ov,#yol-ov.on'); if (!S.lv || document.visibilityState !== 'visible' || (!oOn && !hOn) || (hOn && S.hold)) { last = 0; return; } const dt = last ? now - last : 16; last = now; sample(dt); acc += dt; const st = Math.min(dt, 60) / 1000; if (oOn) O.t += st; else H.t += st; if (acc < (S.lv === 2 ? (oOn ? 0 : 30) : 48)) return; acc = 0;
+  let last = 0, acc = 0; const scr = $('welcome-screen'), OVS = '.skin-ov,#mkt-ov,.nt-ov,#yol-ov.on'; let chk = 0, blk0 = false; (function loop(now) { const O = S.O, H = S.H, oOn = O && O.ready && !O.busy && $('kvo'), hOn = !oOn && !$('lnc-ov') && H && H.e.isConnected && !scr.classList.contains('hidden') && scrollY < 170 && !(now - chk > 250 ? (chk = now, blk0 = !!document.querySelector(OVS)) : blk0); if (!S.lv || document.visibilityState !== 'visible' || (!oOn && !hOn) || (hOn && S.hold)) { last = 0; setTimeout(() => requestAnimationFrame(loop), 180); return; } requestAnimationFrame(loop); const dt = last ? now - last : 16; last = now; sample(dt); acc += dt; const st = Math.min(dt, 60) / 1000; if (oOn) O.t += st; else H.t += st; if (acc < (S.lv === 2 ? (oOn ? 0 : 44) : 62)) return; acc = 0;
     if (oOn) { if (O.lv === 2) { const f = Math.sin(O.t * .32) * 6 + (S.tilt || 0); O.px = -f; O.L.forEach(([e, k]) => { e.style.transform = 'translate3d(' + (-f * k).toFixed(2) + 'px,0,0)'; }); } drawOpen(O); } else drawHome(H); })(0);
   window.__kv = { S, G, decide, put, get, reset };
   })();
@@ -16110,6 +16115,10 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
   <!-- ========================================================= -->
   <!-- SEÇİLEBİLİR ARAYÜZLER: arena • saha • blok • murekkep (Kervan Yolu = data-ui yok) -->
   <!-- ========================================================= -->
+  <style id="perf-css">
+    .animate-in .animate-in{animation:none}#welcome-hub-study .grid>*{content-visibility:auto;contain-intrinsic-size:auto 150px;overflow-clip-margin:12px}
+    :is(#verb-grid>.grid,#prog-verb-bars,#tables-grid,#gram-rules-list,#muhtelife-cards-grid,#muhtelife-verb-tabs)>*,#welcome-hub-game>section,#mkt-ov .gr>.it{content-visibility:auto;contain-intrinsic-size:auto 180px;overflow-clip-margin:12px}
+  </style>
   <style id="multi-ui-css">
     html[data-ui=arena]{--ar-bg:#EBF0F5;--ar-bg-stripe:rgba(15,23,42,.045);--ar-surface:#FFFFFF;--ar-surface-2:#F1F5F9;--ar-ink:#0F172A;--ar-edge:#0F172A;--ar-line:#CBD5E1;--ar-text:#0F172A;--ar-muted:#475569;--ar-study:#059669;--ar-study-f:#047857;--ar-study-lip:#064E3B;--ar-study-t:#047857;--ar-gold:#F59E0B;--ar-gold-lip:#B45309;--ar-gold-text:#1C1917;--ar-gold-t:#8A3F0C;--ar-gold-bg:#FEF3C7;--ar-play:#BE123C;--ar-play-lip:#7A1030;--ar-play-t:#BE123C;--ar-blue:#0369A1;--ar-blue-f:#0369A1;--ar-blue-lip:#075985;--ar-blue-t:#075985;--ar-blue-bg:#E0F2FE;--ar-ok:#15803D;--ar-ok-f:#15803D;--ar-ok-bg:#DCFCE7;--ar-ok-t:#052E16;--ar-err:#B91C1C;--ar-err-bg:#FEE2E2;--ar-err-t:#450A0A;--ar-off:#CBD5E1;--u-hero:#0F172A}
     html[data-ui=arena].dark{--ar-bg:#0D1526;--ar-bg-stripe:rgba(255,255,255,.035);--ar-surface:#16223A;--ar-surface-2:#1E2E4D;--ar-ink:#050914;--ar-edge:#41578A;--ar-line:#2B3E63;--ar-text:#F8FAFC;--ar-muted:#A9B8CE;--ar-study:#10B981;--ar-study-t:#6EE7B7;--ar-gold:#FBBF24;--ar-gold-text:#0F172A;--ar-gold-t:#FCD34D;--ar-gold-bg:#3A2E12;--ar-play:#D01C42;--ar-play-lip:#9F1239;--ar-play-t:#FDA4AF;--ar-blue:#38BDF8;--ar-blue-t:#7DD3FC;--ar-blue-bg:#12304A;--ar-ok:#22C55E;--ar-ok-bg:#123524;--ar-ok-t:#BBF7D0;--ar-err:#EF4444;--ar-err-bg:#3D161C;--ar-err-t:#FECACA;--ar-off:#253352;--bg-main:#0D1526;--bg-card:#16223A;--bg-card-hover:#1E2E4D;--border-subtle:#2B3E63;--text-arabic:#F8FAFC;--text-secondary:#A9B8CE}
@@ -16198,7 +16207,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       const bg = { '': '<path d="M0 46Q30 30 62 44T130 36T170 44V112H0Z" fill="#DB9A4C"/><circle cx="128" cy="20" r="10" fill="#FFF1C4"/>', arena: '<path d="M-10 60L70 -20M30 100L150 -20M90 120L190 20" stroke="#0F172A" stroke-opacity=".08" stroke-width="12"/>', saha: '<path d="M0 0H20V112H0ZM40 0H60V112H40ZM80 0H100V112H80ZM120 0H140V112H120Z" fill="#fff" fill-opacity=".07"/><circle cx="80" cy="16" r="20" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><path d="M0 16H160" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>', blok: '<path d="M0 32H16V22H40V30H64V14H88V24H120V16H144V28H160V46H0Z" fill="#1E6B3E"/><path d="M0 46H160V56H0Z" fill="#8A6A45"/>', murekkep: '<g fill="none" stroke="#B0965A" stroke-width="1.4" transform="translate(80 18)"><rect x="-13" y="-13" width="26" height="26"/><rect x="-13" y="-13" width="26" height="26" transform="rotate(45)"/></g>' }[id], rc = (x, y, w, h, f, st) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + f + '"' + (st ? ' stroke="' + e + '" stroke-width="2"' : '') + '/>';
       return '<span class="u-mini"><svg viewBox="0 0 160 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="112" fill="' + b + '"/>' + bg + rc(10, 36, 140, 28, c, 1) + rc(96, 44, 46, 13, g, 0) + rc(16, 43, 48, 5, '#fff', 0) + rc(16, 52, 32, 4, 'rgba(255,255,255,.6)', 0) + rc(10, 70, 66, 34, s, 1) + rc(84, 70, 66, 34, s, 1) + rc(17, 77, 14, 14, g, 0) + rc(91, 77, 14, 14, c, 0) + rc(35, 80, 32, 4, e, 0) + rc(109, 80, 32, 4, e, 0) + '</svg></span>'; };
     window.__ui = { list: L.map(x => ({ id: x[0] || 'kervan', name: x[1] })), get: () => R.getAttribute('data-ui') || 'kervan', set, apply: sync, mini, name: nm, cur: saved, preview: id => { trial = id == null ? null : (ok(id) ? id : ''); sync(); }, pv: PV };
-    sync(); setInterval(() => { sync(); pick(); }, 1500); const am = $('app-menu-btn'); if (am) am.addEventListener('click', () => setTimeout(pick, 0));
+    sync(); setInterval(() => { if (document.visibilityState === 'visible' && !R.classList.contains('u-quiz')) { sync(); pick(); } }, 2500); const am = $('app-menu-btn'); if (am) am.addEventListener('click', () => setTimeout(pick, 0));
     // soru ekranında desen kapalı; doğru şıkka işaret
     const q = $('quiz-screen'), qz = () => R.classList.toggle('u-quiz', !!q && !q.classList.contains('hidden')); if (q) { new MutationObserver(qz).observe(q, { attributes: true, attributeFilter: ['class'] }); qz(); }
     const seal = () => document.querySelectorAll('.option-btn').forEach(b => { const l = b.querySelector('.opt-letter'); b.classList.toggle('is-ok', !!l && l.classList.contains('bg-emerald-600')); }); document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.option-btn')) setTimeout(seal, 30); });
@@ -16208,6 +16217,9 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       b.onclick = () => { if ($('u-pvb')) $('u-pvb').remove(); else draw(); }; document.addEventListener('click', e => { const t = e.target.closest('#u-pvb button'); if (!t) return; e.stopPropagation(); if (t.dataset.x === 'kapat') return $('u-pvb').remove(); if (t.dataset.x === 'dark') { const d = $('theme-toggle-btn'); if (d) d.click(); } else set(t.dataset.u); draw(); }, true);
     }
   })();
+  </script>
+  <script>
+  (function () { const a = document.getElementById('app-strip'), e = document.getElementById('esc-play-panel'), es = document.getElementById('escape-screen'), f = () => { if (a) document.documentElement.classList.toggle('as-on', a.classList.contains('on')); }, g = () => es && es.classList.toggle('esc-on', !!e && !e.classList.contains('hidden')); if (a) new MutationObserver(f).observe(a, { attributes: true, attributeFilter: ['class'] }); if (e) new MutationObserver(g).observe(e, { attributes: true, attributeFilter: ['class'] }); f(); g(); })();
   </script>
   <!-- Yarım kalan testin puanı + test ayarlarını hatırlama -->
   <script>

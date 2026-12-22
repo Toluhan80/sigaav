@@ -64,6 +64,12 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await Y(() => openQuizSetup('ayet_hadis')); ok('ana sayfadan açılan test türü korunur', await Y(() => selectedTestMode === 'ayet_hadis')); ok('bu bölümde hata yok', !y.errs.length, y.errs[0]); await c9.close();
   }
 
+  console.log('Süre çubuğu');
+  { const q = await open(ctx); await q.waitForTimeout(500); const sx = () => q.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById('timer-bar')).transform).a);
+    await q.evaluate(() => { const o = document.getElementById('lnc-ov'); if (o) o.remove(); startQuiz(10); timerEnabled = true; questionDuration = 10; startTimer(); }); await q.waitForTimeout(2000); const s1 = await sx(); ok('çubuk süreyle birlikte azalır', s1 > .7 && s1 < .85, s1);
+    await q.evaluate(() => togglePause()); await q.waitForTimeout(300); const s2 = await sx(); await q.waitForTimeout(700); const s3 = await sx(); ok('duraklatınca çubuk durur', Math.abs(s2 - s3) < .005, [s2, s3].join()); await q.evaluate(() => togglePause()); await q.waitForTimeout(1000); const s4 = await sx(); ok('devam edince kaldığı yerden akar', s4 < s3 - .06 && s4 > s3 - .16, [s3, s4].join());
+    await q.evaluate(() => handleAnswer(questions[0].correctIdx)); const s5 = await sx(); await q.waitForTimeout(500); ok('cevaplayınca çubuk durur', Math.abs(await sx() - s5) < .005); await q.evaluate(() => nextQuestion()); await q.waitForTimeout(200); ok('yeni soruda çubuk dolu başlar', await sx() > .94); await q.evaluate(() => goToHome()); await q.close(); }
+
   console.log('Zorluk seviyeleri');
   const zl = await open(ctx); const zr = await zl.evaluate(() => { const o = {}; for (const m of LEVEL_MODES) for (const l of ['orta', 'zor']) { selectedTestMode = m; selectedVerb = 'all'; selectedTense = 'all'; buildLevel = l; const q = buildQuestions(300); buildLevel = 'kolay'; o[m + l] = q.length > 200 && q.every(x => x.lv === l && x.options.length === 4 && new Set(x.options.map(z => z.text)).size === 4 && x.options[x.correctIdx]); } selectedTestMode = 'meaning_to_siga'; buildLevel = 'zor'; o.gizli = buildQuestions(50).every(x => x.options.every(z => z.isArabic && z.note && !z.isMixed)); buildLevel = 'kolay'; o.kolay = buildQuestions(50).every(x => x.options.every(z => z.isMixed)); return o; });
   ok('4 modda Orta ve Zor: 4 farklı şık, doğru cevap var', Object.values(zr).every(Boolean), JSON.stringify(zr));
