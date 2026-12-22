@@ -2482,6 +2482,25 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     window.VERBS = VERBS;
     window.BAB_GROUPS = BAB_GROUPS;
 
+    // Meçhul anlamları: edilgen gövdeden Türkçe çekim
+    function edilgenTr(id) {
+      const G = { nasara: 'yardım olun', gatele: 'öldürül', ketebe: 'yazıl', sekera: 'teşekkür edil', kesera: 'kırıl', kataa: 'kesil', feteha: 'açıl', alime: 'bilin', semia: 'işitil', hasibe: 'zannedil', ehrace: 'çıkarıl', ezhebe: 'gideril', allame: 'öğretil', semmea: 'duyurul' };
+      const SABIT = { rakibe: 'üzerine binil', katebe: 'kendisiyle yazışıl', katele: 'kendisiyle savaşıl' }; // şahsa göre çekilmeyenler
+      const g = G[id] || SABIT[id] || (VERBS[id].tr.meful[0] + ' ol');
+      const vw = g.match(/[aeıioöuü]/g).pop(), back = 'aıou'.includes(vw), I = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[vw], lar = back ? 'lar' : 'ler', A = back ? 'a' : 'e';
+      const past = b => [b, b + lar, b + 'n', b + 'n' + I + 'z', b + 'm', b + 'k'];
+      const pres = b => [b, b + lar, b + 's' + I + 'n', b + 's' + I + 'n' + I + 'z', b + I + 'm', b + I + 'z'];
+      const cont = (() => { const b = g + I + 'yor'; return [b, b + 'lar', b + 'sun', b + 'sunuz', b + 'um', b + 'uz']; })();
+      const t = {
+        mazi: past(g + 'd' + I), muzari: cont.map((c, i) => c + ' / ' + pres(g + I + 'r')[i]), cahd: past(g + 'm' + A + 'd' + (back ? 'ı' : 'i')),
+        emrH: [g + A + 's' + (back ? 'ın' : 'in') + '!', g + A + 's' + (back ? 'ınız' : 'iniz') + '!'],
+        nehyH: [g + 'm' + A + 'y' + A + 's' + (back ? 'ın' : 'in') + '!', g + 'm' + A + 'y' + A + 's' + (back ? 'ınız' : 'iniz') + '!'],
+        emrG: [g + 's' + I + 'n', g + 's' + I + 'n' + lar], nehyG: [g + 'm' + A + 's' + (back ? 'ın' : 'in'), g + 'm' + A + 's' + (back ? 'ın' : 'in') + lar]
+      };
+      if (SABIT[id]) Object.keys(t).forEach(k => { const one = t[k][0]; t[k] = t[k].map(() => one); });
+      return t;
+    }
+
     function buildEmsileDatabase() {
       const db = [];
       const F = '\u064E';
@@ -2493,7 +2512,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       Object.values(VERBS).forEach(v => {
         const { c1, c2, c3, tr } = v;
-        const add = (group, groupLabel, siga, ar, meaning) => {
+        const add = (group, groupLabel, siga, ar, meaning, passive) => {
           const normalizedAr = ar.replace(/ن\u0652ن/g, 'ن\u0651');
           db.push({
             verbId: v.id,
@@ -2504,7 +2523,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             groupLabel,
             siga: `${groupLabel} – ${siga}`,
             ar: normalizedAr,
-            meaning
+            meaning,
+            passive: !!passive
           });
         };
 
@@ -2619,6 +2639,34 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         add('cahd', 'Cahd-ı Mutlak (لَمْ)', 'Cem Müennes Muhataba', lem + 'ت' + muzPrefV + muzStem + c3 + S + 'ن' + F, `(Siz kadınlar) ${tr.cahd[3]}`);
         add('cahd', 'Cahd-ı Mutlak (لَمْ)', 'Nefsi Mütekellim Vahdeh', lem + 'أ' + muzPrefV + muzStem + c3 + S, `(Ben) ${tr.cahd[4]}`);
         add('cahd', 'Cahd-ı Mutlak (لَمْ)', 'Nefsi Mütekellim Meal-Gayr', lem + 'ن' + muzPrefV + muzStem + c3 + S, `(Biz) ${tr.cahd[5]}`);
+
+        // ===== MEÇHUL (yalnızca müteaddî fiiller) =====
+        if (v.transitive) {
+          const pt = edilgenTr(v.id);
+          const mz = v.mezidType;
+          const pMazi = mz === 'ifal' ? 'أ' + D + c1 + S + c2 + K : mz === 'tefil' ? c1 + D + c2 + SH + K : mz === 'mufaale' ? c1 + D + 'و' + c2 + K : c1 + D + c2 + K;
+          const pStem = mz === 'tefil' ? c1 + F + c2 + SH + F : mz === 'mufaale' ? c1 + F + 'ا' + c2 + F : c1 + S + c2 + F;
+          // kişi: [ad, ön harf, son ek, anlam dizisindeki sıra, zamir]
+          const P = [
+            ['Müfred Müzekker Gâib', 'ي', D, 0, 'O erkek'], ['Tesniye Müzekker Gâib', 'ي', F + 'ان' + K, 0, 'O iki erkek'], ['Cem Müzekker Gâib', 'ي', D + 'ون' + F, 1, 'O erkekler'],
+            ['Müfred Müennes Gâibe', 'ت', D, 0, 'O kadın'], ['Tesniye Müennes Gâibe', 'ت', F + 'ان' + K, 0, 'O iki kadın'], ['Cem Müennes Gâibe', 'ي', S + 'ن' + F, 1, 'O kadınlar'],
+            ['Müfred Müzekker Muhatab', 'ت', D, 2, 'Sen erkek'], ['Tesniye Müzekker Muhatab', 'ت', F + 'ان' + K, 3, 'Siz iki erkek'], ['Cem Müzekker Muhatab', 'ت', D + 'ون' + F, 3, 'Siz erkekler'],
+            ['Müfred Müennes Muhataba', 'ت', K + 'ين' + F, 2, 'Sen kadın'], ['Tesniye Müennes Muhataba', 'ت', F + 'ان' + K, 3, 'Siz iki kadın'], ['Cem Müennes Muhataba', 'ت', S + 'ن' + F, 3, 'Siz kadınlar'],
+            ['Nefsi Mütekellim Vahdeh', 'أ', D, 4, 'Ben'], ['Nefsi Mütekellim Meal-Gayr', 'ن', D, 5, 'Biz']];
+          const M = [F, F + 'ا', D + 'وا', F + 'ت' + S, F + 'ت' + F + 'ا', S + 'ن' + F, S + 'ت' + F, S + 'ت' + D + 'م' + F + 'ا', S + 'ت' + D + 'م' + S, S + 'ت' + K, S + 'ت' + D + 'م' + F + 'ا', S + 'ت' + D + 'ن' + SH + F, S + 'ت' + D, S + 'ن' + F + 'ا'];
+          const J = [S, F + 'ا', D + 'وا', S, F + 'ا', S + 'ن' + F, S, F + 'ا', D + 'وا', K + 'ي', F + 'ا', S + 'ن' + F, S, S]; // cezimli sonlar
+          P.forEach((x, i) => add('mazi', 'Mâzî Meçhul', x[0], pMazi + c3 + M[i], `(${x[4]}) ${pt.mazi[x[3]]}`, true));
+          P.forEach(x => add('muzari', 'Muzâri Meçhul', x[0], x[1] + D + pStem + c3 + x[2], `(${x[4]}) ${pt.muzari[x[3]]}`, true));
+          const six = (group, label, pre, idx, names, who, texts) => idx.forEach((i, k) => add(group, label, names[k], pre + P[i][1] + D + pStem + c3 + J[i], `(${who[k]}) ${texts[k]}`, true));
+          const HN = ['Müfred Müzekker', 'Tesniye Müzekker', 'Cem Müzekker', 'Müfred Müennes', 'Tesniye Müennes', 'Cem Müennes'];
+          const HW = ['Sen erkek', 'Siz iki erkek', 'Siz erkekler', 'Sen kadın', 'Siz iki kadın', 'Siz kadınlar'], GW = ['O erkek', 'O iki erkek', 'O erkekler', 'O kadın', 'O iki kadın', 'O kadınlar'];
+          const two = a => [a[0], a[1], a[1], a[0], a[1], a[1]], g3 = a => [a[0], a[0], a[1], a[0], a[0], a[1]];
+          six('emr_hazir', 'Emr-i Hâzır Meçhul', 'لِ', [6, 7, 8, 9, 10, 11], HN, HW, two(pt.emrH));
+          six('nehy_hazir', 'Nehy-i Hâzır Meçhul', 'لَا ', [6, 7, 8, 9, 10, 11], HN, HW, two(pt.nehyH));
+          six('emr_nehy_gaib', 'Emr-i Gâib Meçhul', 'لِ', [0, 1, 2, 3, 4, 5], HN, GW, g3(pt.emrG));
+          six('emr_nehy_gaib', 'Nehy-i Gâib Meçhul', 'لَا ', [0, 1, 2, 3, 4, 5], HN, GW, g3(pt.nehyG));
+          P.forEach((x, i) => add('cahd', 'Cahd-ı Mutlak Meçhul (لَمْ)', x[0], 'لَمْ ' + x[1] + D + pStem + c3 + J[i], `(${x[4]}) ${pt.cahd[x[3]]}`, true));
+        }
 
         // İsm-i Fâil (6)
         const failGroupLabel = v.id === 'hasune' ? 'İsm-i Fâil (Sıfat-ı Müşebbehe)' : 'İsm-i Fâil';
@@ -3307,10 +3355,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
     const TENSE_GROUPS = [
       { id: 'all', label: 'Tümü (Karışık)' },
-      { id: 'mazi', label: 'Mâzî (14)' },
-      { id: 'muzari', label: 'Muzâri (14)' },
-      { id: 'emr_hazir', label: 'Emr-i Hâzır (6)' },
-      { id: 'nehy_hazir', label: 'Nehy-i Hâzır (6)' },
+      { id: 'mazi', label: 'Mâzî' },
+      { id: 'muzari', label: 'Muzâri' },
+      { id: 'emr_hazir', label: 'Emr-i Hâzır' },
+      { id: 'nehy_hazir', label: 'Nehy-i Hâzır' },
       { id: 'emr_nehy_gaib', label: 'Emr / Nehy Gâib' },
       { id: 'cahd', label: 'Cahd-ı Mutlak (لَمْ)' },
       { id: 'isim', label: "İsm-i Fâil & Mef'ûl" }
@@ -3399,7 +3447,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     let wrongQuestionObjs = [];     // bu oturumda yanlış yapılan soru objeleri
 
     // Sîga Çözümleme durumu
-    const BUILDER_TENSES = ['Mâzî', 'Muzâri', 'Emr-i Hâzır', 'Nehy-i Hâzır', 'Emr-i Gâib', 'Nehy-i Gâib', 'Cahd-ı Mutlak (لَمْ)'];
+    const BUILDER_TENSES = ['Mâzî', 'Muzâri', 'Emr-i Hâzır', 'Nehy-i Hâzır', 'Emr-i Gâib', 'Nehy-i Gâib', 'Cahd-ı Mutlak (لَمْ)', 'Mâzî Meçhul', 'Muzâri Meçhul', 'Emr-i Hâzır Meçhul', 'Nehy-i Hâzır Meçhul', 'Emr-i Gâib Meçhul', 'Nehy-i Gâib Meçhul', 'Cahd-ı Mutlak Meçhul (لَمْ)'];
     const BUILDER_NUMBERS = ['Müfred', 'Tesniye', 'Cem'];
     const BUILDER_GENDERS = ['Müzekker', 'Müennes', 'Ortak (Mütekellim)'];
     const BUILDER_PERSONS = ['Gâib / Gâibe (3. Şahıs)', 'Muhatab / Muhataba (2. Şahıs)', 'Mütekellim (1. Şahıs)'];
@@ -4118,7 +4166,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       let person = 'Gâib / Gâibe (3. Şahıs)';
       if (rest.includes('Mütekellim')) person = 'Mütekellim (1. Şahıs)';
-      else if (rest.includes('Muhatab') || rest.includes('Hâzır') || tense === 'Emr-i Hâzır' || tense === 'Nehy-i Hâzır') {
+      else if (rest.includes('Muhatab') || rest.includes('Hâzır') || tense.startsWith('Emr-i Hâzır') || tense.startsWith('Nehy-i Hâzır')) {
         person = 'Muhatab / Muhataba (2. Şahıs)';
       }
 
@@ -11922,9 +11970,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-26';
+    const APP_VERSION = '2026.12.22-27';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-27', d: '2026-12-22', t: 'Meçhul fiiller', items: ['📖 Müteaddî fiillere meçhul çekimleri eklendi: mâzî, muzâri, emir, nehiy ve cahd', '🎯 Testlerde, Yolculuk’ta ve oyunlarda ma’lûmla karışık sorulur', '✍️ Tablo Doldurma’da Ma’lûm / Meçhul seçebilirsin'] },
       { v: '2026.12.22-26', d: '2026-12-22', t: 'Sade menü', items: ['🎨 ⋮ menüsündeki renk paleti düğmesi (Sıcak / Enerjik / Zümrüt) kaldırıldı; gece-gündüz düğmesi duruyor'] },
       { v: '2026.12.22-25', d: '2026-12-22', t: 'Yöneticiye tüm bölümler', items: ['🛠️ Yönetici girişinde tüm bölümler açık: Market, Arkadaş Odası, Meydan Oku, oyunlar ve satılan bütün arayüzler', '🏆 Yönetici sıralamaya ve sonuç listesine yazılmaz'] },
       { v: '2026.12.22-24', d: '2026-12-22', t: 'Başarı duyuruları', items: ['📣 Bir arkadaşın rütbe atlayınca, uzun doğru serisi yapınca, günde çok puan toplayınca ya da gün serisine ulaşınca ekranında adıyla duyurulur', '🎯 Ders Çalış bölümündeki “Quiz Kur” kartı kaldırıldı; alt menüdeki “Quiz” düğmesini kullan'] },
@@ -14123,7 +14172,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const shuf = a => (typeof shuffle === 'function' ? shuffle(a) : a.slice().sort(() => Math.random() - .5));
     const LEVELS = { easy: { lbl: '🌱 Kolay', n: .3, d: 2 }, mid: { lbl: '🌿 Orta', n: .55, d: 3 }, hard: { lbl: '🔥 Zor', n: 1, d: 4 } };
     const GROUPS = () => (typeof TENSE_GROUPS !== 'undefined' ? TENSE_GROUPS : []).filter(g => g.id !== 'all');
-    const S = { verb: null, group: 'mazi', level: 'mid' };
+    const S = { verb: null, group: 'mazi', level: 'mid', voice: 'a' };
     let G = null; // aktif oyun
     const arHtml = (ar, vid) => (window.morphColorsOn && window.morphColorsOn() && window.highlightArabicMorphemes) ? window.highlightArabicMorphemes(ar, vid) : esc(ar);
     function screen() {
@@ -14151,6 +14200,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const sc = screen();
       if (!S.verb) { sc.innerHTML = '<div class="p-6 rounded-2xl bg-white border text-center font-bold">Şu an çalışılabilecek fiil yok.</div>'; return; }
       const groups = GROUPS().filter(g => EMSILE_DB.some(x => x.verbId === S.verb && x.group === g.id));
+      const pas = EMSILE_DB.some(x => x.verbId === S.verb && x.group === S.group && x.passive); if (!pas) S.voice = 'a';
       if (!groups.some(g => g.id === S.group)) S.group = groups[0] ? groups[0].id : 'mazi';
       sc.innerHTML = `<div class="space-y-4">
         <div class="p-5 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-1"><div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700">Emsile-i Muttaride</div>
@@ -14158,19 +14208,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-3"><div class="text-sm font-extrabold">1. Fiil</div>
           ${verbsByBab().map(({ bg, vs }) => `<div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-extrabold px-2 py-1 rounded-lg border ${bg.badge}">${esc(bg.title)}</span>${vs.map(v => `<button type="button" class="tf-pick${S.verb === v.id ? ' on' : ''}" data-v="${v.id}">${esc(v.name)} <span dir="rtl" class="arabic-text text-base">${esc(v.arRoot)}</span></button>`).join('')}</div>`).join('')}</div>
         <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-2"><div class="text-sm font-extrabold">2. Tablo</div><div class="flex flex-wrap gap-2">
-          ${groups.map(g => `<button type="button" class="tf-pick${S.group === g.id ? ' on' : ''}" data-g="${g.id}">${esc(g.label)}</button>`).join('')}</div></div>
+          ${groups.map(g => `<button type="button" class="tf-pick${S.group === g.id ? ' on' : ''}" data-g="${g.id}">${esc(g.label)}</button>`).join('')}</div>${pas ? `<div class="flex flex-wrap gap-2 pt-1">${[['a', 'Ma’lûm'], ['p', 'Meçhul']].map(x => `<button type="button" class="tf-pick${S.voice === x[0] ? ' on' : ''}" data-vc="${x[0]}">${x[1]}</button>`).join('')}</div>` : ''}</div>
         <div class="p-4 rounded-2xl bg-white border border-stone-200 space-y-2"><div class="text-sm font-extrabold">3. Zorluk</div><div class="flex flex-wrap gap-2">
           ${Object.entries(LEVELS).map(([k, l]) => `<button type="button" class="tf-pick${S.level === k ? ' on' : ''}" data-l="${k}">${l.lbl}</button>`).join('')}</div></div>
         <button type="button" id="tf-go" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-md">🚀 Tabloyu Getir</button></div>`;
       sc.onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.v) { S.verb = b.dataset.v; setup(); } else if (b.dataset.g) { S.group = b.dataset.g; setup(); } else if (b.dataset.l) { S.level = b.dataset.l; setup(); } else if (b.id === 'tf-go') start();
+        if (b.dataset.v) { S.verb = b.dataset.v; setup(); } else if (b.dataset.g) { S.group = b.dataset.g; setup(); } else if (b.dataset.vc) { S.voice = b.dataset.vc; setup(); } else if (b.dataset.l) { S.level = b.dataset.l; setup(); } else if (b.id === 'tf-go') start();
       };
     }
     // ---------- oyun ----------
     function start() {
       const v = VERBS[S.verb]; if (!v) return;
-      const rows = EMSILE_DB.filter(x => x.verbId === S.verb && x.group === S.group);
+      const rows = EMSILE_DB.filter(x => x.verbId === S.verb && x.group === S.group && x.passive === (S.voice === 'p'));
       if (!rows.length) { showToast('⚠️ Bu tablo için çekim bulunamadı.'); return; }
       try { if (typeof initializeAudio === 'function') initializeAudio(); } catch (e) {}
       const L = LEVELS[S.level], n = Math.max(2, Math.min(rows.length, Math.round(rows.length * L.n)));
