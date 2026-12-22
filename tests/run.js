@@ -60,14 +60,18 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await p3.reload(); await p3.waitForTimeout(900);
   const rs = await p3.evaluate(() => ['nasara', 'katele', 'ketebe'].map(v => { const e = EMSILE_DB.filter(x => x.verbId === v)[3]; return { v, s: e.siga, ar: e.ar, c: 3, t: 10 }; }));
   await p3.evaluate(r => { window.__classWeakGet = async () => r; }, rs);
-  await p3.evaluate(() => openTaskBuilder()); await p3.waitForTimeout(250);
-  await p3.click('#gv-weak'); await p3.waitForTimeout(250); await p3.selectOption('#gv-gn', '5'); await p3.click('#gv-make'); await p3.waitForTimeout(300);
+  ok('görev kartı yöneticinin ana sayfasında; menüde ve Quiz Kur’da yok', await p3.evaluate(() => !!document.getElementById('gv-home').offsetParent && !document.getElementById('app-menu-gorev') && !document.getElementById('gv-open')));
+  await p3.click('#gv-home-weak'); await p3.waitForTimeout(250); await p3.selectOption('#gv-gn', '5'); await p3.click('#gv-make'); await p3.waitForTimeout(300);
   const link = await p3.inputValue('#gv-link'); ok('görev linki üretildi', /#gorev=/.test(link));
   const t = await p3.evaluate(l => __gorev.decodeTask(l.split('#gorev=')[1]), link);
   ok('görev 3 sîga + 5 gramer içerir', t && t.w.length === 3 && t.g === 5 && t.n === 8, JSON.stringify(t));
   await p3.evaluate(() => { window.__scq = 0; const o = window.startCustomQuiz; window.startCustomQuiz = function (qs) { window.__scq = qs.length; return o.apply(this, arguments); }; });
   await p3.click('#gv-test'); await p3.waitForTimeout(300); await p3.click('#gv-start'); await p3.waitForTimeout(700);
   ok('görev 8 karışık soru başlatır', await p3.evaluate(() => window.__scq) === 8);
+  await p3.evaluate(() => { goToHome(); openTaskBuilder(); }); await p3.selectOption('#gv-m', 'meaning_to_siga'); await p3.selectOption('#gv-vb', 'nasara'); await p3.selectOption('#gv-tn', 'mazi'); await p3.selectOption('#gv-n', '5'); await p3.selectOption('#gv-l', 'zor'); await p3.click('#gv-make');
+  const kt = await p3.evaluate(() => __gorev.decodeTask(document.getElementById('gv-link').value.split('gorev=')[1])); ok('konudan görev: fiil, çekim, sayı, zorluk linkte', kt.vb === 'nasara' && kt.t === 'mazi' && kt.n === 5 && kt.l === 'zor', JSON.stringify(kt));
+  await p3.click('#gv-test'); await p3.waitForTimeout(300); await p3.click('#gv-start'); await p3.waitForTimeout(600); ok('zor görev zor soru sorar', await p3.evaluate(() => questions.length === 5 && questions.every(x => x.lv === 'zor' && x.verbId === 'nasara') && buildLevel === 'kolay'));
+  const pm = await open(ctx); await pm.evaluate(() => sessionStorage.setItem('siga_role', 'member')); await pm.reload(); await pm.waitForTimeout(900); ok('öğrencide görev oluşturma yok', await pm.evaluate(() => { openTaskBuilder(); return !document.getElementById('gv-home') && !document.getElementById('gv-make'); })); await pm.close();
 
   console.log('Tablo Doldurma');
   const p4 = await open(ctx); await p4.evaluate(() => openTableFillScreen('nasara')); await p4.waitForTimeout(400);
