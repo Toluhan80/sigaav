@@ -365,19 +365,12 @@
   <script>
     (function () {
       let t = null;
-      let p = null;
       try {
         t = localStorage.getItem('siga_avi_theme');
-        p = localStorage.getItem('siga_avi_palette');
         const u = window.__UI_PREVIEW ? sessionStorage.getItem('siga_ui_pv') : localStorage.getItem('siga_ui_v1'); if (/^(arena|saha|blok|murekkep)$/.test(u || '')) document.documentElement.setAttribute('data-ui', u);
       } catch (e) {}
       if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.classList.toggle('dark', t === 'dark');
-      if (p === 'energetic' || p === 'cultural') {
-        document.documentElement.setAttribute('data-theme', p);
-      } else {
-        document.documentElement.removeAttribute('data-theme');
-      }
     })();
   </script>
 
@@ -7528,44 +7521,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   <!-- Tema Kontrol Paneli -->
   <div id="theme-controls-dock">
     <button id="theme-toggle-btn" class="dock-pill-btn" type="button" title="Karanlık / Aydınlık mod">🌙</button>
-    <button id="palette-cycle-btn" class="dock-pill-btn" type="button" title="Karanlık tema renk paletini değiştir">🎨 Sıcak</button>
   </div>
   <script>
     (function () {
       const themeBtn = document.getElementById('theme-toggle-btn');
-      const paletteBtn = document.getElementById('palette-cycle-btn');
       const root = document.documentElement;
-      const palettes = [
-        { id: 'default', label: 'Sıcak', toast: '🎨 Renk paleti: Sıcak & Odaklandırıcı' },
-        { id: 'energetic', label: 'Enerjik', toast: '🎨 Renk paleti: Oyunlaştırılmış & Enerjik' },
-        { id: 'cultural', label: 'Zümrüt', toast: '🎨 Renk paleti: Zümrüt & Altın' }
-      ];
-
-      const getCurrentPaletteId = () => {
-        const attr = root.getAttribute('data-theme');
-        return palettes.some(p => p.id === attr) ? attr : 'default';
-      };
-
-      const applyPalette = (id, notify = false) => {
-        const chosen = palettes.find(p => p.id === id) || palettes[0];
-        if (chosen.id === 'default') {
-          root.removeAttribute('data-theme');
-        } else {
-          root.setAttribute('data-theme', chosen.id);
-        }
-        try { localStorage.setItem('siga_avi_palette', chosen.id); } catch (e) {}
-        if (paletteBtn) {
-          paletteBtn.textContent = `🎨 ${chosen.label}`;
-          paletteBtn.setAttribute('data-active-palette', chosen.id !== 'default' ? 'true' : 'false');
-        }
-        if (notify && typeof window.showToast === 'function') {
-          window.showToast(chosen.toast);
-        }
-      };
-
       const syncDock = () => {
         if (themeBtn) themeBtn.textContent = root.classList.contains('dark') ? '☀️' : '🌙';
-        applyPalette(getCurrentPaletteId(), false);
       };
 
       themeBtn?.addEventListener('click', () => {
@@ -7573,18 +7535,6 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         try { localStorage.setItem('siga_avi_theme', dark ? 'dark' : 'light'); } catch (e) {}
         syncDock();
         themeBtn.blur();
-      });
-
-      paletteBtn?.addEventListener('click', () => {
-        const currentIdx = palettes.findIndex(p => p.id === getCurrentPaletteId());
-        const nextPalette = palettes[(currentIdx + 1) % palettes.length];
-        if (!root.classList.contains('dark')) {
-          root.classList.add('dark');
-          try { localStorage.setItem('siga_avi_theme', 'dark'); } catch (e) {}
-        }
-        applyPalette(nextPalette.id, true);
-        if (themeBtn) themeBtn.textContent = '☀️';
-        paletteBtn.blur();
       });
 
       syncDock();
@@ -11972,9 +11922,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-25';
+    const APP_VERSION = '2026.12.22-26';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-26', d: '2026-12-22', t: 'Sade menü', items: ['🎨 ⋮ menüsündeki renk paleti düğmesi (Sıcak / Enerjik / Zümrüt) kaldırıldı; gece-gündüz düğmesi duruyor'] },
       { v: '2026.12.22-25', d: '2026-12-22', t: 'Yöneticiye tüm bölümler', items: ['🛠️ Yönetici girişinde tüm bölümler açık: Market, Arkadaş Odası, Meydan Oku, oyunlar ve satılan bütün arayüzler', '🏆 Yönetici sıralamaya ve sonuç listesine yazılmaz'] },
       { v: '2026.12.22-24', d: '2026-12-22', t: 'Başarı duyuruları', items: ['📣 Bir arkadaşın rütbe atlayınca, uzun doğru serisi yapınca, günde çok puan toplayınca ya da gün serisine ulaşınca ekranında adıyla duyurulur', '🎯 Ders Çalış bölümündeki “Quiz Kur” kartı kaldırıldı; alt menüdeki “Quiz” düğmesini kullan'] },
       { v: '2026.12.22-23', d: '2026-12-22', t: 'Sadeleşme', items: ['🏆 Sıralama artık yalnızca ana sayfadaki kupa düğmesinden açılıyor', '🗞️ Yenilikler ⋮ menüsünde; yeni sürümde ⋮ üzerinde kırmızı nokta görünür', '📱 Canlı Oyun için alt menüdeki “Canlı” düğmesini kullan', '🎯 Test ayarlarından tek cihazda Takım Yarışı kaldırıldı'] },
