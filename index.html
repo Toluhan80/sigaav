@@ -28,7 +28,7 @@
   <!-- Google Fonts: Amiri & Noto Naskh Arabic (Arapça) + Inter (Türkçe) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
   <style>
     :root {
@@ -757,7 +757,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 </head>
 <body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
   <div id="aa-splash" aria-hidden="true"><div class="lg" dir="rtl">نَصَرَ</div><b>Nasara</b><span>Sîga Avı • Arapça Sarf Platformu</span></div>
-  <script>(function(){function h(){var e=document.getElementById('aa-splash');if(e&&e.parentNode)e.parentNode.removeChild(e)}setTimeout(h,2200);document.addEventListener('touchstart',h,{once:true,passive:true});document.addEventListener('pointerdown',h,{once:true});document.addEventListener('DOMContentLoaded',function(){setTimeout(h,1800)})})();</script>
+  <script>(function(){function h(){var e=document.getElementById('aa-splash');if(e&&e.parentNode)e.parentNode.removeChild(e)}window.__noSplash=h;setTimeout(h,1500);document.addEventListener('touchstart',h,{once:true,passive:true});document.addEventListener('pointerdown',h,{once:true});document.addEventListener('DOMContentLoaded',function(){setTimeout(h,1800)})})();</script>
 
   <!-- ========================================================= -->
   <!-- 0. KARŞILAMA / GİRİŞ EKRANI                               -->
@@ -11922,9 +11922,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-7';
+    const APP_VERSION = '2026.12.22-8';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-8', d: '2026-12-22', t: 'Daha hızlı açılış', items: ['⚡ Ders Çalış / Oyun Oyna ekranı uygulama açılır açılmaz geliyor, karşılama ekranında bekletmiyor'] },
       { v: '2026.12.22-7', d: '2026-12-22', t: 'Görünüm hataları', items: ['🎮 Oyun Modu’nda aynı kartların iki kez çıkması düzeldi', '🗺️ Yolculuk’ta istasyon adları ve kazandığın yıldızlar artık görünüyor', '👓 Bazı soluk yazılar daha okunur oldu'] },
       { v: '2026.12.22-6', d: '2026-12-22', t: 'Düzen düzeltmeleri', items: ['🎨 Tema ve renk düğmeleri ⋮ menüsüne taşındı; artık hiçbir düğmenin üstüne binmiyor', '✕ Soru ekranında “Çık” düğmesi ⋮ düğmesinin altında kalmıyor', '🗺️ Yolculuk istasyonlarında gerçek soru sayısı yazıyor'] },
       { v: '2026.12.22-5', d: '2026-12-22', t: 'Unvan adları', items: ['🏷️ Marketteki iki unvan rütbe adlarıyla karışmasın diye “Kelime Kâşifi” ve “Kök Avcısı” oldu; alanların unvanı durur'] },
@@ -15051,7 +15052,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       ov.innerHTML = '<div class="lnc-w"><div class="em">' + (st > 1 ? '🔥' : '🌿') + '</div><h1>' + g + '! 👋</h1><div class="sub">' + (st > 1 ? st + ' günlük serin devam ediyor' : 'Hadi bugün de bir şeyler öğrenelim') + '</div><div class="q">Bugün ne yapmak istersin?</div>' +
         '<button type="button" class="lnc-b lnc-s" id="lnc-s"><span>📚</span><b>Ders Çalış</b><small>Yolculuk, tablolar, gramer, tekrar</small></button>' +
         '<button type="button" class="lnc-b lnc-g" id="lnc-g"><span>🎮</span><b>Oyun Oyna</b><small>Arkadaşlarınla yarış, canlı oyunlar</small></button></div>';
-      document.body.appendChild(ov);
+      document.body.appendChild(ov); if (window.__noSplash) window.__noSplash();
       $('lnc-s').onclick = () => pick('study'); $('lnc-g').onclick = () => pick('game');
     }
     function tick() {
@@ -15091,7 +15092,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     if (typeof _hub === 'function') window.openWelcomeHub = function () { const r = _hub.apply(this, arguments); try { render(); } catch (e) {} return r; };
     window.addEventListener('siga:yol', () => setTimeout(render, 300));
     setInterval(() => { tick(); if (isMember() && !document.documentElement.classList.contains('hm2')) render(); }, 1200);
-    setTimeout(() => { tick(); render(); }, 600);
+    // sayfa hazır olur olmaz; beklemeden
+    tick(); try { render(); } catch (e) { console.error(e); } setTimeout(() => { tick(); render(); }, 600);
     window.__lnc = { on: () => !!window.__lncOn, pick, render, shown: () => shown };
   })();
   </script>
