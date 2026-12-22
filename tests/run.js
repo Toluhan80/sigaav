@@ -309,7 +309,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ok('ödül günlük 100 sınırına takılmaz ve bir kez ödenir', b1 === b0 + 100 && await bal() === b1, b0 + '/' + b1 + '/' + await bal());
     ok('listede ödül görünür', /Harika • \+100/.test(await f.textContent('#fb-list')));
     for (let i = 0; i < 3; i++) { await f.fill('#fb-text', 'Başka bir öneri numara ' + i); await f.click('#fb-send'); await f.waitForTimeout(300); }
-    ok('günde en fazla 3 mesaj', posts.length === 3);
+    ok('mesaj sayısı sınırsız', posts.length === 4);
     await f.evaluate(() => { __fb.close(); sessionStorage.setItem('siga_role', 'admin'); sessionStorage.setItem('siga_admin_tok', JSON.stringify({ idToken: 'x', refreshToken: 'y', exp: Date.now() + 9e6 })); openAdminPanel('fb'); }); await f.waitForTimeout(700);
     ok('panelde mesaj güvenli gösterilir, 4 derece var', await f.evaluate(() => /Tablolar daha büyük/.test(document.getElementById('ap-body').textContent) && !document.querySelector('#ap-body b b') && document.querySelectorAll('[data-rate]').length === 4));
     await f.click('[data-rate="50"]'); await f.waitForTimeout(400);
@@ -330,6 +330,29 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ok('İlerleme ekranında süre kartı', await k.evaluate(() => /geçirdiğin süre/.test(document.getElementById('time-card').textContent)));
     ok('süre yedeğe dahil', await k.evaluate(() => !!__backup.buildBackup().extra.time));
     ok('yeni bölümlerde hata yok', !kerr.length, kerr.join('|')); await kx.close(); }
+  console.log('Sandık, ödül bildirimi, mod');
+  { const sx = await b.newContext({ viewport: { width: 390, height: 800 } }); await sx.addInitScript(() => sessionStorage.setItem('siga_role', 'member'));
+    await sx.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : /documents\/rewards\//.test(r.request().url()) ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ fields: { r: { mapValue: { fields: { z_1: { integerValue: '75' } } } } } }) }) : r.fulfill({ status: 404, body: '' }));
+    const q = await sx.newPage(); const qerr = []; q.on('pageerror', e => qerr.push(e.message)); await q.goto('https://app.test/'); await q.waitForTimeout(1200);
+    await q.evaluate(() => { sessionStorage.setItem('siga_role', 'member'); __sigaCode.set('ASLAN-KALEM-4321'); __sigaName.set('ASLAN-KALEM-4321', 'Ali Veli'); ['siga_lb_name_ok_', 'siga_nm_warn_v1_'].forEach(k => localStorage.setItem(k + 'ASLAN-KALEM-4321', '1')); document.getElementById('siga-gate')?.remove(); });
+    await q.waitForTimeout(2500); const clean = () => q.evaluate(() => document.querySelectorAll('.nt-ov').forEach(e => e.remove()));
+    await clean(); await q.evaluate(() => document.getElementById('lnc-s')?.click()); await q.waitForTimeout(800); await clean();
+    const vis = () => q.evaluate(() => ['#welcome-tabs', '#daily-goal', '#welcome-hub-study', '#welcome-hub-game', '#aa-nav [data-k="quiz"]', '#aa-nav [data-k="live"]', '#aa-nav [data-k="mode"]'].map(s => { const e = document.querySelector(s); return e && e.offsetParent !== null && e.getBoundingClientRect().height > 0 ? 1 : 0; }).join(''));
+    const v1 = await vis(); ok('ders modunda yalnız ders içeriği', v1 === '0110101', v1);
+    await q.click('#aa-nav [data-k="mode"]'); await q.waitForTimeout(500); const v2 = await vis(); ok('oyun modunda yalnız oyun içeriği', v2 === '0001011', v2);
+    await clean(); await q.evaluate(() => __fb.check(true)); await q.waitForTimeout(3600); await clean(); await q.waitForTimeout(3200);
+    ok('ödül kazanana bilgi penceresi', await q.evaluate(() => /Çok faydalı/.test((document.getElementById('fb-note') || {}).textContent || '')));
+    await q.click('#fb-note button'); await q.waitForTimeout(3200); ok('Tamam deyince tekrar çıkmaz', await q.evaluate(() => !document.getElementById('fb-note')));
+    await clean(); await q.evaluate(() => { userProfile.totalScore = 500; }); await q.waitForTimeout(3000);
+    ok('rütbe atlayınca sandık açılır', await q.evaluate(() => /Rütbe atladın/.test((document.getElementById('sd-ov') || {}).textContent || '')));
+    const b0 = await q.evaluate(() => __mkt.balance()), pl = await q.evaluate(() => __chest.plan(2));
+    for (let k = 0; k < 4; k++) { await q.evaluate(() => document.querySelector('.sd-chest').click()); await q.waitForTimeout(560); }
+    await q.waitForTimeout(1200);
+    ok('4 dokunuşta ödül verilir', await q.evaluate(a => __mkt.balance() === a.b0 + a.amt && document.querySelector('.sd-card em').textContent === '×' + a.amt && document.querySelector('.sd-stars').textContent.length === a.st, { b0, amt: pl.amt, st: pl.stars }));
+    await q.click('.sd-ok'); ok('aynı sandık ikinci kez açılmaz', await q.evaluate(() => !__chest.open(2) && !__chest.open(9)));
+    await q.evaluate(() => openRankPopup()); await q.waitForTimeout(300);
+    ok('kupa yolunda açılmamış ve açılmış sandık', await q.evaluate(() => !!document.querySelector('#ky-ov [data-chest="1"]') && !document.querySelector('#ky-ov [data-chest="2"]') && /Sandık açıldı/.test(document.getElementById('ky-ov').textContent)));
+    ok('sandık/mod: hata yok', !qerr.length, qerr.join('|')); await sx.close(); }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });

@@ -772,6 +772,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     <div id="app-menu-pop" class="hidden" style="position:absolute;right:0;top:44px;min-width:11rem;background:#fff;border:1px solid #d6d3d1;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px">
       <button type="button" id="app-menu-fs" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent">⛶ Tam ekran</button>
       <div id="app-menu-info" class="hidden" style="padding:6px 10px;font-size:11px;font-weight:700;color:#047857;font-family:monospace"></div>
+      <button type="button" id="app-menu-mode" onclick="document.getElementById('app-menu-pop').classList.add('hidden');window.__swapMode&&window.__swapMode()" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent"></button>
       <button type="button" id="app-menu-feedback" onclick="document.getElementById('app-menu-pop').classList.add('hidden');window.__fb&&window.__fb.open()" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent">💬 Geri bildirim</button>
       <button type="button" id="app-menu-item" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent">🔑 Kodla giriş yap</button>
     </div>
@@ -10594,8 +10595,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     ['quiz', '🎯', 'Quiz', () => openQuizSetup()],
     ['live', '📱', 'Canlı', () => window.openLiveMenu && window.openLiveMenu()],
     ['prog', '📊', 'İlerleme', () => openProgressScreen()],
-    ['find', '🔍', 'Ara', () => openSearchScreen()]
+    ['find', '🔍', 'Ara', () => openSearchScreen()],
+    ['mode', '🔁', 'Mod', () => window.__swapMode()]
   ];
+  window.__swapMode = () => goToHome(document.documentElement.dataset.mode === 'game' ? 'study' : 'game');
   nav.innerHTML = items.map(i => `<button type="button" data-k="${i[0]}" aria-label="${i[2]}"><span class="pill">${i[1]}</span>${i[2]}</button>`).join('');
   document.body.appendChild(nav);
   nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const it = items.find(x => x[0] === b.dataset.k); safe(it[3]); });
@@ -11980,9 +11983,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-1';
+    const APP_VERSION = '2026.12.23-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-2', d: '2026-12-23', t: 'Rütbe sandıkları', items: ['🎁 Her yeni rütbede animasyonlu sandık: Kupa Yolu’nda aç, Dirhem kazan', '🏠 Ana sayfada yalnız seçtiğin bölüm görünür; alt çubuktan mod değiştir', '💬 Geri bildirim sınırsız; ödül kazanınca ekrana bilgi gelir'] },
       { v: '2026.12.23-1', d: '2026-12-23', t: 'Kupa Yolu ve süre', items: ['🏆 Rütbene dokun: Kupa Yolu’nda rütbeleri ve açılacak ödülleri gör', '⏱️ İlerleme ekranında uygulamada geçirdiğin süre', '📖 Meçhul fiillerin Türkçe anlamları düzeltildi'] },
       { v: '2026.12.22-28', d: '2026-12-22', t: 'Geri bildirim', items: ['💬 ⋮ menüsünden uygulama için fikrini gönder', '🎁 Faydalı fikre 25–100 Dirhem ödül; günlük sınıra dahil değil'] },
       { v: '2026.12.22-27', d: '2026-12-22', t: 'Meçhul fiiller', items: ['📖 Müteaddî fiillere meçhul çekimleri eklendi: mâzî, muzâri, emir, nehiy ve cahd', '🎯 Testlerde, Yolculuk’ta ve oyunlarda ma’lûmla karışık sorulur', '✍️ Tablo Doldurma’da Ma’lûm / Meçhul seçebilirsin'] },
@@ -12124,6 +12128,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           <div class="ky-rail">${nxt == null ? '' : `<i style="height:${fill}%"></i>`}<span class="ky-dot">${done ? '✓' : ''}</span></div>
           <div class="ky-card"><div class="ky-p">★ ${nf(p)}${i === here ? '<em>Buradasın • ' + nf(sc) + '</em>' : ''}</div>
           ${lv >= 0 ? `<div class="ky-rk"><span>${ic}</span><b>${esc(nm.join(' '))}</b></div>` : ''}
+          ${lv > 0 && window.__chest ? window.__chest.slot(lv, done) : ''}
           ${rw.length ? `<div class="ky-rw">${rw.map(r => `<span>${r.c ? '<u style="background:' + r.c + '"></u>' : r.g} ${esc(r.n)}${done ? '' : ' 🔒'}</span>`).join('')}</div>` : ''}</div></li>`;
       };
       const ov = document.createElement('div'); ov.id = 'ky-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Kupa Yolu');
@@ -12132,6 +12137,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <div class="ky-scroll"><ol>${pts.map(stop).reverse().join('')}</ol></div>`;
       const old = document.getElementById('ky-ov'); if (old) old.remove();
       document.body.appendChild(ov);
+      ov.addEventListener('click', e => { const b = e.target.closest('[data-chest]'); if (b && window.__chest) window.__chest.open(+b.dataset.chest); });
       const close = () => { ov.remove(); document.removeEventListener('keydown', esck); }, esck = e => { if (e.key === 'Escape') close(); };
       document.addEventListener('keydown', esck); ov.querySelector('[data-close]').onclick = close;
       const box = ov.querySelector('.ky-scroll'), cur = ov.querySelector('.here'); if (cur) box.scrollTop = cur.offsetTop - box.clientHeight / 2;
@@ -15355,7 +15361,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     // ---- sade ana sayfa ----
     function card(ic, t, sub, fn, ft) { const b = document.createElement('button'); b.type = 'button'; if (ft) b.setAttribute('data-ft-card', ft); b.className = 'hm2-card hm2-added'; b.innerHTML = '<span class="ic">' + ic + '</span><span><b>' + esc(t) + '</b><small>' + esc(sub) + '</small></span><span class="ar">›</span>'; b.onclick = fn; return b; }
     function render() {
-      const root = document.documentElement; if (!isMember()) { root.classList.remove('hm2'); return; } adminSetup(); root.classList.add('hm2');
+      const root = document.documentElement; if (!isMember()) { root.classList.remove('hm2'); delete root.dataset.mode; return; } adminSetup(); root.classList.add('hm2');
+      // yalnızca seçilen bölümün içeriği görünür (yönetici hepsini görür)
+      const gh = $('welcome-hub-game'); if (isAdm() || !gh) delete root.dataset.mode; else root.dataset.mode = gh.classList.contains('hidden') ? 'study' : 'game';
+      // alt çubuk düğmesi gideceği modu yazar
+      const mb = document.querySelector('#aa-nav [data-k="mode"]'); if (mb && root.dataset.mode) { const g = root.dataset.mode === 'study'; mb.innerHTML = '<span class="pill">' + (g ? '🎮' : '📚') + '</span>' + (g ? 'Oyun' : 'Ders'); mb.setAttribute('aria-label', g ? 'Oyun moduna geç' : 'Ders moduna geç'); }
       const st = $('welcome-hub-study'), gm = $('welcome-hub-game'); if (!st || !gm) return;
       // Ders Çalış: Devam Et + Yolculuk
       let top = $('hm2-st'); if (top) top.remove();
@@ -15548,7 +15558,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         '<div class="me">' + window.__avHtml(myAv(), lk, 96) + '<div style="flex:1;min-width:0"><b>' + esc(nm) + (L.badge ? ' ' + L.badge : '') + '</b>' + (L.title ? '<small style="color:#fcd34d">' + esc(L.title) + '</small>' : '') + act + '</div></div>' +
         '<div class="tb">' + TB.map(t => '<button type="button" data-tb="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div class="gr' + (tab === 'ui' ? ' ui' : '') + '">' + buy.map(cell).join('') + '</div>' + (win.length ? '<h3>Yalnızca başarıyla kazanılır</h3><div class="gr">' + win.map(cell).join('') + '</div>' : '') +
         (tab === 'kos' ? '<div class="nt">Kostümler en güzel 🦊 🐼 🦁 🐯 avatarlarında durur. Avatarını ana sayfadaki avatar düğmesinden değiştirebilirsin.</div>' : tab === 'ui' ? '<div class="nt">Bir arayüze dokun, bütün ekran hemen o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.</div>' : tab === 'theme' ? '<div class="nt">Puanla açılan diğer temalar ana sayfadaki avatar düğmesinde.</div>' : '') +
-        '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
+        '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Her yeni rütbede Kupa Yolu sandığı (sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
       ov.scrollTop = top ? 0 : y; const t = ov.querySelector('.tb'); if (t) t.scrollLeft = tx;
     }
     function changed() { const o = load(); o.ot = Date.now(); save(o); try { window.__ui.apply(); } catch (e) {} try { window.__skin.apply(); } catch (e) {} try { window.__lbPush(); } catch (e) {} try { window.__duello.beat(true); } catch (e) {} chip(); clearTimeout(changed.t); changed.t = setTimeout(() => { try { window.__backup.cloudAuto(); } catch (e) {} }, 4000); }
@@ -15574,7 +15584,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     // Geri bildirim ödülü: anahtar güne bağlı olmadığı için günlük sınıra girmez; aynı mesaj bir kez ödenir
     function reward(id, amt) { const add = earn('f:' + id, amt, 'Geri bildirim', true); if (add) changed(); return add; }
-    window.__mkt = { reward, open, close, buy, wear, owns, balance: () => balance(), look: () => look(), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
+    const opened = i => load().e['c:' + i] != null;
+    function chest(i, amt) { const add = earn('c:' + i, amt, 'Sandık', true); if (add) changed(); return add; }
+    window.__mkt = { opened, chest, reward, open, close, buy, wear, owns, balance: () => balance(), look: () => look(), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
     try { window.__skin.apply(); } catch (e) {}
     setTimeout(settle, 3500); setInterval(chip, 4000); chip();
   })();
@@ -16441,7 +16453,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
   <script>
   // ===== GERİ BİLDİRİM (öğrenci) =====
   (function () {
-    const $ = id => document.getElementById(id), DAY = 3, NAMES = { 25: 'Az faydalı', 50: 'Faydalı', 75: 'Çok faydalı', 100: 'Harika' };
+    const $ = id => document.getElementById(id), NAMES = { 25: 'Az faydalı', 50: 'Faydalı', 75: 'Çok faydalı', 100: 'Harika' };
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const code = () => (window.__sigaCode && window.__sigaCode.get()) || '';
     const role = () => { try { return sessionStorage.getItem('siga_role') || ''; } catch (e) { return ''; } };
@@ -16457,15 +16469,21 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
         const r = await fetch(base() + '/rewards/' + await window.__lbId(c) + '?key=' + f.apiKey, { cache: 'no-store' });
         if (code() !== c || (!r.ok && r.status !== 404)) return;
         const m = r.ok ? (((((await r.json()).fields || {}).r || {}).mapValue || {}).fields || {}) : {};
-        const o = load(c); o.at = Date.now(); let got = 0;
-        Object.keys(m).forEach(id => { const a = +m[id].integerValue; if (!NAMES[a]) return; o.r[id] = a; got += window.__mkt.reward(id, a); });
-        save(c, o); if (got) tell(got); if ($('fb-ov')) list();
+        const o = load(c); o.at = Date.now(); const got = [];
+        Object.keys(m).forEach(id => { const a = +m[id].integerValue; if (!NAMES[a]) return; o.r[id] = a; const add = window.__mkt.reward(id, a); if (add) got.push({ a, add, m: (o.l.find(x => x.id === id) || {}).m || '' }); });
+        if (got.length) o.n = (o.n || []).concat(got); save(c, o); tell(); if ($('fb-ov')) list();
       } catch (e) {}
     }
-    function tell(n) {
-      const t = 'Geri bildirimin için +' + n + ' Dirhem!';
-      if (window.__cel && !$('fb-ov')) window.__cel.show({ ic: '💬', t: 'Teşekkürler!', s: t, btn: 'Tamam', act: () => {} }); else if (window.showToast) window.showToast('🎁 ' + t);
+    // ödül kazanana bilgi penceresi: uygun bir ekranda çıkar, "Tamam" denene kadar saklanır
+    function tell() {
+      const c = code(); if (!c || $('fb-note') || $('fb-ov') || role() !== 'member' || (window.__calm && !window.__calm())) return;
+      const o = load(c), x = (o.n || [])[0]; if (!x) return;
+      const ov = document.createElement('div'); ov.id = 'fb-note'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-label', 'Geri bildirim ödülü');
+      ov.innerHTML = '<div class="bx"><div class="ic">🎁</div><h2>Geri bildirimin işe yaradı!</h2>' + (x.m ? '<p class="q">“' + esc(x.m.slice(0, 120)) + (x.m.length > 120 ? '…' : '') + '”</p>' : '') + '<p>Öğretmenin bunu <b>' + NAMES[x.a] + '</b> buldu.</p><div class="am">+' + x.add + ' Dirhem</div><button type="button">Tamam</button></div>';
+      document.body.appendChild(ov);
+      ov.querySelector('button').onclick = () => { const n = load(c); (n.n || []).shift(); save(c, n); ov.remove(); };
     }
+    setInterval(() => { tell(); const c = code(); if (!c) return; const o = load(c); if (o.l.some(x => !o.r[x.id]) && Date.now() - o.at > 3 * 60e3) check(true); }, 3000);
     function list() {
       const el = $('fb-list'); if (!el) return; const o = load(code());
       el.innerHTML = o.l.length ? '<h3>Gönderdiklerin</h3>' + o.l.map(x => '<div class="it"><p>' + esc(x.m) + '</p><small>' + (o.r[x.id] ? '✅ ' + NAMES[o.r[x.id]] + ' • +' + o.r[x.id] + ' Dirhem' : '⏳ Öğretmen inceleyecek') + '</small></div>').join('') : '';
@@ -16473,8 +16491,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     async function send() {
       const c = code(), f = FB(), box = $('fb-text'), msg = $('fb-msg'), say = t => { msg.textContent = t; }; if (busy || !c) return;
       const m = box.value.trim(); if (m.length < 10) return say('Biraz daha anlat (en az 10 harf).');
-      const day = new Date().toDateString(), o = load(c);
-      if (o.l.filter(x => new Date(x.t).toDateString() === day).length >= DAY) return say('Bugün ' + DAY + ' mesaj gönderdin. Yarın yine yaz!');
+      const o = load(c);
       if (o.l.some(x => x.m === m)) return say('Bunu daha önce gönderdin.');
       if (!navigator.onLine || !f || !f.apiKey) return say('📡 İnternet bağlantın yok.');
       busy = true; $('fb-send').disabled = true; say('⏳ Gönderiliyor…');
@@ -16483,7 +16500,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
         const nm = String((window.__sigaName && window.__sigaName.get(c)) || 'Adsız').slice(0, 40);
         const r = await fetch(base() + '/feedback?documentId=' + id + '&key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { sid: S(sid), name: S(nm), m: S(m.slice(0, 500)), t: { integerValue: String(Date.now()) } } }) });
         if (!r.ok) throw new Error(r.status === 403 ? 'Bu bölüm henüz açılmadı. Öğretmenine haber ver.' : 'Gönderilemedi, sonra tekrar dene.');
-        const n = load(c); n.l.unshift({ id, m: m.slice(0, 500), t: Date.now() }); n.l = n.l.slice(0, 20); save(c, n); box.value = ''; say('✅ Gönderildi. Teşekkürler!'); list();
+        const n = load(c); n.l.unshift({ id, m: m.slice(0, 500), t: Date.now() }); n.l = n.l.slice(0, 100); save(c, n); box.value = ''; say('✅ Gönderildi. Teşekkürler!'); list();
       } catch (e) { say('⚠️ ' + (e instanceof TypeError ? 'Gönderilemedi, sonra tekrar dene.' : e.message)); }
       busy = false; const b = $('fb-send'); if (b) b.disabled = false;
     }
@@ -16570,6 +16587,121 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     #ky-ov .ky-rk{display:flex;align-items:center;gap:10px;margin-top:4px}#ky-ov .ky-rk span{font-size:30px}#ky-ov .ky-rk b{font-size:17px;font-weight:900}
     #ky-ov .ky-rw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#ky-ov .ky-rw span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:rgba(127,127,127,.22);font-size:12px;font-weight:800}
     #ky-ov .ky-rw u{width:14px;height:14px;border-radius:50%;display:inline-block}
+  </style>
+  <script>
+  // ===== RÜTBE SANDIĞI =====
+  (function () {
+    const $ = id => document.getElementById(id);
+    const code = () => (window.__sigaCode && window.__sigaCode.get()) || '';
+    const role = () => { try { return sessionStorage.getItem('siga_role') || ''; } catch (e) { return ''; } };
+    const can = () => !!(code() && (role() === 'member' || role() === 'admin') && window.__mkt);
+    const score = () => (typeof userProfile !== 'undefined' && userProfile && userProfile.totalScore) || 0;
+    // ana sayfa ya da sonuç ekranı açık ve üstte başka pencere yokken
+    window.__calm = () => !document.querySelector('.nt-ov,#lnc-ov,#ky-ov,#mkt-ov,#fb-ov,#fb-note,#sd-ov,.skin-ov,.mey-ov,#siga-gate,#siga-panel') && ['welcome-screen', 'result-screen'].some(id => { const e = $(id); return e && !e.classList.contains('hidden'); });
+    // ödül koda ve rütbeye bağlı: kapatıp açarak ya da başka cihazda yeniden denenemez
+    function plan(i) {
+      let h = 2166136261; for (const ch of code() + '#' + i) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+      const r = h % 100, stars = r < 40 ? 1 : r < 75 ? 2 : r < 93 ? 3 : 4;
+      return { stars, amt: [20, 35, 60, 100][stars - 1] + 5 * i };
+    }
+    const TONE = ['', ['#0f766e', '#042f2e'], ['#1d4ed8', '#0b1a4a'], ['#7e22ce', '#2a0a4a'], ['#d97706', '#4a1d02']], RN = ['', 'Sandık', 'Nadir Sandık', 'Destansı Sandık', 'Efsane Sandık'];
+    const SVG = '<svg viewBox="0 0 200 170" aria-hidden="true"><ellipse cx="100" cy="158" rx="78" ry="10" fill="rgba(0,0,0,.28)"/>' +
+      '<g class="sd-body"><rect x="28" y="76" width="144" height="76" rx="12" fill="var(--c1)" stroke="#3b1d04" stroke-width="4"/><path d="M52 76v76M148 76v76" stroke="#fbbf24" stroke-width="12"/><rect x="28" y="76" width="144" height="12" fill="#fbbf24"/></g>' +
+      '<g class="sd-lid"><path d="M28 80V54Q28 22 62 22h76q34 0 34 32v26Z" fill="var(--c1)" stroke="#3b1d04" stroke-width="4"/><path d="M52 24v56M148 24v56" stroke="#fbbf24" stroke-width="12"/><rect x="28" y="68" width="144" height="12" fill="#f59e0b"/></g>' +
+      '<g class="sd-gem" transform="translate(100 88)"><rect x="-17" y="-17" width="34" height="34" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3"/><rect x="-17" y="-17" width="34" height="34" rx="3" fill="#fde68a" stroke="#92400e" stroke-width="3" transform="rotate(45)"/><circle r="10" fill="#fffbeb"/></g></svg>';
+    const calmFx = () => document.documentElement.classList.contains('anim-calm');
+    const anim = (el, k, o) => { try { return el && el.animate(k, o); } catch (e) { return null; } };
+    const tone = n => { try { playTone(n); } catch (e) {} };
+    function burst(ov, n) {
+      if (calmFx()) return; const st = ov.querySelector('.sd-stage');
+      for (let k = 0; k < n; k++) { const d = document.createElement('i'); d.className = 'sd-sp'; st.appendChild(d); const a = Math.random() * 6.28, r = 70 + Math.random() * 130;
+        const an = anim(d, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * r + 'px,' + Math.sin(a) * r + 'px) scale(.2)', opacity: 0 }], { duration: 600 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)' }); if (an) an.onfinish = () => d.remove(); else d.remove(); }
+    }
+    function open(i, fresh) {
+      if (!can() || $('sd-ov') || i < 1 || window.__mkt.opened(i)) return false;
+      const lv = typeof getLevelInfo === 'function' ? getLevelInfo(score()) : { index: 0 }; if (i > lv.index) return false;
+      const P = plan(i), TAPS = 4; let tap = 0, shown = 1, busy = false;
+      // yıldız artışları ilk üç dokunuşa dağıtılır
+      const up = [0, 0, 0]; for (let k = 0; k < P.stars - 1; k++) up[(k + i) % 3]++;
+      const ov = document.createElement('div'); ov.id = 'sd-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Rütbe sandığı');
+      ov.innerHTML = '<button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="sd-top">' + (fresh ? '🎉 Rütbe atladın!' : '🎁 Rütbe sandığı') + '<small></small></div><div class="sd-stars"></div><div class="sd-stage"><div class="sd-glow"></div><button type="button" class="sd-chest" aria-label="Sandığa dokun">' + SVG + '</button></div><div class="sd-dots">' + '<i></i>'.repeat(TAPS) + '</div><div class="sd-hint">Sandığa dokun!</div><div class="sd-flash"></div>';
+      document.body.appendChild(ov);
+      const q = c => ov.querySelector(c), ch = q('.sd-chest');
+      const paint = () => { ov.style.setProperty('--b1', TONE[shown][0]); ov.style.setProperty('--b2', TONE[shown][1]); ov.style.setProperty('--c1', ['', '#0d9488', '#2563eb', '#9333ea', '#ea580c'][shown]); q('.sd-top small').textContent = RN[shown]; q('.sd-stars').textContent = '★'.repeat(shown); };
+      paint();
+      const idle = anim(ch, [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(0)' }], { duration: 1800, iterations: calmFx() ? 1 : Infinity, easing: 'ease-in-out' });
+      q('.sd-x').onclick = () => ov.remove();
+      function reveal() {
+        const add = window.__mkt.chest(i, P.amt); q('.sd-x').remove(); q('.sd-hint').textContent = ''; q('.sd-dots').innerHTML = '';
+        if (idle) idle.cancel();
+        anim(q('.sd-flash'), [{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 0 }], { duration: 800 });
+        setTimeout(() => {
+          ov.classList.add('open'); tone('finish'); burst(ov, 36);
+          const c = document.createElement('div'); c.className = 'sd-card'; c.innerHTML = '<b>Dirhem</b><span>🪙</span><em>×0</em>'; q('.sd-stage').appendChild(c);
+          anim(c, [{ transform: 'translate(-50%,40px) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-14px) scale(1.12)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: 600, easing: 'ease-out' });
+          const em = c.querySelector('em'), t0 = performance.now(), val = add || P.amt; const step = t => { const k = Math.max(0, Math.min(1, (t - t0) / 700)); em.textContent = '×' + Math.round(val * k); if (k < 1 && ov.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); setTimeout(() => { em.textContent = '×' + val; }, 800);
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'sd-ok'; b.textContent = 'Al'; b.onclick = () => { ov.remove(); if ($('ky-ov') && window.openRankPopup) window.openRankPopup(); }; ov.appendChild(b);
+        }, 260);
+      }
+      ch.onclick = () => {
+        if (busy || tap >= TAPS) return; busy = true; const k = tap++; ov.querySelectorAll('.sd-dots i')[k].classList.add('on'); tone('correct');
+        anim(q('.sd-body').parentNode, [{ transform: 'scale(1)' }, { transform: 'scale(1.12,.86) rotate(-4deg)' }, { transform: 'scale(.9,1.12) rotate(4deg)' }, { transform: 'scale(1.04,.96) rotate(-2deg)' }, { transform: 'scale(1)' }], { duration: 420 });
+        anim(q('.sd-glow'), [{ transform: 'scale(.4)', opacity: .9 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 500 });
+        burst(ov, 10 + k * 4);
+        if (up[k]) setTimeout(() => { shown += up[k]; paint(); anim(q('.sd-stars'), [{ transform: 'scale(2.2)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); burst(ov, 18); tone('finish'); }, 220);
+        setTimeout(() => { busy = false; if (tap >= TAPS) { busy = true; reveal(); } }, 440);
+      };
+      return true;
+    }
+    function slot(i, done) {
+      if (!can()) return '';
+      if (window.__mkt.opened(i)) return '<div class="ky-sd got">🎁 Sandık açıldı ✓</div>';
+      return done ? '<button type="button" class="ky-sd" data-chest="' + i + '">🎁 Sandığı aç</button>' : '<div class="ky-sd lock">🎁 Sandık 🔒</div>';
+    }
+    // yeni rütbeye ulaşılınca bir kez kendiliğinden açılır; kaçırılanlar Kupa Yolu'nda bekler
+    function auto() {
+      if (!can() || role() !== 'member' || !window.__calm()) return;
+      const i = getLevelInfo(score()).index, k = 'siga_chest_seen_' + code(); let seen = 0; try { seen = +localStorage.getItem(k) || 0; } catch (e) {}
+      if (i < 1 || i <= seen) return; try { localStorage.setItem(k, String(i)); } catch (e) {}
+      open(i, true);
+    }
+    setInterval(auto, 2500);
+    window.__chest = { open, slot, plan, auto };
+  })();
+  </script>
+  <style>
+    #sd-ov{position:fixed;inset:0;z-index:345;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 46%,var(--b1),var(--b2) 75%);--c1:#0d9488}
+    #sd-ov::before{content:'';position:absolute;left:-20%;right:-20%;bottom:0;height:36%;background:repeating-conic-gradient(rgba(255,255,255,.09) 0 25%,transparent 0 50%) 0 0/64px 44px;pointer-events:none}
+    #sd-ov .sd-x{position:absolute;top:14px;left:14px;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-weight:900}
+    #sd-ov .sd-top{position:relative;font-size:24px;font-weight:900;text-align:center}#sd-ov .sd-top small{display:block;font-size:14px;opacity:.85}
+    #sd-ov .sd-stars{position:relative;font-size:42px;color:#fde047;letter-spacing:6px;text-shadow:0 0 16px rgba(253,224,71,.8);margin:10px 0}
+    #sd-ov .sd-stage{position:relative;width:300px;height:300px;display:flex;align-items:center;justify-content:center}
+    #sd-ov .sd-glow{position:absolute;inset:20px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,240,180,.7) 35%,transparent 68%);opacity:0;pointer-events:none}
+    #sd-ov .sd-chest{position:relative;width:240px;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}#sd-ov .sd-chest svg{width:100%;height:auto;overflow:visible}
+    #sd-ov .sd-chest svg>g{transform-origin:100px 150px}#sd-ov .sd-lid{transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+    #sd-ov .sd-chest svg>.sd-gem{transform-origin:0 0}
+    #sd-ov.open .sd-chest{position:absolute;bottom:-20px;width:170px;pointer-events:none}#sd-ov.open .sd-lid{transform:translateY(-52px) rotate(-12deg)}#sd-ov.open .sd-gem{opacity:0}
+    #sd-ov .sd-card{position:absolute;left:50%;top:0;transform:translate(-50%,0);width:130px;padding:10px 0;border-radius:18px;background:linear-gradient(#fffbeb,#fde68a);color:#451a03;border:4px solid #b45309;text-align:center;box-shadow:0 0 40px rgba(253,224,71,.8);z-index:2}
+    #sd-ov .sd-card b{display:block;font-size:15px;font-weight:900}#sd-ov .sd-card span{font-size:48px;display:block;line-height:1.2}#sd-ov .sd-card em{font-style:normal;font-size:30px;font-weight:900}
+    #sd-ov .sd-dots{position:relative;display:flex;gap:12px;height:18px;margin-top:8px}#sd-ov .sd-dots i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.28)}#sd-ov .sd-dots i.on{background:#fde047;box-shadow:0 0 10px #fde047}
+    #sd-ov .sd-hint{position:relative;font-weight:800;margin-top:14px;min-height:24px}
+    #sd-ov .sd-ok{position:relative;margin-top:10px;min-width:180px;padding:14px;border-radius:16px;background:#f59e0b;color:#451a03;font-size:18px;font-weight:900;box-shadow:0 5px 0 #92400e}
+    #sd-ov .sd-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+    #sd-ov .sd-sp{position:absolute;left:50%;top:55%;width:10px;height:10px;margin:-5px;border-radius:3px;background:#fde68a;box-shadow:0 0 8px #fff;pointer-events:none}
+    #ky-ov .ky-sd{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:900;background:#f59e0b;color:#451a03}
+    #ky-ov div.ky-sd{background:rgba(127,127,127,.22);color:inherit;font-weight:800}
+    #fb-note{position:fixed;inset:0;z-index:340;background:rgba(12,10,9,.65);display:flex;align-items:center;justify-content:center;padding:18px}
+    #fb-note .bx{width:100%;max-width:22rem;background:#fff;color:#1c1917;border-radius:22px;padding:20px;text-align:center}
+    #fb-note .ic{font-size:52px}#fb-note h2{font-size:20px;font-weight:900}#fb-note p{margin:8px 0;font-weight:600;overflow-wrap:anywhere}#fb-note .q{font-size:13px;opacity:.75}
+    #fb-note .am{font-size:30px;font-weight:900;color:#047857;margin:6px 0 12px}#fb-note button{width:100%;min-height:48px;border-radius:14px;background:#047857;color:#fff;font-weight:900}
+    html.dark #fb-note .bx{background:#1c1917;color:#f5f5f4}
+    #app-menu-mode{display:none!important}#aa-nav button[data-k="mode"]{display:none!important}
+    html[data-mode] #app-menu-mode{display:block!important}html[data-mode] #app-menu-pop.hidden #app-menu-mode{display:block!important}
+    html[data-mode="study"] #app-menu-mode::after{content:'🎮 Oyun moduna geç'}html[data-mode="game"] #app-menu-mode::after{content:'📚 Ders moduna geç'}
+    html[data-mode] #aa-nav button[data-k="mode"]{display:flex!important}
+    html[data-mode="study"] #aa-nav button[data-k="live"],html[data-mode="game"] #aa-nav button[data-k="quiz"],html[data-mode="game"] #aa-nav button[data-k="prog"],html[data-mode="game"] #aa-nav button[data-k="find"]{display:none!important}
+    html[data-mode] #welcome-screen #welcome-tabs,html[data-mode] #welcome-screen #home-code-btn{display:none!important}
+    html[data-mode="study"] #welcome-screen #nt-lb-pill,html[data-mode="game"] #welcome-screen #daily-goal,html[data-mode="game"] #welcome-screen #home-weak-pill{display:none!important}
   </style>
 </body>
 </html>
