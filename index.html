@@ -7695,7 +7695,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const m = rd(MAP_KEY, {});
       if (!m[c]) {
         const bk = window.__backup;
-        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); bk.cloudPeek(c).then(r => { const p = r && r.o && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm(bk.peekWhy(r) + 'Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } }); return; }
+        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); bk.cloudPeek(c).then(r => { if (r && r.gone) { toast('Bu kod öğretmenin tarafından silindi.'); return; } const p = r && r.o && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm(bk.peekWhy(r) + 'Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } }); return; }
         if (!confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) return;
       }
       switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c);
@@ -11374,7 +11374,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   function gateHome() {
     gateShell(`<div style="font-size:44px">🌿</div>
       <h1 style="font-size:24px;font-weight:800;margin:6px 0 2px">Sîga Avı</h1>
-      <p style="font-size:13px;color:#78716c;margin:0 0 18px">Arapça Sarf Platformu</p>
+      <p style="font-size:13px;color:#78716c;margin:0 0 18px">Arapça Sarf Platformu</p>${ss.get('siga_del_msg') ? '<div role="alert" style="text-align:left;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;font-weight:700">🗑️ Kaydın öğretmenin tarafından silindi, eski kodun artık çalışmaz. Yeniden katılmak için gerçek adınla yeni üye kaydı yap.</div>' : ''}
       <button id="g-new" type="button" style="display:block;width:100%;padding:15px;border-radius:16px;background:#b45309;color:#fff;font-weight:800;font-size:16px;margin-bottom:10px">🆕 Üye kaydı <span style="display:block;font-size:12px;font-weight:600;opacity:.9">İlk kez giriyorum, bana kod ver</span></button>
       <button id="g-member" type="button" style="display:block;width:100%;padding:15px;border-radius:16px;background:#047857;color:#fff;font-weight:800;font-size:16px;margin-bottom:10px">🔑 Üye girişi <span style="display:block;font-size:12px;font-weight:600;opacity:.9">Kodum var</span></button>
       <button id="g-admin" type="button" style="display:block;width:100%;padding:13px;border-radius:16px;background:#fff;border:2px solid #d6d3d1;color:#44403c;font-weight:800;font-size:15px">🛠️ Yönetici girişi</button>`);
@@ -11414,7 +11414,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       msg('Müsaitlik kontrol ediliyor…', true); fin();
       const bk = window.__backup;
       const done = taken => { if (my !== chk) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
-      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && r.o)); }, () => { clearTimeout(t); done(false); }); } else done(false);
+      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && (r.o || r.gone))); }, () => { clearTimeout(t); done(false); }); } else done(false);
     };
     function fin() { const er = window.__nameErr($('g-name').value), on = free && $('g-ok').checked && !er; $('g-name-msg').textContent = er && $('g-name').value.trim().length > 2 && document.activeElement !== $('g-name') || ($('g-ok').checked && er) ? er : ''; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
     let tm = 0; $('g-code-ed').oninput = () => { free = false; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
@@ -11439,7 +11439,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       if (!api.exists(c)) {
         const bk = window.__backup; $('g-err').textContent = '☁️ Buluttaki ilerleme aranıyor…';
         (bk && bk.cloudPeek ? bk.cloudPeek(c) : Promise.resolve(null)).then(r => {
-          $('g-err').textContent = ''; const p = r && r.o && r.o.userProfile;
+          $('g-err').textContent = ''; if (r && r.gone) { $('g-err').textContent = 'Bu kod öğretmenin tarafından silindi. Yeni üye kaydı yap.'; return; } const p = r && r.o && r.o.userProfile;
           if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { api.set(c); bk.cloudAdopt(c, r); memberEnter(); return; }
           if (!confirm((bk && bk.peekWhy ? bk.peekWhy(r) : '') + 'Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?')) return;
           api.set(c); memberEnter();
@@ -11925,9 +11925,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-10';
+    const APP_VERSION = '2026.12.22-11';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-11', d: '2026-12-22', t: 'Ad kontrolü', items: ['📛 Öğretmen, gerçek adını kullanmayanlardan adını düzeltmesini isteyebilir', '🗑️ Başkasının adını kullananların kaydı öğretmen tarafından silinebilir'] },
       { v: '2026.12.22-10', d: '2026-12-22', t: 'Kervan Yolu', items: ['🏜️ Uygulama yepyeni bir görünüme kavuştu: Kervan Yolu', '🌙 Karanlık temada çöl gecesi, aydınlık temada gündüz', '🚪 Açılışta Ders Çalış ve Oyun Oyna kapıları', '📱 Animasyonlar telefonunun gücüne göre kendiliğinden ayarlanır', '⭐ Puanların, rütben ve Dirhemlerin aynen duruyor'] },
       { v: '2026.12.22-9', d: '2026-12-22', t: 'Gerçek ad zorunlu', items: ['📛 Uygulama artık isimsiz kullanılamaz; herkes gerçek adını ve soyadını yazmalı', '⚠️ Adını yazmayanların ya da başka ad kullandığı anlaşılanların kayıtları silinir', '☁️ Aynı kod iki cihazda aynı anda kullanılırken puanın ezilmesi önlendi'] },
       { v: '2026.12.22-8', d: '2026-12-22', t: 'Daha hızlı açılış', items: ['⚡ Ders Çalış / Oyun Oyna ekranı uygulama açılır açılmaz geliyor, karşılama ekranında bekletmiyor'] },
@@ -12542,18 +12543,18 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.__nameErr = nameErr; window.__nameTidy = nameTidy;
     const okKey = c => 'siga_lb_name_ok_' + c, warnKey = c => 'siga_nm_warn_v1_' + c, mark = c => { try { localStorage.setItem(okKey(c), '1'); localStorage.setItem(warnKey(c), '1'); } catch (e) {} };
     const LOSS = 'puanın, rütben, Dirhemlerin ve yıldızların dâhil bütün kayıtların silinir';
-    function askName(bad) { // kapatılamaz: ad yazılmadan uygulama kullanılamaz
+    function askName(bad, fl) { // kapatılamaz: ad yazılmadan uygulama kullanılamaz
       if ($('rs-name-ov')) return;
       const ov = document.createElement('div'); ov.id = 'rs-name-ov'; ov.className = 'nt-ov'; ov.style.zIndex = 9600;
       ov.innerHTML = `<div class="nt-card" role="dialog" aria-label="Ad ve soyad" style="text-align:center"><div style="font-size:40px">✍️</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Gerçek adını ve soyadını yaz</h2>
-        <p class="nt-sub" style="font-size:14px;line-height:1.5;margin:0 0 10px">Uygulama artık isimsiz kullanılamıyor. Devam etmek için gerçek adını ve soyadını yazmalısın.</p>
+        <p class="nt-sub" style="font-size:14px;line-height:1.5;margin:0 0 10px">${fl ? 'Öğretmenin <b>“' + esc(bad) + '”</b> adını kabul etmedi. Devam etmek için gerçek adını ve soyadını yaz.' : 'Uygulama artık isimsiz kullanılamıyor. Devam etmek için gerçek adını ve soyadını yazmalısın.'}</p>
         <p style="font-size:13px;line-height:1.5;font-weight:700;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;text-align:left">⚠️ Adını yazmazsan ya da başka bir ad kullandığın anlaşılırsa ${LOSS}.</p>
         <input id="rs-name-in" maxlength="40" autocomplete="name" placeholder="Örn. Ahmet Yılmaz" aria-label="Adın ve soyadın" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917;text-align:center">
         <div id="rs-name-err" role="alert" style="min-height:18px;font-size:13px;font-weight:700;color:#be123c;margin:6px 0"></div>
         <button id="rs-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Kaydet</button>
         <p style="font-size:12px;line-height:1.45;margin:10px 0 0;opacity:.8">Adın sıralamada ve aktif kişiler listesinde diğer öğrencilere de görünür.</p></div>`;
       document.body.appendChild(ov); if (bad) $('rs-name-in').value = bad;
-      const go = () => { const v = $('rs-name-in').value, er = nameErr(v); if (er) { $('rs-name-err').textContent = er; return; } const n = nameTidy(v), c = codeNow(); mark(c); window.__sigaName.set(c, n); ov.remove(); if (window.showToast) window.showToast('✅ Teşekkürler, ' + n.split(' ')[0] + '!'); };
+      const go = () => { const v = $('rs-name-in').value, er = nameErr(v) || (fl && plain(nameTidy(v)) === plain(bad) ? 'Öğretmenin bu adı kabul etmedi, gerçek adını yaz.' : ''); if (er) { $('rs-name-err').textContent = er; return; } const n = nameTidy(v), c = codeNow(); mark(c); if (fl) flDone(c, fl.t); window.__sigaName.set(c, n); ov.remove(); if (window.showToast) window.showToast('✅ Teşekkürler, ' + n.split(' ')[0] + '!'); };
       $('rs-name-go').onclick = go; $('rs-name-in').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('rs-name-in') && $('rs-name-in').focus(), 80);
     }
     function nameWarn(c) { // adı olan herkese bir kez
@@ -12566,9 +12567,34 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       $('lb-name-go').onclick = () => { mark(c); ov.remove(); try { window.__lbPush && window.__lbPush(); } catch (e) {} };
       $('lb-name-fix').onclick = () => { ov.remove(); askName(n); };
     }
+    // Öğretmenin işareti (flags/{id}): "adını düzelt" ya da "kaydın silindi". Yalnızca yönetici yazabilir.
+    let FL = null, flAt = 0; const flKey = c => 'siga_fl_ok_' + c, flDone = (c, t) => { try { localStorage.setItem(flKey(c), String(t)); } catch (e) {} FL = null; };
+    async function flagGet(c) {
+      const f = FB(); if (!f || !f.apiKey || !navigator.onLine) return null;
+      try { const r = await fetch(BASE() + '/flags/' + await sha(c) + '?key=' + f.apiKey, { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j && j.fields ? val(j.fields) : null; } catch (e) { return null; }
+    }
+    window.__flagGet = flagGet;
+    async function flagPull(force) {
+      const c = codeNow(); if (!c || role() !== 'member' || document.visibilityState === 'hidden' || (!force && Date.now() - flAt < 240000)) return; flAt = Date.now();
+      const x = await flagGet(c); if (codeNow() !== c) return;
+      let done = 0; try { done = +localStorage.getItem(flKey(c)) || 0; } catch (e) {}
+      FL = x && (x.k === 'del' || (x.k === 'name' && x.t > done)) ? Object.assign(x, { c }) : null;
+      if (FL && FL.k === 'name' && plain(window.__sigaName.get(c)) !== plain(FL.nm)) flDone(c, FL.t); // adını zaten değiştirmiş
+    }
+    async function wipe(c) { // bu cihazdan yalnızca bu kodun kayıtları temizlenir
+      const id = await sha(c); window.__sigaCode.logout();
+      Object.keys(localStorage).forEach(k => {
+        if (k.includes(c)) return localStorage.removeItem(k);
+        let v; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) { return; }
+        if (Array.isArray(v)) { if (k === Q_KEY) wr(k, v.filter(x => x.sid !== id)); } else if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, c)) { delete v[c]; wr(k, v); }
+      });
+      ['siga_avi_survival_best_v1', 'siga_avi_kacis_best_v1', 'siga_avi_leitner_v1', 'siga_avi_plan_v1', 'siga_cloud_bk_t', 'siga_sum_pending_v1', 'siga_live_ad', 'siga_keep_siga_role'].forEach(k => localStorage.removeItem(k));
+      sessionStorage.removeItem('siga_role'); sessionStorage.setItem('siga_del_msg', '1'); location.reload();
+    }
     function nameCheck() {
       const c = codeNow(); if (!c || role() !== 'member' || $('siga-gate') || $('siga-panel') || /katil=/.test(location.hash) || document.querySelector('.nt-ov')) return;
       if (['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen', 'tablefill-screen'].some(id => { const e = $(id); return e && !e.classList.contains('hidden'); })) return; // oyunun ortasında değil, bitince
+      if (FL && FL.c === c) { if (FL.k === 'del') { FL = null; wipe(c); return; } return askName(window.__sigaName.get(c), FL); }
       const n = window.__sigaName.get(c); if (nameErr(n)) return askName(n);
       let ok = false; try { ok = localStorage.getItem(okKey(c)) === '1' && localStorage.getItem(warnKey(c)) === '1'; } catch (e) {} if (!ok) nameWarn(c);
     }
@@ -12783,9 +12809,34 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try { P.d = cfgOf(await window.__adm.fetchCfg()); P.base = JSON.stringify(P.d); } catch (e) { P.cfgErr = 'Mevcut ayar okunamadı: ' + (e.name === 'AbortError' ? 'bağlantı zaman aşımına uğradı.' : e.message); }
       if (P.tab === 'cfg') draw();
     }
+    // Ad kontrolü: aynı adı kullananlar ve gerçek ad gibi görünmeyenler
+    const twins = s => { const k = plain(nameTidy(s.name || '')); return k ? DATA.students.filter(x => plain(nameTidy(x.name || '')) === k).length : 0; };
+    const nmTag = s => { const f = (P.fl || {})[s.id]; if (f && f.k === 'name') return plain(f.nm) === plain(s.name || '') ? ['amb', 'Düzeltme bekleniyor'] : null; return nameErr(s.name) ? ['red', 'Ad uygun değil'] : twins(s) > 1 ? ['red', 'Aynı ad'] : null; };
+    const RULES = 'Bu işlem için Firestore kurallarını güncellemen gerekiyor (2026.12.22-11 kural dosyası).', whyNot = e => e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : /reddedildi/.test(e.message) ? RULES : e.message;
+    async function loadFlags() { const o = {}; let tok = ''; for (let i = 0; i < 10; i++) { const j = await authFetch(BASE() + '/flags?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); (j.documents || []).forEach(d => { o[d.name.split('/').pop()] = val(d.fields); }); tok = j.nextPageToken || ''; if (!tok) break; } return o; }
+    const docN = p => BASE().split('/v1/')[1] + '/' + p, commitA = writes => authFetch(BASE() + ':commit', { method: 'POST', body: JSON.stringify({ writes }) });
+    const flagW = (id, k, nm) => ({ update: { name: docN('flags/' + id), fields: { k: S(k), nm: S(nm, 40), t: TS(Date.now()) } } });
+    async function askFix(s) { await commitA([flagW(s.id, 'name', s.name || '')]); P.fl = Object.assign({}, P.fl, { [s.id]: { k: 'name', nm: s.name || '', t: Date.now() } }); }
+    async function delStu(s) {
+      const bid = s.code ? await window.__backup.cloudId(s.code) : '', del = p => ({ delete: docN(p) });
+      // tek seferde: önce işaret konur ki öğrencinin telefonu kaydı yeniden yükleyemesin
+      await commitA([flagW(s.id, 'del', ''), ...(bid ? [flagW(bid, 'del', ''), del('backups/' + bid)] : []), ...['leaderboard', 'presence', 'duels', 'students'].map(c => del(c + '/' + s.id))]);
+      DATA.students = DATA.students.filter(x => x.id !== s.id); DATA.results = DATA.results.filter(x => x.sid !== s.id);
+      for (let i = 0; i < 20; i++) {
+        const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'results' }], where: { fieldFilter: { field: { fieldPath: 'sid' }, op: 'EQUAL', value: { stringValue: s.id } } }, limit: 400 } }) });
+        const l = (Array.isArray(rq) ? rq : []).filter(x => x.document); if (!l.length) break; await commitA(l.map(x => ({ delete: x.document.name })));
+      }
+    }
+    async function stAct(id, k) {
+      const s = DATA && DATA.students.find(x => x.id === id); if (!s || P.act) return; P.act = k; P.ask = ''; const ls = () => { const e = $('ap-list'); if (e) e.innerHTML = stHtml(); };
+      P.stMsg = { id, t: k === 'del' ? '⏳ Siliniyor…' : '⏳ Gönderiliyor…' }; ls();
+      try { if (k === 'del') { await delStu(s); P.stMsg = null; if (window.showToast) window.showToast('🗑️ ' + (s.name || 'Öğrenci') + ' silindi.'); } else { await askFix(s); P.stMsg = { id, t: '✅ İstendi. Uygulamayı açınca yeni adını yazmadan devam edemeyecek.' }; } }
+      catch (e) { const gone = !DATA.students.includes(s); P.stMsg = gone ? null : { id, t: '⚠️ ' + whyNot(e) }; if (gone && window.showToast) window.showToast('⚠️ Kayıt silindi ama bazı test sonuçları kaldı: ' + whyNot(e)); }
+      P.act = ''; if (P.tab === 'stu') draw();
+    }
     async function pLoadData(force) {
       if (P.busy || (DATA && !force)) return; P.busy = true; P.dataErr = ''; if (P.tab === 'home' || P.tab === 'stu') draw();
-      try { DATA = await loadAll(); } catch (e) { P.dataErr = e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message; }
+      try { [DATA, P.fl] = await Promise.all([loadAll(), loadFlags().catch(() => ({}))]); } catch (e) { P.dataErr = e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message; }
       P.busy = false; if (P.tab === 'home' || P.tab === 'stu') draw();
     }
     async function pLoadErrs() {
@@ -12812,18 +12863,21 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       let rows = DATA.students.slice(); const q = query.toLocaleLowerCase('tr');
       if (q) rows = rows.filter(s => (s.name || '').toLocaleLowerCase('tr').includes(q) || (s.code || '').toLocaleLowerCase('tr').includes(q));
       if (P.filt === 'idle') rows = rows.filter(idle); if (P.filt === 'drop') rows = rows.filter(s => drop(s.id));
-      if (P.filt === 'need') rows = rows.filter(s => idle(s) || drop(s.id));
+      if (P.filt === 'need') rows = rows.filter(s => idle(s) || drop(s.id)); if (P.filt === 'nm') rows = rows.filter(nmTag);
       return rows.sort({ tot: (a, b) => (b.tot || 0) - (a.tot || 0), last: (a, b) => (b.last || 0) - (a.last || 0), acc: (a, b) => (b.acc || 0) - (a.acc || 0), n: (a, b) => (b.n || 0) - (a.n || 0), name: (a, b) => (a.name || '~').localeCompare(b.name || '~', 'tr') }[sortBy]);
     }
     function stHtml() {
-      return stRows().map(s => { const on = P.openSt === s.id, p = s.acc || 0, wl = (s.weakL || []).filter(w => VERBS[w.v]);
-        return `<div class="st${on ? ' on' : ''}"><button type="button" data-tg="${esc(s.id)}" aria-expanded="${on}"><span class="t"><span style="overflow-wrap:anywhere;min-width:0">${esc(s.name || '(adsız)')}</span>${pcTag(p)}</span><small${idle(s) ? ' class="old"' : ''}>${(s.tot || 0).toLocaleString('tr-TR')} puan • ${s.n || 0} test • ${ago(s.last)}</small><div class="bar"><i style="width:${p}%;background:${pc(p)}"></i></div></button>` +
-          (on ? `<div class="mr"><small>${esc(s.code || '')} • ${esc(s.rk || '')}</small><div style="margin-top:6px">${wl.length ? 'Zayıf: ' + wl.slice(0, 3).map(w => esc(w.s)).join(', ') : 'Kayıtlı zayıf sîgası yok.'}</div><div class="two"><button type="button" class="btn" data-hw="${esc(s.id)}"${wl.length ? '' : ' disabled'}>🎯 Görev hazırla</button><button type="button" class="btn w" data-dt="${esc(s.id)}">Ayrıntılar</button></div></div>` : '') + '</div>'; }).join('') || '<div class="cd" style="text-align:center;font-weight:700;font-size:14px">Bu ölçüte uyan öğrenci yok.</div>';
+      return stRows().map(s => { const on = P.openSt === s.id, p = s.acc || 0, wl = (s.weakL || []).filter(w => VERBS[w.v]), nt = nmTag(s), id = esc(s.id), ms = P.stMsg && P.stMsg.id === s.id ? P.stMsg.t : '';
+        return `<div class="st${on ? ' on' : ''}"><button type="button" data-tg="${esc(s.id)}" aria-expanded="${on}"><span class="t"><span style="overflow-wrap:anywhere;min-width:0">${esc(s.name || '(adsız)')}</span>${pcTag(p)}</span><small${idle(s) ? ' class="old"' : ''}>${(s.tot || 0).toLocaleString('tr-TR')} puan • ${s.n || 0} test • ${ago(s.last)}</small>${nt ? `<span class="tag ${nt[0]}" style="display:inline-block;margin-top:6px">📛 ${nt[1]}</span>` : ''}<div class="bar"><i style="width:${p}%;background:${pc(p)}"></i></div></button>` +
+          (on ? `<div class="mr"><small>${esc(s.code || '')} • ${esc(s.rk || '')}</small><div style="margin-top:6px">${wl.length ? 'Zayıf: ' + wl.slice(0, 3).map(w => esc(w.s)).join(', ') : 'Kayıtlı zayıf sîgası yok.'}</div><div class="two"><button type="button" class="btn" data-hw="${esc(s.id)}"${wl.length ? '' : ' disabled'}>🎯 Görev hazırla</button><button type="button" class="btn w" data-dt="${esc(s.id)}">Ayrıntılar</button></div>` +
+            (P.ask === s.id ? `<div class="cd" role="alert" style="margin-top:8px"><b class="old">${esc(s.name || '(adsız)')} silinsin mi?</b><p style="margin:4px 0 0;font-weight:600;line-height:1.45">Puanı, rütbesi, Dirhemleri, yıldızları, test sonuçları ve bulut yedeği kalıcı olarak silinir. Kodu bir daha çalışmaz. <b>Geri alınamaz.</b></p><div class="two"><button type="button" class="btn w" data-dno="1">Vazgeç</button><button type="button" class="btn" data-dyes="${id}" style="background:#be123c!important;border-color:#be123c;color:#fff!important">Evet, sil</button></div></div>`
+              : `<div class="two" style="margin-top:8px"><button type="button" class="btn w" data-fix="${id}"${P.act || (nt && nt[0] === 'amb') ? ' disabled' : ''}>📛 Adını düzeltmesini iste</button><button type="button" class="btn w" data-dask="${id}"${P.act ? ' disabled' : ''}><span class="old">🗑️ Kaydını sil</span></button></div>`) +
+            (ms ? `<p role="status" style="margin:8px 0 0">${esc(ms)}</p>` : '') + '</div>' : '') + '</div>'; }).join('') || '<div class="cd" style="text-align:center;font-weight:700;font-size:14px">Bu ölçüte uyan öğrenci yok.</div>';
     }
     function vStu() {
       if (!DATA || P.busy) return '<h1>Öğrenciler</h1>' + wait();
       return `<h1>Öğrenciler</h1><div class="sub">${DATA.students.length} öğrenci</div><input id="ap-q" class="in" type="text" style="margin-top:14px" value="${esc(query)}" placeholder="Ad veya kod ara…" aria-label="Öğrenci ara">
-        <div class="fl">${[['all', 'Hepsi'], ['need', 'İlgilen'], ['idle', 'Girmeyenler'], ['drop', 'Düşüşte']].map(f => `<button type="button" data-f="${f[0]}" class="${P.filt === f[0] ? 'on' : ''}">${f[1]}</button>`).join('')}<select id="ap-sort" aria-label="Sıralama">${[['tot', 'Puana göre'], ['last', 'Son girişe göre'], ['acc', 'Başarıya göre'], ['n', 'Test sayısına göre'], ['name', 'Ada göre']].map(o => `<option value="${o[0]}"${sortBy === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div>
+        <div class="fl">${[['all', 'Hepsi'], ['need', 'İlgilen'], ['idle', 'Girmeyenler'], ['drop', 'Düşüşte'], ['nm', 'Ad kontrolü']].map(f => `<button type="button" data-f="${f[0]}" class="${P.filt === f[0] ? 'on' : ''}">${f[1]}</button>`).join('')}<select id="ap-sort" aria-label="Sıralama">${[['tot', 'Puana göre'], ['last', 'Son girişe göre'], ['acc', 'Başarıya göre'], ['n', 'Test sayısına göre'], ['name', 'Ada göre']].map(o => `<option value="${o[0]}"${sortBy === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div>
         <div id="ap-list">${stHtml()}</div><button type="button" class="btn w" data-a="csv" style="margin-top:12px">📥 Excel’e aktar</button>`;
     }
     function vCfg() {
@@ -12885,7 +12939,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (d.tab) return pTab(d.tab);
         if (d.a) return ACT[d.a](b);
         if (d.f) { P.filt = d.f; return draw(); }
-        if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; $('ap-list').innerHTML = stHtml(); return; }
+        if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
+        if (d.fix) return stAct(d.fix, 'name'); if (d.dyes) return stAct(d.dyes, 'del');
+        if (d.dask || d.dno) { P.ask = d.dask || ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
         if (d.st) { P.openSt = d.st; P.filt = 'need'; query = ''; pTab('stu'); const el = document.querySelector('#ap-list .st.on'); if (el) el.scrollIntoView({ block: 'center' }); return; }
         if (d.dt) return detail(d.dt);
         if (d.hw) { const s = DATA.students.find(x => x.id === d.hw); return window.openTaskBuilder({ weak: s.weakL, ttl: (s.name ? s.name.split(' ')[0] + ' için ' : '') + 'Tekrar Görevi' }); }
@@ -12929,7 +12985,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function boot() {
       hostCrashCheck();
-      nameCheck(); setInterval(nameCheck, 1500); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
+      nameCheck(); setInterval(nameCheck, 1500); setTimeout(() => flagPull(true), 1200); setInterval(flagPull, 60000); document.addEventListener('visibilitychange', () => { if (Date.now() - flAt > 30000) flagPull(true); }); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
       if (codeNow() && role() !== 'admin') setTimeout(pushSummary, 6000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
@@ -13711,7 +13767,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: p.totalQuizzes || 0 }); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
     }
     // Giriş ekranı: yeni cihazda kod yazılınca bulutta ilerleme var mı? (kod henüz bu cihazda açık değil)
-    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; return r || { err: 'Yanıt yok.' }; }
+    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; if (r && r.none && window.__flagGet) { const x = await window.__flagGet(code); if (x && x.k === 'del') r.gone = true; } return r || { err: 'Yanıt yok.' }; }
     const peekWhy = r => r && r.err ? 'Buluta ulaşılamadı: ' + r.err + '\n\n' : (r && r.none ? 'Bu kod için bulutta kayıtlı ilerleme yok. (İlerlemenin olduğu eski cihazda Profil Yedeği → “Şimdi Eşitle”ye bas, sonra tekrar dene.)\n\n' : '');
     function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, { t: r.t, tot: r.tot, n: (r.o.userProfile && r.o.userProfile.totalQuizzes) || 0 }); }
     function cloudStatus(msg) {
@@ -13722,7 +13778,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let lastVis = 0;
     function cloudAuto() { return cloudSync(false); }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastVis > 20000) { lastVis = Date.now(); setTimeout(cloudAuto, 800); } });
-    window.__backup = { busy: () => syncBusy, exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, peekWhy, cloudAdopt, mergeData };
+    window.__backup = { cloudId: cbId, busy: () => syncBusy, exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, peekWhy, cloudAdopt, mergeData };
     function backupCard() {
       const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
       const wrap = anchor.parentNode;
