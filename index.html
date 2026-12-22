@@ -11972,9 +11972,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-23';
+    const APP_VERSION = '2026.12.22-24';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-24', d: '2026-12-22', t: 'Başarı duyuruları', items: ['📣 Bir arkadaşın rütbe atlayınca, uzun doğru serisi yapınca, günde çok puan toplayınca ya da gün serisine ulaşınca ekranında adıyla duyurulur', '🎯 Ders Çalış bölümündeki “Quiz Kur” kartı kaldırıldı; alt menüdeki “Quiz” düğmesini kullan'] },
       { v: '2026.12.22-23', d: '2026-12-22', t: 'Sadeleşme', items: ['🏆 Sıralama artık yalnızca ana sayfadaki kupa düğmesinden açılıyor', '🗞️ Yenilikler ⋮ menüsünde; yeni sürümde ⋮ üzerinde kırmızı nokta görünür', '📱 Canlı Oyun için alt menüdeki “Canlı” düğmesini kullan', '🎯 Test ayarlarından tek cihazda Takım Yarışı kaldırıldı'] },
       { v: '2026.12.22-22', d: '2026-12-22', t: 'Arkadaş Odası tek yerde', items: ['🎡 Arkadaş Odası artık yalnızca Oyun Modu menüsünde; Canlı Oyun ekranındaki ikinci düğme kaldırıldı'] },
       { v: '2026.12.22-21', d: '2026-12-22', t: 'Kod kutusu düzeltildi', items: ['🔑 Ana sayfadaki öğrenci kodu artık kendi satırında, tek parça görünüyor'] },
@@ -12289,7 +12290,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const before = (userProfile && userProfile.totalScore) || 0;
         const out = await orig.apply(this, arguments);
         const after = (userProfile && userProfile.totalScore) || 0, gained = Math.max(0, after - before);
-        try { const d = roll(lbLoad()); d.w += gained; d.m += gained; wr(LBK(), d); lbPush(); } catch (e) {}
+        try { const d = roll(lbLoad()); d.w += gained; d.m += gained; wr(LBK(), d); try { window.__news && window.__news.note(before, after, gained); } catch (e) {} lbPush(); } catch (e) {}
         try { if (!(r && r.partial) && (gained > 0 || getLevelInfo(after).index > getLevelInfo(before).index)) setTimeout(() => resultCard(before, after, gained), 500); } catch (e) {}
         return out;
       };
@@ -12312,7 +12313,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const put = () => fetch(lbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         if (window.__mkt && !noLook) { const a = $('skin-av'); body.fields.av = { stringValue: ((a && a.dataset.av) || '🌱').slice(0, 8) }; body.fields.x = S(window.__mkt.look()); }
         // yeni alanlar kurallarda yoksa (403) sıralama durmasın: onlarsız yaz
-        try { const r = await put(); if (r.status === 403 && body.fields.x) { delete body.fields.av; delete body.fields.x; const r2 = await put(); if (r2.ok) noLook = true; } } catch (e) {}
+        const nf = window.__news && window.__news.fields(); if (nf) Object.assign(body.fields, nf);
+        try { let r = await put(); if (r.status === 403 && body.fields.ev) { delete body.fields.ev; delete body.fields.et; r = await put(); } if (r.status === 403 && body.fields.x) { delete body.fields.av; delete body.fields.x; const r2 = await put(); if (r2.ok) noLook = true; } } catch (e) {}
       }, 1200);
     }
     window.__lbPush = lbPush; window.__lbId = sha; window.__lbLabel = label;
@@ -15207,7 +15209,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <!-- YENİ ANA SAYFA: açılış seçimi (Ders Çalış / Oyun Oyna) + sade ana sayfa -->
   <!-- ========================================================= -->
   <style id="hm2-css">
-    html.hm2 #welcome-hub-game .gg-live, html.hm2 #welcome-hub-game #live-card, html.hm2 #home-search, html.hm2 [onclick="quickStartNow()"], html.hm2 #home-yol-btn, html.hm2 #home-mey-btn, html.hm2 #welcome-screen h1, html.hm2 #welcome-screen h1 + p{display:none!important}
+    html.hm2 #welcome-screen #welcome-hub-study [onclick="openQuizSetup()"], html.hm2 #welcome-hub-game .gg-live, html.hm2 #welcome-hub-game #live-card, html.hm2 #home-search, html.hm2 [onclick="quickStartNow()"], html.hm2 #home-yol-btn, html.hm2 #home-mey-btn, html.hm2 #welcome-screen h1, html.hm2 #welcome-screen h1 + p{display:none!important}
     html.hm2 #home-hdr{margin-bottom:1rem}
     #lnc-ov{position:fixed;inset:0;z-index:9300;overflow-y:auto;background:linear-gradient(180deg,#f6f1e6,#ecfdf5);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;animation:lncIn .35s ease-out both}
     html.dark #lnc-ov{background:linear-gradient(180deg,#0c0a09,#052e2b);color:#f5f5f4}
@@ -16254,6 +16256,99 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     wrap('goToMenu', null, () => restore(null));
     ['selectTestMode', 'selectVerb', 'selectTense', 'selectCount', 'selectGameMode', 'selectTeamCount', 'selectTimerMode', 'selectDuration', 'handleCustomDurationInput'].forEach(n => wrap(n, null, store));
     const qp = window.applyQuickPreset; window.applyQuickPreset = function () { busy = true; try { return qp.apply(this, arguments); } finally { busy = false; } }; // hazır testler kendi ayarını hatırlatmaz
+  })();
+  </script>
+  <!-- ========================================================= -->
+  <!-- BAŞARI DUYURULARI: iyi giden öğrenciyi diğerleri ekranda görür -->
+  <!-- ========================================================= -->
+  <style>
+    #news-bar{position:fixed;left:10px;right:10px;top:10px;z-index:400;max-width:30rem;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:#fffbeb;color:#451a03;border:2px solid #f59e0b;box-shadow:0 12px 30px rgba(0,0,0,.3);font-weight:800;font-size:14px;line-height:1.35;text-align:left;cursor:pointer;animation:newsIn .35s ease-out}
+    #news-bar .ic{font-size:28px;flex:0 0 auto}
+    @keyframes newsIn{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}
+    html.anim-calm #news-bar{animation:none}
+  </style>
+  <script>
+  (function () {
+    const $ = i => document.getElementById(i);
+    const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+    const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const code = () => rd('siga_avi_ogrenci_kodu', '') || '';
+    const today = () => new Date().toDateString();
+    const best = () => +(rd('siga_lb_v1_' + (code() || 'yerel'), {}).best || 0);
+    const SK = () => 'siga_news_v1_' + code();
+    function state() {
+      const o = rd(SK(), null) || { bm: best(), day: '', pts: 0, sent: {}, ev: '', et: 0, seen: 0 };
+      if (o.day !== today()) { o.day = today(); o.pts = 0; o.sent = {}; }
+      return o;
+    }
+    if (code()) wr(SK(), state()); // eski seriler yeni başarı sayılmasın
+    const top = (list, v) => list.filter(x => v >= x).pop() || 0;
+    // Her test sonunda: rütbe atlama > günlük puan > doğru serisi > gün serisi (bir seferde en önemlisi)
+    function note(before, after, gained) {
+      if (!code()) return;
+      const o = state(); o.pts += gained || 0;
+      let ev = '';
+      const a = getLevelInfo(before), b = getLevelInfo(after);
+      if (b.index > a.index) ev = 'r|' + b.label;
+      const p = top([500, 1000, 2000, 4000], o.pts);
+      if (p > (o.sent.p || 0)) { o.sent.p = p; if (!ev) ev = 'p|' + p; }
+      const bst = best(), k = top([15, 25, 40, 60, 100], bst);
+      if (k && bst > o.bm && k > top([15, 25, 40, 60, 100], o.bm)) { if (!ev) ev = 's|' + k; }
+      o.bm = Math.max(o.bm, bst);
+      let ds = 0; try { ds = window.__streakDays ? window.__streakDays() : 0; } catch (e) {}
+      if ([7, 14, 30, 60, 100].includes(ds) && !o.sent.d) { o.sent.d = ds; if (!ev) ev = 'd|' + ds; }
+      if (ev) { o.ev = ev.slice(0, 40); o.et = Date.now(); }
+      wr(SK(), o);
+    }
+    function fields() {
+      if (!code()) return null; const o = rd(SK(), null);
+      return o && o.ev && Date.now() - o.et < 6 * 36e5 ? { ev: { stringValue: o.ev }, et: { integerValue: String(o.et) } } : null;
+    }
+    function text(name, ev) {
+      const i = ev.indexOf('|'), k = ev.slice(0, i), v = ev.slice(i + 1), n = +v;
+      if (k === 'r' && v) return ['🎖️', name + ', “' + v + '” rütbesine yükseldi!'];
+      if (!(n > 0)) return null;
+      if (k === 'p') return ['⭐', name + ' bugün ' + n.toLocaleString('tr-TR') + ' puanı geçti!'];
+      if (k === 's') return ['🔥', name + ' üst üste ' + n + ' doğru yaptı!'];
+      if (k === 'd') return ['📅', name + ' ' + n + ' gündür aralıksız çalışıyor!'];
+      return null;
+    }
+    const Q = []; let showing = false;
+    const vis = id => { const e = $(id); return !!e && !e.classList.contains('hidden'); };
+    const calm = () => !document.hidden && (vis('welcome-screen') || vis('start-screen') || vis('result-screen')) && !document.querySelector('#siga-gate,#lnc-ov,.nt-ov,.mey-ov,#rc-go');
+    function next() {
+      if (showing || !Q.length || !calm()) return;
+      showing = true; const [ic, msg] = Q.shift();
+      const d = document.createElement('div'); d.id = 'news-bar'; d.setAttribute('role', 'status');
+      const i = document.createElement('span'); i.className = 'ic'; i.textContent = ic; const t = document.createElement('span'); t.textContent = msg; d.append(i, t);
+      let done = false; const close = () => { if (done) return; done = true; d.remove(); showing = false; setTimeout(next, 700); };
+      d.onclick = close; setTimeout(close, 6000); document.body.appendChild(d);
+    }
+    let last = 0, busy = false;
+    async function check(force) {
+      const f = window.__sigaFB, c = code();
+      if (busy || !c || !f || !f.apiKey || !calm() || (window.__featOff && window.__featOff('rank')) || !/^https?:$/.test(location.protocol)) return;
+      if (!force && Date.now() - last < 3 * 60e3) return;
+      last = Date.now(); busy = true;
+      try {
+        const o = state(), since = Math.max(o.seen || 0, Date.now() - 6 * 36e5);
+        const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents:runQuery?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'leaderboard' }], where: { fieldFilter: { field: { fieldPath: 'et' }, op: 'GREATER_THAN', value: { integerValue: String(since) } } }, orderBy: [{ field: { fieldPath: 'et' }, direction: 'DESCENDING' }], limit: 5 } }) });
+        if (!r.ok) return;
+        const me = window.__lbId ? await window.__lbId(c) : '', rows = await r.json(), add = []; let max = since;
+        (rows || []).forEach(x => {
+          const d = x.document; if (!d) return; const F = d.fields || {}, et = +((F.et || {}).integerValue || 0), name = (F.lbl || {}).stringValue || '';
+          if (et > Date.now() + 6e5) return; max = Math.max(max, et);
+          if (d.name.split('/').pop() === me || !name || name === 'İsimsiz oyuncu' || /-••\d{0,2}$/.test(name)) return;
+          const m = text(name, (F.ev || {}).stringValue || ''); if (m) add.unshift(m);
+        });
+        const n = state(); n.seen = max; wr(SK(), n);
+        Q.push(...add.slice(-3)); next();
+      } catch (e) {} finally { busy = false; }
+    }
+    window.__news = { note, fields, check };
+    setTimeout(() => check(), 7000);
+    setInterval(() => { check(); next(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => check(), 1500); });
   })();
   </script>
 </body>

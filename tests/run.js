@@ -355,6 +355,19 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('kapatılan bölümler öğrencide görünmez', v1.length === 0 && v2.length === 0, JSON.stringify([v1, v2]));
   ok('Yolculuk kapalıyken Devam Et hızlı teste döner', await fp.evaluate(() => /Hızlı Test/.test(document.getElementById('hm2-st').textContent)));
   ok('kapalı fiiller Yolculuk ve Meydan Oku verisinde yok', await fp.evaluate(() => __yol.nodes().length === 8 && Object.keys(VERBS).length === 2)); await fc.close();
+  console.log('Başarı duyuruları (sahte Firestore)');
+  { const nc = await b.newContext({ viewport: { width: 390, height: 800 } }); const writes = []; let block = true;
+    await nc.addInitScript(() => { sessionStorage.setItem('siga_role', 'member'); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); localStorage.setItem('siga_avi_ogrenci_kodu', JSON.stringify('ASLAN-KALEM-4321')); localStorage.setItem('siga_name_v1', JSON.stringify({ 'ASLAN-KALEM-4321': 'Ali Veli' })); localStorage.setItem('siga_lb_name_ok_ASLAN-KALEM-4321', '1'); localStorage.setItem('siga_nm_warn_v1_ASLAN-KALEM-4321', '1'); });
+    await nc.route(/^https?:/, r => { const u = r.request().url(), m = r.request().method(); if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }); if (u.includes(':runQuery') && (r.request().postData() || '').includes('"et"')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ document: { name: 'x/leaderboard/baska', fields: { lbl: { stringValue: 'Can <b>Demir</b>' }, ev: { stringValue: 's|25' }, et: { integerValue: String(Date.now()) } } } }]) }); if (u.includes('/leaderboard/') && m === 'PATCH') { const f = JSON.parse(r.request().postData()).fields; writes.push(Object.keys(f)); if (block && f.ev) return r.fulfill({ status: 403, body: '{}' }); return r.fulfill({ contentType: 'application/json', body: '{}' }); } return r.fulfill({ status: 404, body: '{}' }); });
+    const np = await nc.newPage(); await np.goto('https://app.test/'); await np.waitForTimeout(2500);
+    await np.evaluate(() => { document.getElementById('lnc-ov')?.remove(); goToHome('study'); }); await np.waitForTimeout(300);
+    ok('Ders Çalış’ta Quiz Kur kartı yok', await np.evaluate(() => ![...document.querySelectorAll('#welcome-hub-study button')].some(e => e.offsetParent && /Quiz Kur/.test(e.textContent))));
+    await np.evaluate(() => __news.check(true)); await np.waitForTimeout(500);
+    ok('arkadaşın başarısı adıyla duyurulur (HTML işlenmez)', await np.evaluate(() => { const d = document.getElementById('news-bar'); return !!d && d.textContent.includes('Can <b>Demir</b> üst üste 25 doğru') && !d.querySelector('b'); }));
+    await np.evaluate(() => { __news.note(0, 0, 600); __lbPush(); }); await np.waitForTimeout(2200);
+    ok('başarı sıralama kaydına eklenir; eski kuralda onsuz yine yazılır', writes.some(k => k.includes('ev')) && !writes[writes.length - 1].includes('ev') && writes[writes.length - 1].includes('av'), JSON.stringify(writes));
+    await nc.close(); }
+
   console.log('Aktif kişiler ve canlı düello');
   const fsx = new Map(); let denied = false, badShape = 0;
   const KEYS = { presence: 'av,b,nm,t,x', duels: 'a,an,ap,ar,av,b,bp,br,g,m,n,s,st,t,vb,x' };
