@@ -86,7 +86,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
 
   console.log('Görev linki (zayıf sîga + gramer)');
   const p3 = await open(ctx); await p3.evaluate(() => { sessionStorage.setItem('siga_role', 'admin'); });
-  await p3.reload(); await p3.waitForTimeout(900);
+  await p3.reload(); await p3.waitForTimeout(1800);
   const rs = await p3.evaluate(() => ['nasara', 'katele', 'ketebe'].map(v => { const e = EMSILE_DB.filter(x => x.verbId === v)[3]; return { v, s: e.siga, ar: e.ar, c: 3, t: 10 }; }));
   await p3.evaluate(r => { window.__classWeakGet = async () => r; }, rs);
   ok('görev kartı yöneticinin ana sayfasında; menüde ve Quiz Kur’da yok', await p3.evaluate(() => !!document.getElementById('gv-home').offsetParent && !document.getElementById('app-menu-gorev') && !document.getElementById('gv-open')));
@@ -355,6 +355,17 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('kapatılan bölümler öğrencide görünmez', v1.length === 0 && v2.length === 0, JSON.stringify([v1, v2]));
   ok('Yolculuk kapalıyken Devam Et hızlı teste döner', await fp.evaluate(() => /Hızlı Test/.test(document.getElementById('hm2-st').textContent)));
   ok('kapalı fiiller Yolculuk ve Meydan Oku verisinde yok', await fp.evaluate(() => __yol.nodes().length === 8 && Object.keys(VERBS).length === 2)); await fc.close();
+  console.log('Yönetici tüm bölümler');
+  { const ac = await b.newContext({ viewport: { width: 390, height: 800 } }); const lbW = [];
+    await ac.addInitScript(() => { sessionStorage.setItem('siga_role', 'admin'); sessionStorage.setItem('siga_admin_tok', JSON.stringify({ idToken: 'x', refreshToken: 'y', exp: Date.now() + 9e6 })); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); });
+    await ac.route(/^https?:/, r => { const u = r.request().url(); if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }); if (u.includes('/leaderboard/')) lbW.push(u); return r.fulfill({ status: 404, body: '{}' }); });
+    const ap = await ac.newPage(); const errs = []; ap.on('pageerror', e => errs.push(e.message)); await ap.goto('https://app.test/'); await ap.waitForTimeout(2800);
+    await ap.evaluate(() => goToHome('game')); await ap.waitForTimeout(500);
+    ok('yönetici Market, Arkadaş Odası ve Meydan Oku’yu görür; açılış seçimi çıkmaz', await ap.evaluate(() => !document.getElementById('lnc-ov') && !!document.getElementById('hm2-mey') && /Market/.test(document.getElementById('welcome-hub-game').textContent) && /Arkadaş Odası/.test(document.getElementById('welcome-hub-game').textContent)));
+    ok('yöneticide satılan her şey açık, adı Öğretmen', await ap.evaluate(() => __mkt.owns('ui_arena') && !__mkt.owns('u_duello') && __sigaName.get() === 'Öğretmen'));
+    await ap.evaluate(() => __lbPush()); await ap.waitForTimeout(2000);
+    ok('yönetici sıralamaya yazılmaz, hata yok', lbW.length === 0 && errs.length === 0, errs.join()); await ac.close(); }
+
   console.log('Başarı duyuruları (sahte Firestore)');
   { const nc = await b.newContext({ viewport: { width: 390, height: 800 } }); const writes = []; let block = true;
     await nc.addInitScript(() => { sessionStorage.setItem('siga_role', 'member'); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); localStorage.setItem('siga_avi_ogrenci_kodu', JSON.stringify('ASLAN-KALEM-4321')); localStorage.setItem('siga_name_v1', JSON.stringify({ 'ASLAN-KALEM-4321': 'Ali Veli' })); localStorage.setItem('siga_lb_name_ok_ASLAN-KALEM-4321', '1'); localStorage.setItem('siga_nm_warn_v1_ASLAN-KALEM-4321', '1'); });

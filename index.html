@@ -11972,9 +11972,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-24';
+    const APP_VERSION = '2026.12.22-25';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-25', d: '2026-12-22', t: 'Yöneticiye tüm bölümler', items: ['🛠️ Yönetici girişinde tüm bölümler açık: Market, Arkadaş Odası, Meydan Oku, oyunlar ve satılan bütün arayüzler', '🏆 Yönetici sıralamaya ve sonuç listesine yazılmaz'] },
       { v: '2026.12.22-24', d: '2026-12-22', t: 'Başarı duyuruları', items: ['📣 Bir arkadaşın rütbe atlayınca, uzun doğru serisi yapınca, günde çok puan toplayınca ya da gün serisine ulaşınca ekranında adıyla duyurulur', '🎯 Ders Çalış bölümündeki “Quiz Kur” kartı kaldırıldı; alt menüdeki “Quiz” düğmesini kullan'] },
       { v: '2026.12.22-23', d: '2026-12-22', t: 'Sadeleşme', items: ['🏆 Sıralama artık yalnızca ana sayfadaki kupa düğmesinden açılıyor', '🗞️ Yenilikler ⋮ menüsünde; yeni sürümde ⋮ üzerinde kırmızı nokta görünür', '📱 Canlı Oyun için alt menüdeki “Canlı” düğmesini kullan', '🎯 Test ayarlarından tek cihazda Takım Yarışı kaldırıldı'] },
       { v: '2026.12.22-22', d: '2026-12-22', t: 'Arkadaş Odası tek yerde', items: ['🎡 Arkadaş Odası artık yalnızca Oyun Modu menüsünde; Canlı Oyun ekranındaki ikinci düğme kaldırıldı'] },
@@ -12306,7 +12307,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let pushT = null, noLook = false;
     function lbPush() {
       clearTimeout(pushT); pushT = setTimeout(async () => {
-        const c = codeNow(), f = FB(); if (!c || !f || !f.apiKey) return;
+        const c = codeNow(), f = FB(); if (!c || !f || !f.apiKey || sessionStorage.getItem('siga_role') === 'admin') return;
         const d = roll(lbLoad()); wr(LBK(), d); const id = await sha(c);
         const I = v => ({ integerValue: String(Math.max(0, Math.min(10000000, Math.round(+v || 0)))) }), S = v => ({ stringValue: String(v).slice(0, 40) });
         const body = { fields: { lbl: S(label(c)), w: I(d.w), wk: S(d.wk), m: I(d.m), mo: S(d.mo), pw: I(d.pw), best: I(d.best), ds: I(dayStreak()), tot: I((userProfile && userProfile.totalScore) || 0), rk: S(getLevelInfo((userProfile && userProfile.totalScore) || 0).label), t: { integerValue: String(Date.now()) } } };
@@ -15067,7 +15068,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const shown = id => { const e = $(id); return !!e && !e.classList.contains('hidden'); };
     const inGame = () => ['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen', 'tablefill-screen'].some(shown) || !!(window.__livePlayerActive && window.__livePlayerActive()) || !!(window.__liveHostActive && window.__liveHostActive());
     const busy = () => inGame() || !!(D && D.st !== 'done');
-    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && sessionStorage.getItem('siga_role') === 'member' && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && navigator.onLine); } catch (e) { return false; } }
+    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && ['member', 'admin'].includes(sessionStorage.getItem('siga_role')) && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && navigator.onLine); } catch (e) { return false; } }
     async function me() { const c = code(); if (myFor !== c) { myId = await window.__lbId(c); myFor = c; } return myId; }
     const enc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(Math.round(v)) } : { stringValue: String(v) }]));
     const dec = d => { const o = { _u: d.updateTime }; Object.entries(d.fields || {}).forEach(([k, v]) => { o[k] = v.integerValue != null ? +v.integerValue : v.timestampValue != null ? Date.parse(v.timestampValue) : v.stringValue; }); return o; };
@@ -15246,7 +15247,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   (function () {
     const $ = id => document.getElementById(id);
     const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const isMember = () => { try { return sessionStorage.getItem('siga_role') === 'member'; } catch (e) { return false; } };
+    const isAdm = () => { try { return sessionStorage.getItem('siga_role') === 'admin'; } catch (e) { return false; } };
+    const isMember = () => { try { return sessionStorage.getItem('siga_role') === 'member' || isAdm(); } catch (e) { return false; } };
+    // Yönetici de her bölümü kullanabilsin: bu cihazda kendine bir kod ve "Öğretmen" adı açılır (sıralamaya ve sonuçlara yazılmaz)
+    function adminSetup() {
+      if (!isAdm() || !window.__sigaCode || !window.__sigaName) return;
+      try {
+        if (!window.__sigaCode.get()) window.__sigaCode.set(window.__sigaCode.newCode());
+        const c = window.__sigaCode.get(); if (!window.__sigaName.get(c)) window.__sigaName.set(c, 'Öğretmen');
+        localStorage.setItem('siga_lb_name_ok_' + c, '1'); localStorage.setItem('siga_nm_warn_v1_' + c, '1');
+      } catch (e) { console.error(e); }
+    }
     let done = /[#&](gorev|meydan)=/.test(location.hash), shown = false;
     const call = (fn, ...a) => { try { const f = typeof fn === 'string' ? fn.split('.').reduce((o, k) => o && o[k], window) : fn; if (typeof f === 'function') return f(...a); showToast('⚠️ Bu özellik şu an açılamadı.'); } catch (e) { console.error(e); } };
     // ---- açılış seçimi ----
@@ -15263,7 +15274,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function tick() {
       if (done) return;
-      if (!isMember()) { return; }
+      if (!isMember() || isAdm()) { return; }
       if ($('siga-gate') || document.querySelector('.nt-ov')) return;
       const home = $('welcome-screen'); if (!home || home.classList.contains('hidden')) return;
       done = true; shown = true; launcher();
@@ -15271,7 +15282,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     // ---- sade ana sayfa ----
     function card(ic, t, sub, fn, ft) { const b = document.createElement('button'); b.type = 'button'; if (ft) b.setAttribute('data-ft-card', ft); b.className = 'hm2-card hm2-added'; b.innerHTML = '<span class="ic">' + ic + '</span><span><b>' + esc(t) + '</b><small>' + esc(sub) + '</small></span><span class="ar">›</span>'; b.onclick = fn; return b; }
     function render() {
-      const root = document.documentElement; if (!isMember()) { root.classList.remove('hm2'); return; } root.classList.add('hm2');
+      const root = document.documentElement; if (!isMember()) { root.classList.remove('hm2'); return; } adminSetup(); root.classList.add('hm2');
       const st = $('welcome-hub-study'), gm = $('welcome-hub-game'); if (!st || !gm) return;
       // Ders Çalış: Devam Et + Yolculuk
       let top = $('hm2-st'); if (top) top.remove();
@@ -15375,13 +15386,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     };
     const LOOK = ['hat', 'eye', 'cape', 'ring', 'badge', 'title'], CAP = 100, STAR = 5;
     const code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
-    const isMember = () => { try { return sessionStorage.getItem('siga_role') === 'member' && !!code(); } catch (e) { return false; } };
+    const isAdm = () => { try { return sessionStorage.getItem('siga_role') === 'admin'; } catch (e) { return false; } };
+    const isMember = () => { try { return (sessionStorage.getItem('siga_role') === 'member' || isAdm()) && !!code(); } catch (e) { return false; } };
     const KEY = () => 'siga_mkt_v1_' + (code() || 'yerel');
     const dev = (() => { let d = ''; try { d = localStorage.getItem('siga_dev') || ''; if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem('siga_dev', d); } } catch (e) { d = 'x'; } return d; })();
     const day = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     // e: kazanç defteri {anahtar: miktar}, c: sayaçlar {anahtar: adet}, own: {ürün: ödenen}, on: takılı, ot: takma zamanı. Defter anahtarlı olduğu için iki cihaz birleşince para iki kez yazılmaz.
     function parse(s) { let o = null; try { o = JSON.parse(s || 'null'); } catch (e) {} const ob = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}); o = ob(o); return { e: ob(o.e), c: ob(o.c), own: ob(o.own), on: ob(o.on), ot: +o.ot || 0 }; }
-    const load = () => { try { return parse(localStorage.getItem(KEY())); } catch (e) { return parse(''); } };
+    const load = () => { let o; try { o = parse(localStorage.getItem(KEY())); } catch (e) { o = parse(''); } if (isAdm()) Object.keys(IT).forEach(id => { if (!IT[id].e && o.own[id] == null) o.own[id] = 0; }); return o; }; // yöneticide satılan her şey açık
     const save = o => { try { localStorage.setItem(KEY(), JSON.stringify(o)); } catch (e) {} };
     function merge(a, b) {
       const A = parse(a), B = parse(b), mx = (x, y) => { const o = Object.assign({}, x); Object.keys(y).forEach(k => { o[k] = Math.max(+o[k] || 0, +y[k] || 0); }); return o; }, n = A.ot >= B.ot ? A : B;
@@ -16156,7 +16168,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     const R = document.documentElement, $ = id => document.getElementById(id), DK = 'siga_ui_v1', PV = !!window.__UI_PREVIEW;
     const L = [['', 'Kervan Yolu', '#F5B02E', '#0B726D', '#6B2A14', '7px'], ['arena', 'Sîga Arenası', '#F59E0B', '#BE123C', '#0F172A', '6px'], ['saha', 'Şampiyonlar Sahası', '#065F46', '#E0A21B', '#123B2C', '4px'], ['blok', 'Blok Atölyesi', '#1E6B3E', '#DDA02A', '#3A352D', '0'], ['murekkep', 'Mürekkep ve Pirinç', '#FFFDF8', '#184E3B', '#B0965A', '50% 0 50% 0']];
     const ok = id => !!id && L.some(x => x[0] === id), nm = id => (L.find(x => x[0] === (id || '')) || L[0])[1];
-    const member = () => { try { return sessionStorage.getItem('siga_role') === 'member' && !!window.__sigaCode.get(); } catch (e) { return false; } };
+    const member = () => { try { return ['member', 'admin'].includes(sessionStorage.getItem('siga_role')) && !!window.__sigaCode.get(); } catch (e) { return false; } };
     let trial = null; // markette denenen
     function saved() {
       if (PV) try { return sessionStorage.getItem('siga_ui_pv') || ''; } catch (e) { return ''; }
