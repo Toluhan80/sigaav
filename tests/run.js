@@ -330,6 +330,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await k1.click('[data-id="sarik"]'); ok('almadan önce avatarda denenir', await K(() => /Deniyorsun: Sarık/.test(document.querySelector('#mkt-ov .me').textContent) && document.querySelectorAll('#mkt-ov .me svg').length >= 2 && !__mkt.owns('sarik')));
   if (process.env.SHOT) await k1.screenshot({ path: '/tmp/mk1.png' });
   await k1.click('[data-do="buy"]'); await k1.waitForTimeout(200); ok('satın alınca Dirhem düşer, puan düşmez, takılır', await K(s => __mkt.balance() === 80 && userProfile.totalScore === s && __mkt.look()[0] === 'a', sc0));
+  ok('satılık unvanların adı hiçbir rütbeyle aynı değil', await K(() => { const f = x => x.toLocaleLowerCase('tr').replace(/[âîû]/g, c => ({ â: 'a', î: 'i', û: 'u' }[c])); return Object.values(__mkt.items).filter(i => i.k === 'title').every(i => !LEVELS.some(l => f(l.label).includes(f(i.n)))); }));
   ok('parası yetmeyen ya da başarı ürünü alınamaz', await K(() => !__mkt.buy('tac') && !__mkt.buy('u_duello') && !__mkt.buy('r_duel') && !__mkt.buy('sarik') && __mkt.balance() === 80));
   await k1.click('[data-tb="title"]'); await k1.click('[data-id="u_duello"]'); ok('Düello Şampiyonu satılmaz, koşulu yazar', await K(() => document.querySelector('#mkt-ov .act').disabled && /10 düello kazan • 0\/10/.test(document.querySelector('#mkt-ov .act').textContent)));
   if (process.env.SHOT) await k1.screenshot({ path: '/tmp/mk2.png' });

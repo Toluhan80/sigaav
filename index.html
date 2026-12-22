@@ -11922,9 +11922,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-4';
+    const APP_VERSION = '2026.12.22-5';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-5', d: '2026-12-22', t: 'Unvan adları', items: ['🏷️ Marketteki iki unvan rütbe adlarıyla karışmasın diye “Kelime Kâşifi” ve “Kök Avcısı” oldu; alanların unvanı durur'] },
       { v: '2026.12.22-4', d: '2026-12-22', t: 'Dirhem ve Market', items: ['🪙 Test çöz, hedefini tamamla, düello kazan: Dirhem biriktir. Harcayınca puanın azalmaz', '🛍️ Markette sarık, fes, taç, gözlük, pelerin, çerçeve, rozet, unvan, tema ve konfeti var; almadan önce üzerinde deneyebilirsin', '🏆 “Düello Şampiyonu” unvanı satılmaz: 10 düello kazanarak alınır', '👀 Kostümün, rozetin ve unvanın sıralamada ve düelloda arkadaşlarına görünür'] },
       { v: '2026.12.22-3', d: '2026-12-22', t: 'Aktif kişilere düello', items: ['🟢 Meydan Oku ekranının üstünde o an uygulamada olan kişiler görünür', '⚔️ İstediğine düello isteği gönder; kabul ederse aynı sorulara aynı anda başlarsınız', '🏆 İkiniz de bitirince sonuç iki tarafta da görünür, rövanş isteyebilirsin'] },
       { v: '2026.12.22-2', d: '2026-12-22', t: 'Yeni yönetici paneli', items: ['🛠️ Yönetici paneli dört sekmeye ayrıldı: Özet, Öğrenciler, Ders ayarı, Sistem', '👀 Uzun süredir girmeyen ve başarısı düşen öğrenciler Özet sekmesinde görünür; zayıf sîgalarından tek dokunuşla görev hazırlanır', '🔒 Yolculuk, Meydan Oku, Arkadaş Odası ve Sıralama artık öğretmen tarafından açılıp kapatılabilir'] },
@@ -15154,7 +15155,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       gumus: { k: 'ring', c: 'a', n: 'Gümüş çerçeve', p: 60, r: '#94a3b8' }, altin: { k: 'ring', c: 'b', n: 'Altın çerçeve', p: 120, r: '#f59e0b' }, yakut: { k: 'ring', c: 'c', n: 'Yakut çerçeve', p: 150, r: '#e11d48' }, renkli: { k: 'ring', c: 'd', n: 'Gökkuşağı', p: 300, r: 'rb' },
       alev: { k: 'badge', c: 'a', n: 'Alev', p: 40, g: '🔥' }, kitap: { k: 'badge', c: 'b', n: 'Kitap kurdu', p: 40, g: '📚' }, kalem: { k: 'badge', c: 'c', n: 'Kalem', p: 40, g: '✏️' }, hilal: { k: 'badge', c: 'd', n: 'Hilal', p: 80, g: '🌙' }, gul: { k: 'badge', c: 'e', n: 'Gül', p: 80, g: '🌹' }, elmas: { k: 'badge', c: 'f', n: 'Elmas', p: 300, g: '💎' },
       r_test: { k: 'badge', c: 'x', n: '100 test', g: '🏅', e: [() => +((userProfile || {}).totalQuizzes) || 0, 100] }, r_duel: { k: 'badge', c: 'y', n: '10 düello', g: '⚔️', e: [() => cnt('dp'), 10] }, r_yol: { k: 'badge', c: 'z', n: 'Yol bitti', g: '🗺️', e: [() => { try { return Object.values(window.__yol.state()).filter(x => x && x.s >= 1).length; } catch (e) { return 0; } }, 80] },
-      u_kalem: { k: 'title', c: 'a', n: 'Hızlı Kalem', p: 80, g: '✍️' }, u_kelime: { k: 'title', c: 'b', n: 'Kelime Ustası', p: 100, g: '📖' }, u_kasif: { k: 'title', c: 'c', n: 'Sarf Kâşifi', p: 150, g: '🧭' }, u_avci: { k: 'title', c: 'd', n: 'Sîga Avcısı', p: 200, g: '🏹' },
+      u_kalem: { k: 'title', c: 'a', n: 'Hızlı Kalem', p: 80, g: '✍️' }, u_kelime: { k: 'title', c: 'b', n: 'Kelime Ustası', p: 100, g: '📖' }, u_kasif: { k: 'title', c: 'c', n: 'Kelime Kâşifi', p: 150, g: '🧭' }, u_avci: { k: 'title', c: 'd', n: 'Kök Avcısı', p: 200, g: '🏹' },
       u_duello: { k: 'title', c: 'z', n: 'Düello Şampiyonu', g: '🏆', e: [() => cnt('dw'), 10], h: '10 düello kazan' },
       t_orman: { k: 'theme', n: 'Orman', p: 200, r: '#65a30d', th: 'orman' }, t_lavanta: { k: 'theme', n: 'Lavanta', p: 200, r: '#8b5cf6', th: 'lavanta' },
       f_altin: { k: 'fx', n: 'Altın konfeti', p: 150, g: '✨' }, f_yildiz: { k: 'fx', n: 'Yıldız konfeti', p: 200, g: '⭐' }
