@@ -11922,9 +11922,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-5';
+    const APP_VERSION = '2026.12.22-6';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-6', d: '2026-12-22', t: 'Düzen düzeltmeleri', items: ['🎨 Tema ve renk düğmeleri ⋮ menüsüne taşındı; artık hiçbir düğmenin üstüne binmiyor', '✕ Soru ekranında “Çık” düğmesi ⋮ düğmesinin altında kalmıyor', '🗺️ Yolculuk istasyonlarında gerçek soru sayısı yazıyor'] },
       { v: '2026.12.22-5', d: '2026-12-22', t: 'Unvan adları', items: ['🏷️ Marketteki iki unvan rütbe adlarıyla karışmasın diye “Kelime Kâşifi” ve “Kök Avcısı” oldu; alanların unvanı durur'] },
       { v: '2026.12.22-4', d: '2026-12-22', t: 'Dirhem ve Market', items: ['🪙 Test çöz, hedefini tamamla, düello kazan: Dirhem biriktir. Harcayınca puanın azalmaz', '🛍️ Markette sarık, fes, taç, gözlük, pelerin, çerçeve, rozet, unvan, tema ve konfeti var; almadan önce üzerinde deneyebilirsin', '🏆 “Düello Şampiyonu” unvanı satılmaz: 10 düello kazanarak alınır', '👀 Kostümün, rozetin ve unvanın sıralamada ve düelloda arkadaşlarına görünür'] },
       { v: '2026.12.22-3', d: '2026-12-22', t: 'Aktif kişilere düello', items: ['🟢 Meydan Oku ekranının üstünde o an uygulamada olan kişiler görünür', '⚔️ İstediğine düello isteği gönder; kabul ederse aynı sorulara aynı anda başlarsınız', '🏆 İkiniz de bitirince sonuç iki tarafta da görünür, rövanş isteyebilirsin'] },
@@ -14413,6 +14414,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       [selectedTestMode, selectedVerb, selectedTense] = sv;
       return qs;
     }
+    const CN = {}; // bazı istasyonlarda hedeften az sîga var (ör. emirde 6): ekranda gerçek sayı yazsın
+    const count = nd => CN[nd.id] || (CN[nd.id] = makeQs(nd).length || nd.s.n);
     function play(nd) {
       const qs = makeQs(nd); if (!qs.length) { showToast('⚠️ Bu istasyon için soru bulunamadı.'); return; }
       cur = nd; close(true);
@@ -14422,7 +14425,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function sheet(nd, i, list) {
       let sh = $('yol-sheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'yol-sheet'; document.body.appendChild(sh); }
       const V = window.VERBS[nd.v] || {}, p = prog[nd.id];
-      sh.innerHTML = '<div style="font-size:12px;font-weight:900;opacity:.6">' + esc(V.name || nd.v) + ' • ' + esc(V.sub || '') + '</div><div style="font-size:22px;font-weight:900;margin:2px 0">' + nd.s.ic + ' ' + esc(nd.s.lbl) + (nd.s.boss ? ' İstasyonu' : '') + '</div><div style="font-size:13px;font-weight:700;opacity:.8;margin-bottom:10px">' + nd.s.n + ' soru • hedef %' + nd.s.pass + (p ? ' • en iyi %' + p.b + ' ' + '⭐'.repeat(p.s) : '') + '</div><div style="display:flex;gap:8px"><button type="button" id="yl-go" class="pk-btn" style="flex:1;padding:.85rem">' + (p ? '🔁 Tekrar Oyna' : '🚀 Başla') + '</button><button type="button" id="yl-no" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div>';
+      sh.innerHTML = '<div style="font-size:12px;font-weight:900;opacity:.6">' + esc(V.name || nd.v) + ' • ' + esc(V.sub || '') + '</div><div style="font-size:22px;font-weight:900;margin:2px 0">' + nd.s.ic + ' ' + esc(nd.s.lbl) + (nd.s.boss ? ' İstasyonu' : '') + '</div><div style="font-size:13px;font-weight:700;opacity:.8;margin-bottom:10px">' + count(nd) + ' soru • hedef %' + nd.s.pass + (p ? ' • en iyi %' + p.b + ' ' + '⭐'.repeat(p.s) : '') + '</div><div style="display:flex;gap:8px"><button type="button" id="yl-go" class="pk-btn" style="flex:1;padding:.85rem">' + (p ? '🔁 Tekrar Oyna' : '🚀 Başla') + '</button><button type="button" id="yl-no" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div>';
       sh.classList.add('on');
       $('yl-go').onclick = () => { sh.classList.remove('on'); play(nd); };
       $('yl-no').onclick = () => sh.classList.remove('on');
@@ -14497,7 +14500,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       hb.parentNode.appendChild(b);
     }
     homeBtn(); setTimeout(homeBtn, 800); try { idleAdd(homeBtn); } catch (e) {}
-    window.__yol = { open, close, totalStars, nodes, play, next: () => { load(); const l = nodes(); for (let i = 0; i < l.length; i++) if (unlocked(l, i) && !(prog[l[i].id] && prog[l[i].id].s >= 1)) return l[i]; return null; }, state: () => { load(); return JSON.parse(JSON.stringify(prog)); } };
+    window.__yol = { count, open, close, totalStars, nodes, play, next: () => { load(); const l = nodes(); for (let i = 0; i < l.length; i++) if (unlocked(l, i) && !(prog[l[i].id] && prog[l[i].id].s >= 1)) return l[i]; return null; }, state: () => { load(); return JSON.parse(JSON.stringify(prog)); } };
   })();
   </script>
   <!-- ========================================================= -->
@@ -15068,7 +15071,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (!off('yol')) try { nx = window.__yol && window.__yol.next(); } catch (e) {}
       const V = nx ? (window.VERBS[nx.v] || {}) : null;
       top = document.createElement('div'); top.id = 'hm2-st'; top.className = 'hm2-top hm2-st';
-      top.innerHTML = '<small>' + (nx ? 'KALDIĞIN YERDEN' : 'HAZIR MISIN?') + '</small><h3>' + (nx ? nx.s.ic + ' ' + esc(V.name || nx.v) + ' • ' + esc(nx.s.lbl) : '🚀 Hızlı Test') + '</h3><p>' + (nx ? nx.s.n + ' soru' : '10 soruluk hızlı test') + '</p><button type="button" class="go" id="hm2-go">▶ Devam Et</button>';
+      top.innerHTML = '<small>' + (nx ? 'KALDIĞIN YERDEN' : 'HAZIR MISIN?') + '</small><h3>' + (nx ? nx.s.ic + ' ' + esc(V.name || nx.v) + ' • ' + esc(nx.s.lbl) : '🚀 Hızlı Test') + '</h3><p>' + (nx ? window.__yol.count(nx) + ' soru' : '10 soruluk hızlı test') + '</p><button type="button" class="go" id="hm2-go">▶ Devam Et</button>';
       if (!nx && off('quiz')) top.style.display = 'none';
       st.insertBefore(top, st.children[1] || null);
       $('hm2-go').onclick = () => { if (nx) call(window.__yol && window.__yol.play, nx); else call('quickStartNow'); };
@@ -15277,6 +15280,18 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     try { window.__skin.apply(); } catch (e) {}
     setTimeout(settle, 3500); setInterval(chip, 4000); chip();
   })();
+  </script>
+  <!-- Sabit düğmeler içeriğin üstüne binmesin: tema denetimleri ⋮ menüsünün içinde -->
+  <style id="nofloat-css">
+    #app-menu-pop #theme-controls-dock{position:static!important;display:flex;flex-wrap:wrap;gap:6px;max-width:none!important;padding:8px 6px 6px;border-top:1px solid #e7e5e4;margin-top:4px;opacity:1;transform:none}
+    #app-menu-pop #theme-controls-dock .dock-pill-btn{display:inline-flex!important;height:44px!important;min-width:44px;padding:0 14px!important;box-shadow:none}
+    #app-menu-pop #theme-controls-dock :is(#dock-toggle,#dock-anim-btn){display:none!important}
+    html.dark #app-menu-pop #theme-controls-dock{border-color:#44403c}
+    @media (max-width:1100px){#quiz-screen>div>div:nth-child(2){padding-right:56px}}
+    @media (max-width:430px){#quiz-screen>div>div:nth-child(2){padding-left:12px;gap:6px}#quiz-screen>div>div:nth-child(2)>div{gap:6px}}
+  </style>
+  <script>
+  (function () { const d = document.getElementById('theme-controls-dock'), m = document.getElementById('app-menu-pop'); if (d && m) m.appendChild(d); })();
   </script>
 </body>
 </html>
