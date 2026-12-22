@@ -7430,11 +7430,12 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
     async function saveQuizResult(result) {
       if (!result) return;
-      userProfile.totalQuizzes = (userProfile.totalQuizzes || 0) + 1;
+      const part = !!result.partial && !result.full; // yarıda bırakılan test: puanı sayılır, test sayısı ve rekor değişmez
+      if (!part) userProfile.totalQuizzes = (userProfile.totalQuizzes || 0) + 1;
       userProfile.totalQuestions = (userProfile.totalQuestions || 0) + (result.total || 0);
       userProfile.totalCorrect = (userProfile.totalCorrect || 0) + (result.correct || 0);
       userProfile.totalScore = (userProfile.totalScore || 0) + (result.score || 0);
-      userProfile.bestPercent = Math.max(userProfile.bestPercent || 0, result.percent || 0);
+      if (!part) userProfile.bestPercent = Math.max(userProfile.bestPercent || 0, result.percent || 0);
 
       if (result.verbStats && typeof result.verbStats === 'object') {
         if (!userProfile.verbStats) userProfile.verbStats = getDefaultProfile(null).verbStats;
@@ -7474,13 +7475,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
       userProfile.modeStats[modeKey].correct += result.correct || 0;
       userProfile.modeStats[modeKey].total += result.total || 0;
-      userProfile.modeStats[modeKey].quizzes += 1;
+      userProfile.modeStats[modeKey].quizzes += part ? 0 : 1;
 
       userProfile.updatedAt = Date.now();
 
       quizHistory.unshift({
         modeId: result.modeId || '',
-        mode: result.mode || 'Quiz',
+        mode: (result.mode || 'Quiz') + (part ? ' (yarım)' : ''),
         verb: result.verb || 'all',
         score: result.score || 0,
         correct: result.correct || 0,
@@ -11185,7 +11186,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   };
   function sceneInit() { const cv = $('esc-canvas'); if (cv && SC()) { try { SC().init(cv); } catch (e) { console.error(e); } } }
   window.showEscapeSetup = function () {
-    stopEscapeTimer(); ended = true; introOn = false;
+    if (window.__draft) window.__draft.commit(); stopEscapeTimer(); ended = true; introOn = false;
     $('esc-setup-panel').classList.remove('hidden'); $('esc-play-panel').classList.add('hidden'); $('esc-result-panel').classList.add('hidden');
   };
 
@@ -11237,7 +11238,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     answered = false; asked++; mini = asked % MINI_EVERY === 0; secs = mini ? Math.min(MINI_SEC, Math.max(5, Math.round(TURN_SEC * 2 / 3))) : TURN_SEC;
     const pool = $('esc-pool-select')?.value || 'mixed', verb = $('esc-verb-select')?.value || 'all';
     q = buildSingleSurvivalQuestion(mini && pool === 'mixed' ? 'muttaride' : pool, verb, mini);
-    $('esc-q-badge').textContent = q.badge; $('esc-q-meta').textContent = q.meta; $('esc-q-prompt').textContent = q.prompt; $('esc-q-display').innerHTML = q.displayHtml;
+    if (window.__gfClear) window.__gfClear(); $('esc-q-badge').textContent = q.badge; $('esc-q-meta').textContent = q.meta; $('esc-q-prompt').textContent = q.prompt; $('esc-q-display').innerHTML = q.displayHtml;
     const m = $('esc-mission');
     if (mini) { const ek = Math.random() < .5; doorKind = ek ? 'shield' : 'steel'; m.className = 'esc-mission'; m.innerHTML = ek ? '🛡️ <b>Enerji Kalkanı Tamiri!</b> ' + secs + ' saniyede doğru sîgayı bul — doğruysa +15 bonus puan' : '🔐 <b>Kapı Kilidi Şifresi!</b> ' + secs + ' saniyede doğru sîgayı bul — doğruysa +15 bonus puan'; if (SC()) SC().mission(doorKind); }
     else m.className = 'hidden esc-mission';
@@ -11287,6 +11288,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     drawCorridor(); after();
   }
   function after() {
+    if (window.__draft) window.__draft.put({ modeId: 'robot_kacis', mode: '🤖 Büyük Kaçış', verb: lastVerb, score, correct, total: asked, verbStats: vStats, sigaStats: sStats });
     if (pos >= WIN_STEPS || gap <= 0) {
       ended = true; const won = pos >= WIN_STEPS;                  // kapanış filmi: kazanma ~2,9 sn, yakalanma ~2,5 sn, sonra sonuç kartı
       later(() => { if (SC()) SC().film(won ? 'win' : 'lose'); }, 650);
@@ -11295,7 +11297,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   }
 
   function finish(won) {
-    ended = true; syncBoost(); { const bx = $('esc-boost'); if (bx) bx.classList.add('hidden'); }
+    if (window.__draft) window.__draft.drop(); ended = true; syncBoost(); { const bx = $('esc-boost'); if (bx) bx.classList.add('hidden'); }
     clearTimers(); if (SC()) SC().stop(); if (won) playTone('finish'); else playTone('wrong');
     const bonus = won ? 50 + gap * 10 : 0; score += bonus;
     const before = (userProfile && userProfile.totalScore) || 0;
@@ -11865,7 +11867,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <!-- ========================================================= -->
   <style id="gf-css">
     #gf-float{position:fixed;left:0;right:0;top:16%;height:0;z-index:2147483000;pointer-events:none;display:flex;justify-content:center}
-    .gf-badge{position:absolute;top:0;padding:6px 16px;border-radius:999px;font-weight:900;font-size:22px;letter-spacing:.2px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.28);animation:gfRise 1.15s ease-out forwards}
+    .gf-badge{position:absolute;top:0;padding:2px 12px;border-radius:999px;font-weight:900;font-size:15px;line-height:22px;letter-spacing:.2px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.28);animation:gfFade .9s ease-out forwards}
     .gf-badge.good{background:linear-gradient(180deg,#bbf7d0,#4ade80);color:#064e3b;border:2px solid #16a34a}
     .gf-badge.bad{background:linear-gradient(180deg,#fecdd3,#fb7185);color:#7f1d1d;border:2px solid #e11d48}
     .gf-badge.warn{background:linear-gradient(180deg,#fef3c7,#fbbf24);color:#78350f;border:2px solid #d97706}
@@ -11885,11 +11887,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function box() { let b = document.getElementById('gf-float'); if (!b) { b = document.createElement('div'); b.id = 'gf-float'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); } return b; }
     window.__gfFloat = function (text, kind) {
       try {
-        const b = box(); while (b.children.length > 3) b.removeChild(b.firstChild);
-        const e = document.createElement('span'); e.className = 'gf-badge ' + (kind || 'good'); e.textContent = text; e.style.setProperty('margin-left', ((Math.random() * 40) - 20 | 0) + 'px');
+        const b = box(); b.textContent = ''; const card = [document.querySelector('#quiz-screen .rounded-3xl.text-center')].concat(['surv-q-badge', 'esc-q-badge'].map(i => { const x = document.getElementById(i); return x && x.closest('.rounded-3xl,.rounded-2xl'); })).find(x => x && x.offsetParent); b.style.top = Math.max(50, card ? card.getBoundingClientRect().top - 17 : 64) + 'px';
+        const e = document.createElement('span'); e.className = 'gf-badge ' + (kind || 'good'); e.textContent = text;
         e.addEventListener('animationend', () => e.remove()); b.appendChild(e); setTimeout(() => { try { e.remove(); } catch (x) {} }, 1500);
       } catch (e) {}
     };
+    window.__gfClear = () => { const b = document.getElementById('gf-float'); if (b) b.textContent = ''; };
+    ['renderQuestion', 'nextSurvivalQuestion', 'showResults'].forEach(n => { const o = window[n]; if (typeof o === 'function') window[n] = function () { window.__gfClear(); return o.apply(this, arguments); }; });
     // ---- gerilim ritmi (son 5 sn) ----
     let lastTick = 0, lastCall = 0;
     window.__gfTick = function (leftMs) {
@@ -11987,9 +11991,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-18';
+    const APP_VERSION = '2026.12.22-19';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-19', d: '2026-12-22', t: 'Sizden gelen istekler', items: ['Testten ya da oyundan yarıda çıksan da o ana kadarki puanın kaydedilir. Uygulama kapanırsa bir sonraki açılışta eklenir.', 'Puan simgesi artık soruyu kapatmıyor.', 'Quiz Kur’daki ayarların hatırlanır, her seferinde yeniden seçmen gerekmez.'] },
       { v: '2026.12.22-18', d: '2026-12-22', t: 'Tek düğmeyle Oyun Kur', items: ['Canlı Oyun ekranında artık tek bir “Oyun Kur” düğmesi var. Dört oyun da aynı sayfada seçilir.'] },
       { v: '2026.12.22-17', d: '2026-12-22', t: 'Tablo Doldurma yeni düzen', items: ['Çekimler artık emsile kitabındaki gibi: her satırda sağdan sola Müfred, Tesniye, Cem yan yana.', 'Alttaki seçenekler de üçlü sırada; uzun çekimler hücreye sığacak şekilde küçülür.'] },
       { v: '2026.12.22-16', d: '2026-12-22', t: 'Daha akıcı giriş', items: ['Ders Çalış ya da Oyun Oyna’yı seçtikten sonraki takılma giderildi, kapıdan geçiş kısaldı.'] },
@@ -12300,7 +12305,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const out = await orig.apply(this, arguments);
         const after = (userProfile && userProfile.totalScore) || 0, gained = Math.max(0, after - before);
         try { const d = roll(lbLoad()); d.w += gained; d.m += gained; wr(LBK(), d); lbPush(); } catch (e) {}
-        try { if (gained > 0 || getLevelInfo(after).index > getLevelInfo(before).index) setTimeout(() => resultCard(before, after, gained), 500); } catch (e) {}
+        try { if (!(r && r.partial) && (gained > 0 || getLevelInfo(after).index > getLevelInfo(before).index)) setTimeout(() => resultCard(before, after, gained), 500); } catch (e) {}
         return out;
       };
     }
@@ -12715,7 +12720,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const sumPending = () => { try { return localStorage.getItem(SUM_KEY) === '1'; } catch (e) { return false; } };
     async function enqueue(r) {
       const c = codeNow(); if (!c || role() === 'admin' || !r) return;
-      const it = { sid: await sha(c), code: c, name: window.__sigaName.get(c), mode: r.mode || r.modeId || '', modeId: r.modeId || '', verb: r.verb || 'all', score: r.score || 0, correct: r.correct || 0, total: r.total || 0, pct: r.percent != null ? r.percent : (r.total ? Math.round((r.correct || 0) / r.total * 100) : 0), t: Date.now() };
+      const it = { sid: await sha(c), code: c, name: window.__sigaName.get(c), mode: (r.mode || r.modeId || '') + (r.partial && !r.full ? ' (yarım)' : ''), modeId: r.modeId || '', verb: r.verb || 'all', score: r.score || 0, correct: r.correct || 0, total: r.total || 0, pct: r.percent != null ? r.percent : (r.total ? Math.round((r.correct || 0) / r.total * 100) : 0), t: Date.now() };
       const q = rd(Q_KEY, []); q.push(it); wr(Q_KEY, q.slice(-200));
       flush(); pushSummary();
     }
@@ -12868,7 +12873,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let P = { tab: 'home', cfg: null, cfgErr: '', d: null, base: '', dataErr: '', busy: false, errErr: '', filt: 'all', openSt: '', openBab: null, msg: '' };
     // Düşüşte: son 5 testin ortalaması, önceki 5 testten en az 15 puan düşük
     function drop(sid) {
-      const r = DATA.results.filter(x => x.sid === sid).slice(0, 10); if (r.length < 10) return null;
+      const r = DATA.results.filter(x => x.sid === sid && !/\(yarım\)$/.test(x.mode || '')).slice(0, 10); if (r.length < 10) return null;
       const av = a => Math.round(a.reduce((s, x) => s + (x.pct || 0), 0) / a.length), n = av(r.slice(0, 5)), o = av(r.slice(5, 10));
       return o - n >= 15 ? { o, n } : null;
     }
@@ -14207,7 +14212,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     // ---------- kurulum ekranı ----------
     function setup() {
-      if (G && G.iv) clearInterval(G.iv); G = null;
+      if (G && window.__draft) window.__draft.commit(); if (G && G.iv) clearInterval(G.iv); G = null;
       if (!S.verb || !VERBS[S.verb]) S.verb = Object.keys(VERBS)[0] || null;
       const sc = screen();
       if (!S.verb) { sc.innerHTML = '<div class="p-6 rounded-2xl bg-white border text-center font-bold">Şu an çalışılabilecek fiil yok.</div>'; return; }
@@ -14322,6 +14327,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const cell = paintDone(c); if (cell) cell.classList.add('tf-pop');
         const chipEl = document.querySelector('#tf-chips [data-k="' + ch.k + '"]'); if (chipEl) chipEl.classList.add('used');
         paintCounters(); paintSel();
+        const tv = Object.values(G.stats), tc = tv.reduce((a, x) => a + x.correct, 0), tt = tv.reduce((a, x) => a + x.total, 0); if (window.__draft) window.__draft.put({ modeId: 'tablo_doldurma', mode: '✍️ Tablo Doldurma', verb: G.v.id, score: G.score, correct: tc, total: tt, verbStats: { [G.v.id]: { correct: tc, total: tt } }, sigaStats: G.stats });
         if (!G.sel) finish();
       } else {
         c.tries++; G.mistakes++; stat(c, false);
@@ -14332,7 +14338,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       }
     }
     function finish() {
-      clearInterval(G.iv); const ms = Date.now() - G.t0;
+      if (window.__draft) window.__draft.drop(); clearInterval(G.iv); const ms = Date.now() - G.t0;
       const blanks = G.cells.filter(c => c.hidden), first = blanks.filter(c => !c.tries).length, total = blanks.length, pct = Math.round(first / total * 100);
       try { playTone('finish'); } catch (e) {}
       const vs = {}; vs[G.v.id] = { correct: first, total };
@@ -16201,6 +16207,66 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       const draw = () => { let p = $('u-pvb'); if (!p) { p = document.createElement('div'); p.id = 'u-pvb'; document.body.appendChild(p); } const c = saved(); p.innerHTML = '<p><b>Deneme sayfası.</b> Burada arayüz değiştirmek ücretsizdir, Dirhem harcanmaz.</p><div class="g">' + L.map(x => '<button type="button" data-u="' + x[0] + '" class="' + (x[0] === c ? 'on' : '') + '">' + x[1] + '</button>').join('') + '<button type="button" data-x="dark">' + (R.classList.contains('dark') ? '☀️ Aydınlık' : '🌙 Karanlık') + '</button></div><button type="button" data-x="kapat" style="width:100%;margin-top:8px">Kapat</button>'; };
       b.onclick = () => { if ($('u-pvb')) $('u-pvb').remove(); else draw(); }; document.addEventListener('click', e => { const t = e.target.closest('#u-pvb button'); if (!t) return; e.stopPropagation(); if (t.dataset.x === 'kapat') return $('u-pvb').remove(); if (t.dataset.x === 'dark') { const d = $('theme-toggle-btn'); if (d) d.click(); } else set(t.dataset.u); draw(); }, true);
     }
+  })();
+  </script>
+  <!-- Yarım kalan testin puanı + test ayarlarını hatırlama -->
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id), code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
+    // ---------- 1) TASLAK: her cevaptan sonra telefona yazılır; test bitmeden çıkılırsa puan kaydedilir ----------
+    const DK = c => 'siga_draft_v1_' + (c || 'yerel'), LK = navigator.locks; let cur = null, free = null;
+    const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    function release() { if (free) { free(); free = null; } }
+    function put(r) {
+      if (!r || !(r.total > 0)) return; const c = code();
+      if (!cur || cur.c !== c) { cur = { c, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }; release(); if (LK) try { const id = cur.id; LK.request('siga_draft_' + id, () => new Promise(res => { if (!cur || cur.id !== id) res(); else free = res; })).catch(() => {}); } catch (e) {} }
+      cur.r = r; cur.t = Date.now(); try { localStorage.setItem(DK(c), JSON.stringify(cur)); } catch (e) {}
+    }
+    function drop() { if (cur) try { const d = rd(DK(cur.c)); if (d && d.id === cur.id) localStorage.removeItem(DK(cur.c)); } catch (e) {} cur = null; release(); }
+    function save(r, late) {
+      const n = Object.assign({}, r, { partial: true, percent: Math.round((r.correct || 0) / r.total * 100) });
+      try { window.CloudAuth.saveQuizResult(n); } catch (e) { console.error(e); }
+      if (r.score > 0) showToast('💾 ' + (late ? 'Yarım kalan testin puanı eklendi' : 'Puanın kaydedildi') + ': +' + r.score);
+    }
+    function commit() { if (!cur) return; const r = JSON.parse(JSON.stringify(cur.r)); drop(); if (r.modeId === 'survival') { window.__survN = 0; window.__survOk = 0; } save(r); }
+    window.__draft = { put, drop, commit };
+    const wrap = (n, before, after) => { const o = window[n]; if (typeof o === 'function') window[n] = function () { if (before) try { before(); } catch (e) { console.error(e); } const x = o.apply(this, arguments); if (after) try { after(); } catch (e) { console.error(e); } return x; }; };
+    // Quiz: cevap, süre dolması ve Sîga Çözümleme hepsi updateScoreBars'tan geçer
+    wrap('updateScoreBars', null, () => {
+      const n = correctCount + wrongCount; if (!answered || !n || gameMode === 'team' || $('quiz-screen').classList.contains('hidden')) return; const m = quizCustomMeta, md = TEST_MODES.find(x => x.id === selectedTestMode), q0 = questions[0] || {};
+      put({ modeId: m ? m.id : selectedTestMode, mode: m ? m.icon + ' ' + m.title : (md ? md.title : selectedTestMode) + (q0.lv && q0.lv !== 'kolay' ? ' • ' + levelOf(q0.lv).n : ''), verb: selectedVerb, score, correct: correctCount, total: n, full: n >= questions.length, verbStats: sessionVerbStats, sigaStats: sessionSigaStats });
+    });
+    wrap('showResults', drop);
+    const surv = () => { if (window.__survN > 0) put({ modeId: 'survival', mode: '❤️ 3 Canlı Oyun', verb: ($('surv-verb-select') || {}).value || 'all', score: survScore, correct: window.__survOk || 0, total: window.__survN, verbStats: survVS, sigaStats: survSS }); };
+    wrap('handleSurvivalAnswer', null, surv); wrap('handleSurvivalTimeout', null, surv); wrap('finishSurvivalGame', drop); wrap('showSurvivalSetup', commit);
+    document.addEventListener('siga:screen', commit); // herhangi bir yolla ekrandan çıkınca
+    // Uygulama kapanmışsa: aynı kodla sonraki açılışta eklenir. Test başka sekmede hâlâ açıksa dokunulmaz.
+    async function recover() {
+      if (cur || $('siga-gate') || !window.CloudAuth || !window.CloudAuth.__mk || !window.CloudAuth.__rs || typeof userProfile === 'undefined' || !userProfile) return;
+      const c = code(), k = DK(c), d = rd(k); if (!d) return; if (!d.r || !(d.r.total > 0) || d.c !== c) { localStorage.removeItem(k); return; }
+      if (LK && LK.query) try { const h = await LK.query(); if (h.held.some(x => x.name === 'siga_draft_' + d.id)) return; } catch (e) {}
+      const d2 = rd(k); if (cur || code() !== c || !d2 || d2.id !== d.id) return; localStorage.removeItem(k); save(d2.r, true);
+    }
+    setTimeout(recover, 2500); setInterval(recover, 6000);
+    // ---------- 2) TEST AYARLARI: Quiz Kur seçimleri her öğrenci için bu telefonda hatırlanır ----------
+    const SK = () => 'siga_quiz_set_v1_' + (code() || 'yerel'); let busy = false;
+    const snap = () => ({ m: selectedTestMode, v: selectedVerb, t: selectedTense, n: selectedCount, g: gameMode, k: selectedTeamCount, te: !!timerEnabled, d: questionDuration });
+    const store = () => { if (busy || $('start-screen').classList.contains('hidden')) return; try { localStorage.setItem(SK(), JSON.stringify(snap())); } catch (e) {} };
+    function restore(modeId) {
+      const o = rd(SK()); if (!o) return; busy = true;
+      try {
+        const m = modeId || o.m; if (TEST_MODES.some(x => x.id === m)) selectTestMode(m);
+        if (VERBS[o.v] || o.v === 'all' || (m === 'emsile_muhtelife' && /^all_/.test(o.v))) selectedVerb = o.v;
+        if (TENSE_GROUPS.some(x => x.id === o.t)) selectedTense = o.t;
+        if (m === o.m && +o.n >= 1 && +o.n <= 500) { selectedCount = +o.n; if (m !== 'ayet_hadis') savedDefaultCount = selectedCount; }
+        if (+o.k >= 2 && +o.k <= 6) selectedTeamCount = +o.k; if (+o.d >= 3 && +o.d <= 300) questionDuration = +o.d; const di = $('custom-duration-input'); if (di) di.value = String(questionDuration);
+        renderMenus(); selectGameMode(o.g === 'team' ? 'team' : 'single'); selectTimerMode(!!o.te);
+      } catch (e) { console.error(e); } finally { busy = false; }
+    }
+    const oq = window.openQuizSetup; window.openQuizSetup = function (modeId) { const x = oq.apply(this, arguments); restore(modeId || null); return x; };
+    wrap('goToMenu', null, () => restore(null));
+    ['selectTestMode', 'selectVerb', 'selectTense', 'selectCount', 'selectGameMode', 'selectTeamCount', 'selectTimerMode', 'selectDuration', 'handleCustomDurationInput'].forEach(n => wrap(n, null, store));
+    const qp = window.applyQuickPreset; window.applyQuickPreset = function () { busy = true; try { return qp.apply(this, arguments); } finally { busy = false; } }; // hazır testler kendi ayarını hatırlatmaz
   })();
   </script>
 </body>
