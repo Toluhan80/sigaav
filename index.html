@@ -11390,8 +11390,10 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       <div style="font-size:11px;color:#78716c;text-align:left;margin-top:2px">Örnek: <b>ASLAN-KALEM-2719</b>. Kolay tahmin edilmesin: kimse bilmediği bir kodu giremez, tahmin edebilen ilerlemene bakabilir.</div>
       <button id="g-copy" type="button" style="margin:10px 0 12px;padding:9px 16px;border-radius:12px;background:#f5f5f4;font-weight:800;font-size:14px">📋 Kopyala</button><button id="g-dice" type="button" style="margin:10px 6px 12px;padding:9px 16px;border-radius:12px;background:#f5f5f4;font-weight:800;font-size:14px">🎲 Başka öner</button>
       <div style="text-align:left;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.5;font-weight:600">⚠️ <b>Bu kodu unutma!</b> Bir sonraki girişlerinde bu kod istenecek. Defterine yaz, fotoğrafını çek ya da güvendiğin bir yere kaydet. Kod olmadan ilerlemene ulaşamazsın ve kodu kimseyle paylaşma.</div>
-      <label for="g-name" style="display:block;text-align:left;font-size:13px;font-weight:800;margin:14px 0 4px">Adın ve soyadın</label>
+      <label for="g-name" style="display:block;text-align:left;font-size:13px;font-weight:800;margin:14px 0 4px">Gerçek adın ve soyadın</label>
       <input id="g-name" maxlength="40" autocomplete="name" placeholder="Örn. Ahmet Yılmaz" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917">
+      <div id="g-name-msg" role="alert" style="text-align:left;font-size:12px;font-weight:700;color:#991b1b;margin-top:4px"></div>
+      <div style="text-align:left;font-size:12px;font-weight:700;color:#991b1b;margin-top:4px">⚠️ Gerçek adını ve soyadını yaz. Başka bir ad kullandığın anlaşılırsa kayıtların silinir.</div>
       <div style="text-align:left;font-size:11px;color:#78716c;margin-top:4px">Diğer öğrenciler adını ve soyadını sıralamada ve aktif kişiler listesinde görür.</div>
       <label style="display:flex;align-items:center;gap:8px;justify-content:center;margin:12px 0;font-size:14px;font-weight:700"><input id="g-ok" type="checkbox" style="width:20px;height:20px"> Kodumu bir yere kaydettim</label>
       <button id="g-go" type="button" disabled style="display:block;width:100%;padding:14px;border-radius:14px;background:#047857;color:#fff;font-weight:800;font-size:16px;opacity:.45;margin-bottom:8px">Devam et</button>
@@ -11413,10 +11415,10 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       const done = taken => { if (my !== chk) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
       if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && r.o)); }, () => { clearTimeout(t); done(false); }); } else done(false);
     };
-    function fin() { const on = free && $('g-ok').checked && $('g-name').value.trim().length >= 2; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
+    function fin() { const er = window.__nameErr($('g-name').value), on = free && $('g-ok').checked && !er; $('g-name-msg').textContent = er && $('g-name').value.trim().length > 2 && document.activeElement !== $('g-name') || ($('g-ok').checked && er) ? er : ''; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
     let tm = 0; $('g-code-ed').oninput = () => { free = false; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
-    $('g-ok').onchange = fin; $('g-name').oninput = fin;
-    $('g-go').onclick = () => { const code = cur(), nm = $('g-name').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (nm.length < 2 || !free || !WORD_RE.test(code)) return; api.set(code); try { localStorage.setItem('siga_lb_name_ok_' + code, '1'); window.__sigaName && window.__sigaName.set(code, nm); } catch (e) {} memberEnter(); };
+    $('g-ok').onchange = fin; $('g-name').oninput = fin; $('g-name').onblur = fin;
+    $('g-go').onclick = () => { const code = cur(), nm = window.__nameTidy($('g-name').value); if (window.__nameErr(nm) || !free || !WORD_RE.test(code)) return; api.set(code); try { localStorage.setItem('siga_lb_name_ok_' + code, '1'); localStorage.setItem('siga_nm_warn_v1_' + code, '1'); window.__sigaName && window.__sigaName.set(code, nm); } catch (e) {} memberEnter(); };
     upd();
     $('g-back').onclick = gateHome;
   }
@@ -11922,9 +11924,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-8';
+    const APP_VERSION = '2026.12.22-9';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-9', d: '2026-12-22', t: 'Gerçek ad zorunlu', items: ['📛 Uygulama artık isimsiz kullanılamaz; herkes gerçek adını ve soyadını yazmalı', '⚠️ Adını yazmayanların ya da başka ad kullandığı anlaşılanların kayıtları silinir', '☁️ Aynı kod iki cihazda aynı anda kullanılırken puanın ezilmesi önlendi'] },
       { v: '2026.12.22-8', d: '2026-12-22', t: 'Daha hızlı açılış', items: ['⚡ Ders Çalış / Oyun Oyna ekranı uygulama açılır açılmaz geliyor, karşılama ekranında bekletmiyor'] },
       { v: '2026.12.22-7', d: '2026-12-22', t: 'Görünüm hataları', items: ['🎮 Oyun Modu’nda aynı kartların iki kez çıkması düzeldi', '🗺️ Yolculuk’ta istasyon adları ve kazandığın yıldızlar artık görünüyor', '👓 Bazı soluk yazılar daha okunur oldu'] },
       { v: '2026.12.22-6', d: '2026-12-22', t: 'Düzen düzeltmeleri', items: ['🎨 Tema ve renk düğmeleri ⋮ menüsüne taşındı; artık hiçbir düğmenin üstüne binmiyor', '✕ Soru ekranında “Çık” düğmesi ⋮ düğmesinin altında kalmıyor', '🗺️ Yolculuk istasyonlarında gerçek soru sayısı yazıyor'] },
@@ -12523,31 +12526,49 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       get: c => (rd(NAME_KEY, {})[c || codeNow()] || ''),
       set: (c, n) => { const m = rd(NAME_KEY, {}); m[c] = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 40); wr(NAME_KEY, m); setTimeout(pushSummary, 300); setTimeout(() => { try { window.__lbPush && window.__lbPush(); } catch (e) {} }, 400); }
     };
-    function askName() {
+    // Ad kuralı: gerçek ad + soyad. Sahte adı kesin bilemez; açıkça uydurma olanları eler, gerisini öğretmen listeden görür.
+    const FAKE = 'test deneme isimsiz anonim oyuncu ogrenci admin yonetici ogretmen hoca kullanici misafir guest user player asd asdf asdfg qwe qwer qwerty abc abcd xyz ad soyad adim soyadim isim soyisim kral reis pro gamer noob yok hicbiri siga avi'.split(' ');
+    const plain = v => v.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[c]));
+    const nameTidy = v => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 40).split(' ').map(w => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr')).join(' ');
+    function nameErr(v) {
+      v = String(v || '').trim().replace(/\s+/g, ' '); if (!v) return 'Adını ve soyadını yaz.';
+      if (!/^[\p{L}\p{M}'’.\- ]+$/u.test(v)) return 'Yalnızca harf kullan; rakam ve işaret olmaz.';
+      const w = v.split(' ').filter(x => x.replace(/[^\p{L}]/gu, '').length >= 2); if (w.length < 2) return 'Adını ve soyadını birlikte yaz (örn. Ahmet Yılmaz).';
+      if (w.some(x => /(.)\1\1/u.test(plain(x)) || (/^[a-z]+$/.test(plain(x)) && !/[aeiou]/.test(plain(x))) || FAKE.includes(plain(x)))) return 'Bu gerçek bir ad gibi görünmüyor. Gerçek adını ve soyadını yaz.';
+      return plain(w[0]) === plain(w[1]) && w.length === 2 ? 'Adın ve soyadın aynı olamaz.' : '';
+    }
+    window.__nameErr = nameErr; window.__nameTidy = nameTidy;
+    const okKey = c => 'siga_lb_name_ok_' + c, warnKey = c => 'siga_nm_warn_v1_' + c, mark = c => { try { localStorage.setItem(okKey(c), '1'); localStorage.setItem(warnKey(c), '1'); } catch (e) {} };
+    const LOSS = 'puanın, rütben, Dirhemlerin ve yıldızların dâhil bütün kayıtların silinir';
+    function askName(bad) { // kapatılamaz: ad yazılmadan uygulama kullanılamaz
       if ($('rs-name-ov')) return;
-      const ov = document.createElement('div'); ov.id = 'rs-name-ov'; ov.className = 'nt-ov';
-      ov.innerHTML = `<div class="nt-card" style="text-align:center"><div style="font-size:40px">👋</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Adını yazar mısın?</h2>
-        <p class="nt-sub" style="font-size:13px;color:#57534e;margin:0 0 12px">Öğretmenin, çözdüğün testleri kimin çözdüğünü görebilsin. Adın ve soyadın sıralamada ve aktif kişiler listesinde diğer öğrencilere de görünür.</p>
-        <input id="rs-name-in" maxlength="40" autocomplete="name" placeholder="Adın ve soyadın" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917;text-align:center">
-        <div id="rs-name-err" style="min-height:18px;font-size:12px;font-weight:700;color:#be123c;margin:6px 0"></div>
-        <button id="rs-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Kaydet</button></div>`;
-      document.body.appendChild(ov);
-      const go = () => { const v = $('rs-name-in').value.trim(); if (v.length < 2) { $('rs-name-err').textContent = 'En az 2 harf yaz.'; return; } try { localStorage.setItem('siga_lb_name_ok_' + codeNow(), '1'); } catch (e) {} window.__sigaName.set(codeNow(), v); ov.remove(); if (window.showToast) window.showToast('✅ Teşekkürler, ' + v.split(' ')[0] + '!'); };
+      const ov = document.createElement('div'); ov.id = 'rs-name-ov'; ov.className = 'nt-ov'; ov.style.zIndex = 9600;
+      ov.innerHTML = `<div class="nt-card" role="dialog" aria-label="Ad ve soyad" style="text-align:center"><div style="font-size:40px">✍️</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Gerçek adını ve soyadını yaz</h2>
+        <p class="nt-sub" style="font-size:14px;line-height:1.5;margin:0 0 10px">Uygulama artık isimsiz kullanılamıyor. Devam etmek için gerçek adını ve soyadını yazmalısın.</p>
+        <p style="font-size:13px;line-height:1.5;font-weight:700;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;text-align:left">⚠️ Adını yazmazsan ya da başka bir ad kullandığın anlaşılırsa ${LOSS}.</p>
+        <input id="rs-name-in" maxlength="40" autocomplete="name" placeholder="Örn. Ahmet Yılmaz" aria-label="Adın ve soyadın" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:2px solid #d6d3d1;font-size:16px;font-weight:700;background:#fff;color:#1c1917;text-align:center">
+        <div id="rs-name-err" role="alert" style="min-height:18px;font-size:13px;font-weight:700;color:#be123c;margin:6px 0"></div>
+        <button id="rs-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Kaydet</button>
+        <p style="font-size:12px;line-height:1.45;margin:10px 0 0;opacity:.8">Adın sıralamada ve aktif kişiler listesinde diğer öğrencilere de görünür.</p></div>`;
+      document.body.appendChild(ov); if (bad) $('rs-name-in').value = bad;
+      const go = () => { const v = $('rs-name-in').value, er = nameErr(v); if (er) { $('rs-name-err').textContent = er; return; } const n = nameTidy(v), c = codeNow(); mark(c); window.__sigaName.set(c, n); ov.remove(); if (window.showToast) window.showToast('✅ Teşekkürler, ' + n.split(' ')[0] + '!'); };
       $('rs-name-go').onclick = go; $('rs-name-in').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('rs-name-in') && $('rs-name-in').focus(), 80);
     }
-    function nameCheck() {
-      const c = codeNow(); if (!c || role() === 'admin') return;
-      let seen = false; try { seen = localStorage.getItem('siga_lb_name_ok_' + c) === '1'; } catch (e) {}
-      const has = !!window.__sigaName.get(c); if (has && seen) return;
-      const ws = $('welcome-screen');
-      if ($('siga-gate') || $('siga-panel') || !ws || ws.classList.contains('hidden') || /katil=/.test(location.hash) || document.querySelector('.nt-ov')) return;
-      if (has) lbNotice(c); else askName();
-    }
-    function lbNotice(c) {
-      const ov = document.createElement('div'); ov.id = 'lb-name-ov'; ov.className = 'nt-ov';
-      ov.innerHTML = '<div class="nt-card" style="text-align:center"><div style="font-size:40px">🏆</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Sıralamada artık adın görünecek</h2><p style="font-size:13px;margin:0 0 12px">Kod yerine adın ve soyadın yazacak. Uygulamadayken aktif kişiler listesinde de görüneceksin; diğer öğrenciler görecek.</p><button id="lb-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Tamam</button></div>';
+    function nameWarn(c) { // adı olan herkese bir kez
+      const n = window.__sigaName.get(c), ov = document.createElement('div'); ov.id = 'lb-name-ov'; ov.className = 'nt-ov'; ov.style.zIndex = 9600;
+      ov.innerHTML = `<div class="nt-card" role="dialog" aria-label="Gerçek ad uyarısı" style="text-align:center"><div style="font-size:40px">📛</div><h2 style="font-size:20px;font-weight:900;margin:4px 0">Bu senin gerçek adın mı?</h2><div style="font-size:20px;font-weight:900;margin:8px 0;padding:10px;border-radius:12px;background:#ecfdf5;color:#064e3b;overflow-wrap:anywhere">${esc(n)}</div>
+        <p style="font-size:13px;line-height:1.5;font-weight:700;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;text-align:left">⚠️ Herkes gerçek adını ve soyadını kullanmalı. Başka bir ad kullandığın anlaşılırsa ${LOSS}.</p>
+        <button id="lb-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Evet, gerçek adım</button><button id="lb-name-fix" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800;font-size:15px">Adımı düzelt</button>
+        <p style="font-size:12px;line-height:1.45;margin:10px 0 0;opacity:.8">Adın sıralamada ve aktif kişiler listesinde diğer öğrencilere de görünür.</p></div>`;
       document.body.appendChild(ov);
-      $('lb-name-go').onclick = () => { try { localStorage.setItem('siga_lb_name_ok_' + c, '1'); } catch (e) {} ov.remove(); try { window.__lbPush && window.__lbPush(); } catch (e) {} };
+      $('lb-name-go').onclick = () => { mark(c); ov.remove(); try { window.__lbPush && window.__lbPush(); } catch (e) {} };
+      $('lb-name-fix').onclick = () => { ov.remove(); askName(n); };
+    }
+    function nameCheck() {
+      const c = codeNow(); if (!c || role() !== 'member' || $('siga-gate') || $('siga-panel') || /katil=/.test(location.hash) || document.querySelector('.nt-ov')) return;
+      if (['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen', 'tablefill-screen'].some(id => { const e = $(id); return e && !e.classList.contains('hidden'); })) return; // oyunun ortasında değil, bitince
+      const n = window.__sigaName.get(c); if (nameErr(n)) return askName(n);
+      let ok = false; try { ok = localStorage.getItem(okKey(c)) === '1' && localStorage.getItem(warnKey(c)) === '1'; } catch (e) {} if (!ok) nameWarn(c);
     }
 
     // ---------- sonuçlar: kuyruk + gönderim ----------
@@ -12906,7 +12927,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function boot() {
       hostCrashCheck();
-      idleAdd(nameCheck); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
+      nameCheck(); setInterval(nameCheck, 1500); setTimeout(flush, 5000); setInterval(() => { flush(); if (sumPending() && navigator.onLine) pushSummary(); }, 60000);
       if (codeNow() && role() !== 'admin') setTimeout(pushSummary, 6000);
     }
     if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
@@ -13593,12 +13614,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function cloudGet(code) {
       const f = fbc(), id = await cbId(code); if (!f || !f.apiKey || !id) return { err: 'Sunucu ayarı yok.' };
       let r; try { r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey); } catch (e) { return { err: 'Bağlantı kurulamadı.' }; }
-      if (r.status === 404) return { none: true };
+      if (r.status === 404) return { none: true, pre: 'exists=false' };
       if (r.status === 403) return { err: 'Bulut yedeği için sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' };
       if (!r.ok) return { err: 'Sunucu yanıtı: ' + r.status };
       let j; try { j = await r.json(); } catch (e) { return { err: 'Yanıt okunamadı.' }; }
       const F = (j && j.fields) || {}; let o = null; try { o = JSON.parse((F.d && F.d.stringValue) || ''); } catch (e) {}
-      return { o, t: +((F.t && F.t.integerValue) || 0), tot: +((F.tot && F.tot.integerValue) || 0) };
+      return { o, pre: j && j.updateTime ? 'updateTime=' + encodeURIComponent(j.updateTime) : '', t: +((F.t && F.t.integerValue) || 0), tot: +((F.tot && F.tot.integerValue) || 0) };
     }
     function cloudPayload(d0) {
       const d = d0 || buildBackup(); delete d.code; delete d.name;
@@ -13613,11 +13634,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function metaGet(c) { try { return JSON.parse(localStorage.getItem(metaKey(c)) || 'null'); } catch (e) { return null; } }
     function metaSet(c, m) { try { m.mk = window.__mkt ? window.__mkt.sig() : 0; localStorage.setItem(metaKey(c), JSON.stringify(m)); localStorage.setItem(CBK_T, String(Date.now())); } catch (e) {} }
     const localSig = () => ({ tot: Math.round((userProfile && userProfile.totalScore) || 0), n: Math.round((userProfile && userProfile.totalQuizzes) || 0), mk: window.__mkt ? window.__mkt.sig() : 0 });
-    async function cloudPut(code, pl) {
+    // pre: okuduğumuz belge o arada değiştiyse sunucu yazmayı reddeder; iki cihaz birbirinin puanını ezemez
+    async function cloudPut(code, pl, pre) {
       const f = fbc(), id = await cbId(code); if (!f || !f.apiKey || !id) return { ok: false, st: 0 };
       const t = Date.now();
       const body = { fields: { d: { stringValue: pl.str }, t: { integerValue: String(t) }, tot: { integerValue: String(pl.tot) }, n: { integerValue: String(pl.n) } } };
-      try { const r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, st: r.status, t }; } catch (e) { return { ok: false, st: 0 }; }
+      try { const r = await cbFetch(cbUrl(id) + '?key=' + f.apiKey + (pre ? '&currentDocument.' + pre : ''), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, st: r.status, t, clash: !!pre && (r.status === 400 || r.status === 409 || r.status === 412) }; } catch (e) { return { ok: false, st: 0 }; }
     }
     // İki cihazın ilerlemesini birleştir: puanı yüksek olan esas alınır, test geçmişi ve günlük kayıtlar birleşir
     function mergeData(a, b) {
@@ -13637,8 +13659,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const quizOpen = () => { const q = $('quiz-screen'); return !!(q && !q.classList.contains('hidden') && q.offsetParent !== null); };
     let syncBusy = false;
     // Her cihazda aynı kodla eşitleme: yeni olan buluttan gelir, yerel değişiklik buluta gider, ikisi de değiştiyse birleşir
-    async function cloudSync(manual) {
-      if (syncBusy) return false;
+    async function cloudSync(manual, again) {
+      if (syncBusy) return false; let clash = false;
       const code = codeNow(); if (!code) { if (manual) showToast('⚠️ Eşitleme için önce kodunla giriş yapmalısın.'); return false; }
       try { if (sessionStorage.getItem('siga_role') === 'admin') return false; } catch (e) {}
       if (!navigator.onLine || !fbc() || !fbc().apiKey) return false;
@@ -13649,8 +13671,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const m = metaGet(code), sig = localSig();
         const hasLocal = sig.n > 0 || sig.tot > 0;
         const localChanged = hasLocal && (!m || m.tot !== sig.tot || m.n !== sig.n || (m.mk || 0) !== sig.mk);
-        const cloudChanged = !!(cur.o && (!m || cur.t > (m.t || 0)));
-        if (!cur.o) { if (!hasLocal) return false; return await push(code, null, manual); }
+        const cloudChanged = !!(cur.o && (!m || cur.t !== (m.t || 0))); // eşit değilse başka cihaz yazmıştır (telefon saatleri farklı olabilir)
+        if (!cur.o) { if (!hasLocal) return false; const r = await push(code, null, manual, cur.pre, again); clash = r === 'clash'; return clash ? false : r; }
         if (cloudChanged && !localChanged) {
           if (quizOpen()) return false;
           if (validateBackup(cur.o)) return false;
@@ -13661,15 +13683,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           if (quizOpen() || validateBackup(cur.o)) return false;
           const merged = mergeData(buildBackup(), cur.o);
           applyBackup(merged); showToast('☁️ İki cihazdaki ilerleme birleştirildi.');
-          return await push(code, merged, manual);
+          const r = await push(code, merged, manual, cur.pre, again); clash = r === 'clash'; return clash ? false : r;
         }
-        if (localChanged) return await push(code, null, manual);
+        if (localChanged) { const r = await push(code, null, manual, cur.pre, again); clash = r === 'clash'; return clash ? false : r; }
         if (manual) { cloudStatus(); showToast('☁️ Zaten eşit.'); }
         return true;
-      } catch (e) { return false; } finally { syncBusy = false; }
+      } catch (e) { return false; } finally { syncBusy = false; if (clash && (again || 0) < 3) setTimeout(() => cloudSync(manual, (again || 0) + 1), 250 + Math.random() * 600); }
     }
-    async function push(code, data, manual) {
-      const pl = cloudPayload(data); const r = await cloudPut(code, pl);
+    async function push(code, data, manual, pre, again) {
+      const pl = cloudPayload(data); const r = await cloudPut(code, pl, pre); if (r.clash && (again || 0) < 3) return 'clash'; // yeniden oku, birleştir, yaz
       if (!r.ok) { cloudStatus('⚠️ Buluta yazılamadı' + (r.st ? ' (' + r.st + ')' : '') + (r.st === 403 ? ': yönetici Firestore kurallarına "backups" eklemeli.' : '.')); if (manual) showToast(r.st === 403 ? '⚠️ Sunucu izni eksik (yönetici Firestore kurallarına "backups" eklemeli).' : '⚠️ Bulut yedeği kaydedilemedi' + (r.st ? ' (' + r.st + ')' : '') + '.'); return false; }
       metaSet(code, { t: r.t, tot: pl.tot, n: pl.n }); cloudStatus(); if (manual) showToast('☁️ Eşitlendi.');
       return true;
@@ -13698,7 +13720,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let lastVis = 0;
     function cloudAuto() { return cloudSync(false); }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastVis > 20000) { lastVis = Date.now(); setTimeout(cloudAuto, 800); } });
-    window.__backup = { exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, peekWhy, cloudAdopt, mergeData };
+    window.__backup = { busy: () => syncBusy, exportBackup, validateBackup, applyBackup, importBackupFile, buildBackup, cloudSave, cloudSync, cloudRestore, cloudAuto, cloudPeek, peekWhy, cloudAdopt, mergeData };
     function backupCard() {
       const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
       const wrap = anchor.parentNode;

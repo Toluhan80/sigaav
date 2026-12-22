@@ -2,7 +2,9 @@
 // Gerçek ağa gitmez: tüm dış istekler engellenir, PeerJS sahte bir BroadcastChannel sürümüyle değiştirilir.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const HTML_AD = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// diğer testler ad penceresiyle ilgilenmez; ad kuralı kendi bölümünde tam dosyayla sınanır
+const HTML = HTML_AD.replace('nameCheck(); setInterval(nameCheck, 1500);', '');
 const SEED = `localStorage.setItem("siga_lb_name_ok_KARTAL-YILDIZ-4821","1");localStorage.setItem("siga_seen_ver",JSON.stringify("9999"));localStorage.setItem("siga_avi_ogrenci_kodu",JSON.stringify("KARTAL-YILDIZ-4821"));localStorage.setItem("siga_name_v1",JSON.stringify({"KARTAL-YILDIZ-4821":"Ö"}));document.documentElement.classList.add("anim-calm")`;
 const page0 = HTML.replace(/apiKey: '[^']*'/, "apiKey: ''").replace('<head>', '<head><script>' + SEED + '</script>');
 const FAKE_PEER = `(function(){const bc=new BroadcastChannel('fp');class C{constructor(p,t,i){this.p=p;this.peer=t;this.cid=i;this.h={};this.open=false}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}emit(e,a){(this.h[e]||[]).forEach(f=>f(a))}send(m){bc.postMessage({kind:'data',to:this.peer,from:this.p.id,cid:this.cid,payload:JSON.parse(JSON.stringify(m))})}close(){bc.postMessage({kind:'close',to:this.peer,cid:this.cid});this.emit('close')}}
@@ -92,7 +94,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     if (/peerjs/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: FAKE_PEER });
     let mm;
     if ((mm = /documents\/backups\/([0-9a-f]+)/.exec(u))) {
-      if (m === 'PATCH') { store[mm[1]] = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }); }
+      if (m === 'PATCH') { const cu = store[mm[1]], pq = new URL(u).searchParams, ut = pq.get('currentDocument.updateTime'); if ((pq.get('currentDocument.exists') === 'false' && cu) || (ut && (!cu || cu.updateTime !== ut))) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"status":"FAILED_PRECONDITION"}}' }); store[mm[1]] = Object.assign(JSON.parse(r.request().postData()), { updateTime: new Date().toISOString() + '#' + Math.random() }); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }); }
       return store[mm[1]] ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[mm[1]]) }) : r.fulfill({ status: 404, body: '{}' });
     }
     if (/documents\/errors/.test(u) && m === 'POST') { errsPosted.push(JSON.parse(r.request().postData())); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
@@ -117,12 +119,14 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('aynı hata tekrar gönderilmez', errsPosted.filter(e => /test-hatasi-1/.test(e.fields.m.stringValue)).length === 1);
 
   console.log('Aynı kodla iki cihaz');
+  for (const x of fctx.pages()) await x.close(); // önceki bölümün 777 puanlı sayfası aynı koda yazmasın
   for (const k of Object.keys(store)) delete store[k];
   const fctx2 = await b.newContext({ viewport: { width: 390, height: 800 } }); await fctx2.route(/^https?:/, fh);
   const dev = async c => { const x = await c.newPage(); x.on('dialog', d => d.accept()); await x.goto('https://app.test/'); await x.waitForTimeout(1200); return x; };
   const DA = await dev(fctx), DB = await dev(fctx2);
   const setP = (x, tot, n) => x.evaluate(([t, k]) => { userProfile.totalScore = t; userProfile.totalQuizzes = k; }, [tot, n]);
-  const sync = x => x.evaluate(() => __backup.cloudSync(false));
+  // uygulamanın kendi otomatik eşitlemesi sürüyorsa istek atlanır (90 sn'de bir yeniden dener); testte bitmesini bekle
+  const sync = async x => { let bz = 0; while (await x.evaluate(() => __backup.busy()) && bz < 50) { bz++; await x.waitForTimeout(100); } if (bz) console.log('    (otomatik eşitleme sürüyordu, ' + bz * 100 + ' ms beklendi)'); return x.evaluate(() => __backup.cloudSync(false)); };
   const tot = x => x.evaluate(() => userProfile.totalScore);
   const cloudTot = () => JSON.parse(Object.values(store)[0].fields.d.stringValue).userProfile.totalScore;
   await setP(DA, 100, 3); await sync(DA); ok('cihaz DA buluta 100 puan yazar', cloudTot() === 100);
@@ -130,9 +134,12 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('cihaz DB girişte bulut ilerlemesini bulur ve yükler', peek === 100 && await tot(DB) === 100);
   await setP(DB, 200, 4); await sync(DB); ok('DB ilerler ve buluta yazar', cloudTot() === 200);
   await sync(DA); ok('DA açılınca DB\'nin ilerlemesini alır', await tot(DA) === 200);
-  await setP(DA, 300, 5); await setP(DB, 250, 5); await sync(DB); await sync(DA);
+  await setP(DA, 300, 5); await setP(DB, 250, 5); await sync(DB); await sync(DA); for (let i = 0; i < 20 && cloudTot() !== 300; i++) await DA.waitForTimeout(150);
   ok('iki cihaz da değişince puanı yüksek olan esas alınır (DA 300)', await tot(DA) === 300 && cloudTot() === 300);
+  for (let i = 0; i < 20 && cloudTot() !== 300; i++) await DA.waitForTimeout(150);
   await sync(DB); ok('DB de birleşmiş ilerlemeyi alır', await tot(DB) === 300);
+  let lost = 0; for (let k = 0; k < 6; k++) { const hi = 400 + k * 100; await setP(DA, hi, 10 + k); await setP(DB, hi - 50, 10 + k); await Promise.all([sync(DA), sync(DB)]); for (let i = 0; i < 40 && cloudTot() !== hi; i++) await DA.waitForTimeout(150); await sync(DB); await sync(DA); if (cloudTot() !== hi || await tot(DA) !== hi || await tot(DB) !== hi) lost++; }
+  ok('iki cihaz tam aynı anda eşitlerse puan kaybolmaz (6 deneme)', lost === 0, String(lost));
   await fctx2.close();
   await fctx.close();
   console.log('Kendi kodunu yazma');
@@ -357,6 +364,21 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   if (process.env.SHOT) { await K(() => { document.querySelectorAll('#cel-ov').forEach(e => e.remove()); goToHome('game'); }); await k1.waitForTimeout(4500); await K(() => document.querySelectorAll('#cel-ov').forEach(e => e.remove())); await k1.screenshot({ path: '/tmp/mk4.png' }); await K(() => { document.documentElement.classList.add('dark'); __mkt.open('hat'); }); await k1.waitForTimeout(300); await k1.screenshot({ path: '/tmp/mk5.png' });
     await K(() => { __mkt.close(); document.documentElement.classList.remove('dark'); const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;padding:8px'; w.innerHTML = ['🌱', '🦊', '🐼', '🦁', '🐬', '🦅', '🐯', '🚀', '🐉', '🦄', '⚡', '👑'].map(a => ['aaaa--', 'bbbb--', 'c--d--', 'd-ac--'].map(x => __avHtml(a, x, 60)).join(' ')).join(' '); document.body.appendChild(w); }); await k1.screenshot({ path: '/tmp/mk6.png' }); }
   await k1.context().close(); await k2.context().close();
+  console.log('Gerçek ad zorunlu');
+  ok('ad denetimi sayfada açık', HTML !== HTML_AD);
+  const nmPage = async (name, extra) => { const c = await b.newContext({ viewport: { width: 360, height: 640 } }); await c.addInitScript(([n, x]) => { if (localStorage.getItem('siga_seen_ver')) return; const C = 'ASLAN-KALEM-4321'; sessionStorage.setItem('siga_role', 'member'); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); localStorage.setItem('siga_avi_ogrenci_kodu', JSON.stringify(C)); if (n) localStorage.setItem('siga_name_v1', JSON.stringify({ [C]: n })); Object.entries(x || {}).forEach(([k, v]) => localStorage.setItem(k, v)); }, [name, extra]); await c.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML_AD }) : r.fulfill({ status: 404, body: '{}' })); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.goto('https://app.test/'); await p.waitForTimeout(2500); return p; };
+  const n1 = await nmPage('');
+  ok('isimsiz öğrenciye kapatılamayan ad penceresi çıkar, silinme uyarısı yazar', await n1.evaluate(() => { const o = document.getElementById('rs-name-ov'); return !!o && /silinir/.test(o.textContent) && !o.querySelector('.nt-xtop') && o.contains(document.elementFromPoint(180, 320)); }));
+  ok('ad kuralı uydurma adları eler, gerçek adları kabul eder', await n1.evaluate(() => ['', 'Ali', 'aa', 'A B', 'Ali 123', 'test deneme', 'asdf qwer', 'Aaaa Bbbb', 'xkcd mnbv', 'Ali Ali', 'İsimsiz Oyuncu', '😀 Ali'].every(x => __nameErr(x)) && ['Ali Veli', 'Şükrü Öz', 'Muhammed Emin Yıldız', "Ayşe Nur Kılıç", 'Ahmet Yılmaz', 'Işıl Ünlü', 'Hüsnü Âkif Er', 'Ali-Rıza Demir'].every(x => !__nameErr(x)) && __nameTidy('  ışıl   İNCE ') === 'Işıl İnce'));
+  await n1.fill('#rs-name-in', 'kral oyuncu'); await n1.click('#rs-name-go'); ok('sahte ad kabul edilmez', await n1.evaluate(() => !!document.getElementById('rs-name-ov') && /gerçek/.test(document.getElementById('rs-name-err').textContent)));
+  if (process.env.SHOT) await n1.screenshot({ path: '/tmp/nm1.png' });
+  await n1.evaluate(() => document.getElementById('rs-name-ov').remove()); await n1.waitForTimeout(1800); ok('pencere silinse bile geri gelir', await n1.evaluate(() => !!document.getElementById('rs-name-ov')));
+  await n1.fill('#rs-name-in', 'ali  veli'); await n1.click('#rs-name-go'); await n1.waitForTimeout(3300); ok('gerçek ad kaydedilir, uygulama açılır', await n1.evaluate(() => __sigaName.get() === 'Ali Veli' && !document.querySelector('.nt-ov') && !!document.getElementById('lnc-ov') && __lbLabel('ASLAN-KALEM-4321') === 'Ali Veli'));
+  await n1.reload(); await n1.waitForTimeout(2500); ok('uyarı ikinci açılışta tekrarlanmaz', await n1.evaluate(() => !document.querySelector('.nt-ov'))); ok('ad akışında hata yok', !n1.errs.length, n1.errs[0]); await n1.context().close();
+  const n2 = await nmPage('Örnek Öğrenci Bir'.replace('Öğrenci', 'Demir'), { 'siga_lb_name_ok_ASLAN-KALEM-4321': '1' }); ok('adı olana bir kez gerçek ad uyarısı çıkar', await n2.evaluate(() => { const o = document.getElementById('lb-name-ov'); return !!o && /Örnek Demir Bir/.test(o.textContent) && /silinir/.test(o.textContent); }));
+  if (process.env.SHOT) await n2.screenshot({ path: '/tmp/nm2.png' });
+  await n2.click('#lb-name-fix'); await n2.fill('#rs-name-in', 'Mehmet Kaya'); await n2.click('#rs-name-go'); await n2.waitForTimeout(2000); ok('uyarıdan ad düzeltilebilir', await n2.evaluate(() => __sigaName.get() === 'Mehmet Kaya' && !document.querySelector('.nt-ov'))); await n2.context().close();
+  const n3 = await nmPage('Kartal'); ok('soyadı eksik olandan tam ad istenir', await n3.evaluate(() => document.getElementById('rs-name-in')?.value === 'Kartal')); await n3.context().close();
   console.log('Düzen: sabit düğmeler');
   const wc = await b.newContext({ viewport: { width: 390, height: 800 } }); await wc.addInitScript(() => { localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); });
   await wc.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '{}' }));
