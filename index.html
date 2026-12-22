@@ -3679,7 +3679,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         window.CloudAuth.renderProgressUI();
       }
       try { if (window.__liveHistRender) window.__liveHistRender(); } catch (e) {}
-      try { if (window.__time) window.__time.card(); } catch (e) {}
+      try { if (window.__time) window.__time.card(); if (window.__prof) window.__prof.speed(); } catch (e) {}
     }
 
     function openResetConfirmModal() {
@@ -7556,6 +7556,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     async function resetProgress() {
+      try { if (window.__prof) window.__prof.wipe(); } catch (e) {}
       const saved = clearStudentProgress();
       if (typeof window.closeResetConfirmModal === 'function') window.closeResetConfirmModal();
       if (typeof window.showToast === 'function') {
@@ -11983,9 +11984,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-3';
+    const APP_VERSION = '2026.12.23-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-4', d: '2026-12-23', t: 'Profil ve rozetler', items: ['👤 Sol üstte profilin: süre, puan, quizler, en iyi fiilin ve envanterin', '🏅 18 rozet: 1 yıllık kullanıcı, 30 günlük seri, 6 aylık lider…', '🎨 Tema ve çerçeveler artık bütün uygulamada görünür, markette ön izlemesi var', '⚡ İlerleme’de soru çözme ortalaman'] },
       { v: '2026.12.23-3', d: '2026-12-23', t: 'Mesaj kopyalama', items: ['📋 Geri bildirim mesajları tek dokunuşla kopyalanır'] },
       { v: '2026.12.23-2', d: '2026-12-23', t: 'Rütbe sandıkları', items: ['🎁 Her yeni rütbede animasyonlu sandık: Kupa Yolu’nda aç, Dirhem kazan', '🏠 Ana sayfada yalnız seçtiğin bölüm görünür; alt çubuktan mod değiştir', '💬 Geri bildirim sınırsız; ödül kazanınca ekrana bilgi gelir'] },
       { v: '2026.12.23-1', d: '2026-12-23', t: 'Kupa Yolu ve süre', items: ['🏆 Rütbene dokun: Kupa Yolu’nda rütbeleri ve açılacak ödülleri gör', '⏱️ İlerleme ekranında uygulamada geçirdiğin süre', '📖 Meçhul fiillerin Türkçe anlamları düzeltildi'] },
@@ -12470,7 +12472,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         // podyum: 2 - 1 - 3
         const P = [list[1], list[0], list[2]], PH = [118, 150, 96], PC = [['#94a3b8', '#64748b'], ['#fbbf24', '#d97706'], ['#fb923c', '#c2410c']], PN = [2, 1, 3], PD = [.25, .05, .45];
         const podium = list.length ? `<div class="lb-pod">${P.map((x, k) => x ? `<div class="lb-col">
-            <div class="lb-av ${x.id === myId ? 'lb-me-av' : ''}" style="border-color:${PC[k][0]};animation-delay:${PD[k] + .5}s">${PN[k] === 1 && !/^[a-z]/.test(x.x || '') ? '<span class="lb-crown">👑</span>' : ''}${x.av && window.__avHtml ? window.__avHtml(x.av, x.x, 46, 1) : ['🥈', '🥇', '🥉'][k]}</div>
+            <div class="lb-av ${x.id === myId ? 'lb-me-av' : ''} ${window.__frame ? window.__frame(x.x) : ''}" style="border-color:${PC[k][0]};animation-delay:${PD[k] + .5}s">${PN[k] === 1 && !/^[a-z]/.test(x.x || '') ? '<span class="lb-crown">👑</span>' : ''}${x.av && window.__avHtml ? window.__avHtml(x.av, x.x, 46, 1) : ['🥈', '🥇', '🥉'][k]}</div>
             <div class="lb-name" title="${esc(x.lbl)}">${esc(x.lbl)}${lk(x).badge ? ' ' + lk(x).badge : ''}</div>${lk(x).title ? '<div style="font-size:11px;font-weight:800;color:#b45309;line-height:1.2">' + esc(lk(x).title) + '</div>' : ''}${x.id === myId ? '<span class="lb-sen" style="margin:0 0 2px">SEN</span>' : ''}
             <div class="lb-pts"><span data-cu="${x.v}" data-cd="${PD[k] + .6}">0</span> ${trendH(x)}</div>
             <div style="font-size:12px;min-height:16px">${badgeH(x, PD[k] + 1)}</div>
@@ -13757,7 +13759,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     if (typeof _sr === 'function') window.showResults = function () { const r = _sr.apply(this, arguments); try { gorevCard(); } catch (e) { console.error(e); } return r; };
 
     // =============== 4) YEDEKLEME (JSON) ===============
-    const EXTRA = c => ({ survivalBest: 'siga_avi_survival_best_v1', kacisBest: 'siga_avi_kacis_best_v1', lb: 'siga_lb_v1_' + (c || 'yerel'), liveHist: 'siga_live_hist_' + c, morph: 'siga_morph_v1', yol: 'siga_yol_v1_' + (c || 'yerel'), skin: 'siga_skin_v1_' + (c || 'yerel'), mkt: 'siga_mkt_v1_' + (c || 'yerel'), time: 'siga_time_v1_' + (c || 'yerel') });
+    const EXTRA = c => ({ survivalBest: 'siga_avi_survival_best_v1', kacisBest: 'siga_avi_kacis_best_v1', lb: 'siga_lb_v1_' + (c || 'yerel'), liveHist: 'siga_live_hist_' + c, morph: 'siga_morph_v1', yol: 'siga_yol_v1_' + (c || 'yerel'), skin: 'siga_skin_v1_' + (c || 'yerel'), mkt: 'siga_mkt_v1_' + (c || 'yerel'), time: 'siga_time_v1_' + (c || 'yerel'), prof: 'siga_prof_v1_' + (c || 'yerel') });
     function buildBackup() {
       const code = codeNow(), ex = EXTRA(code), extra = {};
       Object.entries(ex).forEach(([k, key]) => { try { const v = localStorage.getItem(key); if (v != null) extra[k] = v; } catch (e) {} });
@@ -13794,7 +13796,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       quizHistory = Array.isArray(o.quizHistory) ? o.quizHistory : [];
       if (o.leitner && window.__leitner) window.__leitner.importData(o.leitner);
       const ex = EXTRA(code);
-      Object.entries(o.extra || {}).forEach(([k, v]) => { if (ex[k] && typeof v === 'string') try { localStorage.setItem(ex[k], k === 'mkt' && window.__mkt ? window.__mkt.merge(v, localStorage.getItem(ex[k])) : k === 'time' && window.__time ? window.__time.merge(v, localStorage.getItem(ex[k])) : v); } catch (e) {} });
+      Object.entries(o.extra || {}).forEach(([k, v]) => { if (ex[k] && typeof v === 'string') try { localStorage.setItem(ex[k], k === 'mkt' && window.__mkt ? window.__mkt.merge(v, localStorage.getItem(ex[k])) : k === 'time' && window.__time ? window.__time.merge(v, localStorage.getItem(ex[k])) : k === 'prof' && window.__prof ? window.__prof.merge(v, localStorage.getItem(ex[k])) : v); } catch (e) {} });
       try { saveLocalCache(); } catch (e) {}
       try { if (window.__siga_store_now) window.__siga_store_now(); } catch (e) {}
       try { if (typeof loadSurvivalBest === 'function') loadSurvivalBest(); } catch (e) {}
@@ -13886,6 +13888,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const ea = a.extra || {}, eb = b.extra || {}, X = out.extra = out.extra || {};
       if (window.__mkt && (ea.mkt || eb.mkt)) X.mkt = window.__mkt.merge(ea.mkt, eb.mkt);
       if (window.__time && (ea.time || eb.time)) X.time = window.__time.merge(ea.time, eb.time);
+      if (window.__prof && (ea.prof || eb.prof)) X.prof = window.__prof.merge(ea.prof, eb.prof);
       const ya = pj(ea.yol), yb = pj(eb.yol); if (ya || yb) { const o = {}; [ya || {}, yb || {}].forEach(y => Object.keys(y).forEach(k => { const v = y[k] || {}, w = o[k] || { s: 0, b: 0 }; o[k] = { s: Math.max(w.s, +v.s || 0), b: Math.max(w.b, +v.b || 0) }; })); X.yol = JSON.stringify(o); }
       const ka = pj(ea.lb), kb = pj(eb.lb); if (ka && kb) {
         const o = Object.assign({}, kb, ka), ml = (m && m.lb) || {};
@@ -14835,6 +14838,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const AVS = [['🌱', 0], ['🦊', 0], ['🐼', 150], ['🦁', 400], ['🐬', 700], ['🦅', 1100], ['🐯', 1700], ['🚀', 2500], ['🐉', 3600], ['🦄', 5000], ['⚡', 7000], ['👑', 10000]];
     const THS = [['zumrut', 'Zümrüt', '#10b981', 0], ['gece', 'Gece', '#4f46e5', 300], ['gunbatimi', 'Gün Batımı', '#f97316', 1000], ['sakura', 'Sakura', '#ec4899', 2200], ['okyanus', 'Okyanus', '#0ea5e9', 4500], ['altin', 'Altın', '#f59e0b', 8000], ['orman', 'Orman', '#65a30d', 0, 't_orman'], ['lavanta', 'Lavanta', '#8b5cf6', 0, 't_lavanta']]; // 5. alan: marketten alınan tema
+    const PAL = { gece: ['#DCDAFA', '#F8F8FE', '#2A2773', '#4F46E5', '#F5B02E', '#4F46E5'], gunbatimi: ['#FBDECE', '#FEF8F5', '#6F2F12', '#B74508', '#F5B02E', '#EA580C'], sakura: ['#F8D4E4', '#FEF6FA', '#691942', '#CE2570', '#F5B02E', '#DB2777'], okyanus: ['#CCE6F4', '#F5FAFD', '#074366', '#0275B0', '#F5B02E', '#0284C7'], altin: ['#F4E8CD', '#FDFAF5', '#61450E', '#956604', '#F5B02E', '#CA8A04'], orman: ['#DBE5CF', '#F8FAF5', '#293F13', '#48750E', '#F5B02E', '#4D7C0F'], lavanta: ['#E5D8FB', '#FAF7FE', '#3E2177', '#7C3AED', '#F5B02E', '#7C3AED'], zumrut: ['#F6DFB2', '#FFF8E8', '#4A2A17', '#0B726D', '#F5B02E', '#10B981'] }; // [zemin, kart, kenar, ana renk, altın, vurgu]
+    const thumb = th => { const [b, s, e, c, g, v] = PAL[th] || PAL.zumrut, r = (x, y, w, h, f, k) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="' + f + '"' + (k ? ' stroke="' + e + '" stroke-width="2.5"' : '') + '/>'; return '<span class="skt"><svg viewBox="0 0 120 92" aria-hidden="true"><rect width="120" height="92" fill="' + b + '"/><path d="M0 24Q30 8 62 20T120 16V0H0Z" fill="' + v + '" opacity=".55"/>' + r(8, 6, 16, 15, s, 1) + r(8, 28, 104, 26, c, 1) + r(66, 35, 38, 12, g) + r(8, 62, 49, 23, s, 1) + r(63, 62, 49, 23, s, 1) + r(14, 68, 11, 11, v) + r(69, 68, 11, 11, g) + '</svg></span>'; };
+    let trial = null; // markette denenen tema
     const code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
     const KEY = () => 'siga_skin_v1_' + (code() || 'yerel'), SEEN = () => 'siga_skin_seen_' + (code() || 'yerel');
     const score = () => { try { return (userProfile && userProfile.totalScore) || 0; } catch (e) { return 0; } };
@@ -14845,18 +14851,18 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const unlockedCount = () => AVS.filter(a => score() >= a[1]).length + THS.filter(t => !t[4] && score() >= t[3]).length;
     function apply() {
       const o = get(); let ai = AVS.findIndex(a => a[0] === o.av); if (ai < 0 || !avOk(ai)) ai = 0;
-      let ti = THS.findIndex(t => t[0] === o.th); if (ti < 0 || !thOk(ti)) ti = 0;
+      let ti = THS.findIndex(t => t[0] === o.th); if (ti < 0 || !thOk(ti)) ti = 0; if (trial) ti = Math.max(0, THS.findIndex(t => t[0] === trial));
       const root = document.documentElement; if (ti === 0) root.removeAttribute('data-skin'); else root.setAttribute('data-skin', THS[ti][0]);
-      const b = $('skin-av'); if (b) { b.dataset.av = AVS[ai][0]; const lk = window.__mkt ? window.__mkt.look() : '', rg = lk && window.__lookOf(lk).ring; if (window.__avHtml) b.innerHTML = window.__avHtml(AVS[ai][0], lk, 36, 1); else b.textContent = AVS[ai][0]; b.style.borderColor = rg && rg !== 'rb' ? rg : THS[ti][2]; }
+      const b = $('skin-av'); if (b) { b.dataset.av = AVS[ai][0]; const lk = window.__mkt ? window.__mkt.look() : ''; if (window.__avHtml) b.innerHTML = window.__avHtml(AVS[ai][0], lk, 36, 1); else b.textContent = AVS[ai][0]; b.style.borderColor = THS[ti][2]; b.className = window.__frame ? window.__frame(lk) : ''; }
     }
     function sheet() {
       const old = document.querySelector('.skin-ov'); if (old) old.remove();
       const o = get(), sc = score();
       const cur = AVS.findIndex(a => a[0] === o.av), curT = THS.findIndex(t => t[0] === o.th);
       const ov = document.createElement('div'); ov.className = 'skin-ov';
-      ov.innerHTML = '<div class="skin-bx" role="dialog" aria-label="Profilim"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-weight:900;font-size:18px">🎭 Profilim<div style="font-size:12px;font-weight:700;opacity:.65">★ ' + sc + ' puanın var • ' + unlockedCount() + ' / ' + (AVS.length + THS.filter(t => !t[4]).length) + ' ödül açık</div></div><button type="button" id="sk-x" class="pk-btn alt" style="padding:.5rem .8rem">✕</button></div>' +
+      ov.innerHTML = '<div class="skin-bx" role="dialog" aria-label="Avatar ve tema"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-weight:900;font-size:18px">🎭 Avatar ve tema<div style="font-size:12px;font-weight:700;opacity:.65">★ ' + sc + ' puanın var • ' + unlockedCount() + ' / ' + (AVS.length + THS.filter(t => !t[4]).length) + ' ödül açık</div></div><button type="button" id="sk-x" class="pk-btn alt" style="padding:.5rem .8rem">✕</button></div>' +
         '<h4>Avatar</h4><div class="sk-grid">' + AVS.map((a, i) => { const ok = sc >= a[1]; return '<button type="button" class="sk-it' + (ok ? '' : ' lock') + (i === Math.max(cur, 0) && ok ? ' sel' : '') + '" data-a="' + i + '"><span class="e">' + (ok ? a[0] : '🔒') + '</span><span class="sk-pts">' + (ok ? (i === Math.max(cur, 0) ? 'Seçili' : 'Seç') : a[1] + ' puan') + '</span></button>'; }).join('') + '</div>' +
-        '<h4>Tema</h4><div class="sk-grid">' + THS.map((t, i) => { const ok = thOk(i); return '<button type="button" class="sk-it' + (ok ? '' : ' lock') + (i === Math.max(curT, 0) && ok ? ' sel' : '') + '" data-t="' + i + '"><span class="sk-sw" style="background:' + t[2] + '"></span>' + esc(t[1]) + '<span class="sk-pts">' + (ok ? (i === Math.max(curT, 0) ? 'Seçili' : 'Seç') : t[4] ? '🛍️ Market' : '🔒 ' + t[3] + ' puan') + '</span></button>'; }).join('') + '</div>' +
+        '<h4>Tema</h4><div class="sk-grid">' + THS.map((t, i) => { const ok = thOk(i); return '<button type="button" class="sk-it' + (ok ? '' : ' lock') + (i === Math.max(curT, 0) && ok ? ' sel' : '') + '" data-t="' + i + '">' + thumb(t[0]) + esc(t[1]) + '<span class="sk-pts">' + (ok ? (i === Math.max(curT, 0) ? 'Seçili' : 'Seç') : t[4] ? '🛍️ Market' : '🔒 ' + t[3] + ' puan') + '</span></button>'; }).join('') + '</div>' +
         '<div style="font-size:11px;opacity:.65;margin-top:10px;text-align:center">Puan kazandıkça yeni avatar ve temalar açılır. Avatarını ve kostümünü arkadaşların da görür.</div><button type="button" id="sk-mkt" class="pk-btn" style="width:100%;margin-top:10px;padding:.8rem">🛍️ Kostüm ve rozetler markette</button></div>';
       document.body.appendChild(ov);
       const close = () => ov.remove();
@@ -14868,7 +14874,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function mount() {
       if ($('skin-av')) return apply();
       const pill = $('welcome-rank-pill'); if (!pill || !pill.parentNode) return;
-      const b = document.createElement('button'); b.type = 'button'; b.id = 'skin-av'; b.setAttribute('aria-label', 'Avatar ve tema'); b.onclick = sheet;
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'skin-av'; b.setAttribute('aria-label', 'Profilim'); b.onclick = () => (window.__prof ? window.__prof.open() : sheet());
       pill.parentNode.insertBefore(b, pill); apply();
     }
     // yeni ödül açılınca haber ver
@@ -14889,7 +14895,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     if (typeof _rp === 'function') { window.renderProgressUI = function () { const r = _rp.apply(this, arguments); try { mount(); apply(); } catch (e) { console.error(e); } return r; }; if (window.CloudAuth) window.CloudAuth.renderProgressUI = window.renderProgressUI; }
     mount(); setTimeout(mount, 800); setTimeout(apply, 2500);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') apply(); });
-    window.__skin = { theme: () => document.documentElement.getAttribute('data-skin') || '', setTheme: t => { const x = get(); if (t) x.th = t; else delete x.th; put(x); apply(); }, apply, open: sheet, state: get, unlocked: unlockedCount };
+    window.__skin = { thumb, preview: t => { t = t || null; if (t !== trial) { trial = t; apply(); } }, theme: () => { const o = get(), i = THS.findIndex(t => t[0] === o.th); return i > 0 && thOk(i) ? THS[i][0] : ''; }, setTheme: t => { const x = get(); if (t) x.th = t; else delete x.th; put(x); apply(); }, apply, open: sheet, state: get, unlocked: unlockedCount };
   })();
   </script>
   <!-- ========================================================= -->
@@ -15500,7 +15506,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const owns = id => Object.prototype.hasOwnProperty.call(load().own, id);
     const look = on => { const o = load(); on = on || o.on; return LOOK.map(k => { const i = IT[on[k]]; return i && (on !== o.on || o.own[on[k]] != null) ? i.c : '-'; }).join(''); };
     const dec = x => { const o = {}; LOOK.forEach((k, i) => { const c = String(x || '')[i]; const id = c && c !== '-' && Object.keys(IT).find(j => IT[j].k === k && IT[j].c === c); if (id) o[k] = IT[id]; }); return o; };
-    window.__avHtml = (av, x, s, bare) => { const L = dec(x), r = L.ring && L.ring.r; return '<span class="av2' + (bare ? ' bare' : '') + (r === 'rb' && !bare ? ' rb' : '') + '" style="--s:' + (+s || 40) + 'px' + (r && r !== 'rb' ? ';--rg:' + r : '') + '">' + (L.cape ? L.cape.s : '') + '<i>' + esc(String(av || '🌱').slice(0, 8)) + '</i>' + (L.hat ? L.hat.s : '') + (L.eye ? L.eye.s : '') + '</span>'; };
+    const frm = i => 'frm fr-' + Object.keys(IT).find(k => IT[k] === i);
+    window.__frame = x => { const r = dec(x).ring; return r ? frm(r) : ''; };
+    window.__avHtml = (av, x, s, bare) => { const L = dec(x), r = L.ring && L.ring.r; return '<span class="av2' + (bare ? ' bare' : '') + (r && !bare ? ' ' + frm(L.ring) : '') + '" style="--s:' + (+s || 40) + 'px' + '">' + (L.cape ? L.cape.s : '') + '<i>' + esc(String(av || '🌱').slice(0, 8)) + '</i>' + (L.hat ? L.hat.s : '') + (L.eye ? L.eye.s : '') + '</span>'; };
     window.__lookOf = x => { const L = dec(x); return { badge: L.badge ? L.badge.g : '', title: L.title ? L.title.n : '', ring: L.ring ? L.ring.r : '' }; };
     // ---- kazanma ----
     let pend = [], capHit = false, ft = null;
@@ -15544,7 +15552,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       b('dp'); if (d.res === 'win') b('dw'); save(o); earnDay(d.res === 'lose' ? 3 : d.res === 'draw' ? 5 : 10, 'Düello');
     });
     // ---- market ekranı ----
-    const uid = id => id.replace('ui_', '').replace('kervan', ''), has0 = (o, id) => !!IT[id].free || o.own[id] != null, tryUi = () => { if (window.__ui) window.__ui.preview(tab === 'ui' && sel ? uid(sel) : null); };
+    const uid = id => id.replace('ui_', '').replace('kervan', ''), has0 = (o, id) => !!IT[id].free || o.own[id] != null, tryUi = () => { if (window.__ui) window.__ui.preview(tab === 'ui' && sel ? uid(sel) : null); if (window.__skin && window.__skin.preview) window.__skin.preview(tab === 'theme' && IT[sel] && IT[sel].k === 'theme' ? IT[sel].th : null); };
+    // tema ve çerçevenin uygulamada nasıl duracağı
+    function pvw(i, lk, nm) {
+      if (!i || (i.k !== 'theme' && i.k !== 'ring')) return ''; const a = s => window.__avHtml(myAv(), lk, s), t = '<div class="skp-h">Ön izleme: ' + esc(i.n) + '</div>';
+      if (i.k === 'ring') return t + '<div class="skp frp"><div>' + a(84) + 'Profil</div><div>' + a(46) + 'Ana sayfa</div><div>' + a(34) + 'Sıralama</div></div>';
+      return t + '<div class="skp" data-skin="' + i.th + '"><div class="t">' + a(40) + '<b>' + esc(nm) + '</b></div><div class="c">🌱 Nasara • Mâzî<i>▶ Devam Et</i></div><div class="r"><span>🗺️ Yolculuk</span><span>📚 Tablolar</span></div></div>';
+    }
     const TB = [['kos', 'Kostüm', ['hat', 'eye', 'cape']], ['ui', 'Arayüz', ['ui']], ['ring', 'Çerçeve', ['ring']], ['badge', 'Rozet', ['badge']], ['title', 'Unvan', ['title']], ['theme', 'Tema', ['theme', 'fx']]];
     let tab = 'kos', sel = '', pushed = false;
     const myAv = () => { const b = $('skin-av'); return (b && b.dataset.av) || '🌱'; };
@@ -15557,11 +15571,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (i) { const has = has0(o, sel), w = worn(sel);
         act = '<small>' + (has ? '' : 'Deniyorsun: ') + esc(i.n) + '</small>' + (i.k === 'ui' && window.__ui && window.__ui.pv ? '<button type="button" class="act" data-do="pv">Denemede kullan</button>' : i.free && w ? '<button type="button" class="act" disabled>✓ Kullanıyorsun</button>' : has ? '<button type="button" class="act" data-do="' + (w ? 'off' : 'on') + '">' + (w ? 'Çıkar' : '✓ Tak') + '</button>' : i.e ? '<button type="button" class="act" disabled>' + esc(i.h || 'Satılmaz, kazanılır') + ' • ' + Math.min(i.e[1], i.e[0]()) + '/' + i.e[1] + '</button>' : bal >= i.p ? '<button type="button" class="act" data-do="buy">' + COIN + ' ' + i.p + ' • Satın al</button>' : '<button type="button" class="act" disabled>' + (i.p - bal) + ' Dirhem daha gerekiyor</button>'); }
       const cell = id => { const x = IT[id], has = has0(o, id), w = (has || x.k === 'ui') && worn(id);
-        const v = x.k === 'ui' ? window.__ui.mini(uid(id)) : ['hat', 'eye', 'cape', 'ring'].includes(x.k) ? window.__avHtml(myAv(), look({ [x.k]: id }), 62) : x.k === 'theme' ? '<span class="sw" style="background:' + x.r + '"></span>' : '<span class="' + (x.k === 'title' ? 'un' : 'bg') + '">' + x.g + '</span>';
+        const v = x.k === 'ui' ? window.__ui.mini(uid(id)) : ['hat', 'eye', 'cape', 'ring'].includes(x.k) ? window.__avHtml(myAv(), look({ [x.k]: id }), 62) : x.k === 'theme' ? window.__skin.thumb(x.th) : '<span class="' + (x.k === 'title' ? 'un' : 'bg') + '">' + x.g + '</span>';
         return '<button type="button" class="it' + (sel === id ? ' sel' : '') + (x.e && !has ? ' lk' : '') + '" data-id="' + id + '">' + v + '<b>' + esc(x.n) + '</b><em class="' + (has ? 'ok' : x.e ? 'tx' : bal < x.p ? 'po' : '') + '">' + (has || (w && x.k === 'ui') ? (w ? '✓ Takılı' : x.free ? 'Ücretsiz' : '✓ Sende') : x.e ? Math.min(x.e[1], x.e[0]()) + ' / ' + x.e[1] : COIN + ' ' + x.p) + '</em></button>'; };
       const ks = TB.find(t => t[0] === tab)[2], ids = Object.keys(IT).filter(id => ks.includes(IT[id].k)), buy = ids.filter(id => !IT[id].e), win = ids.filter(id => IT[id].e);
       ov.innerHTML = '<div class="w"><div class="hd"><button type="button" class="bk" data-do="close" aria-label="Geri">←</button><h1>Market</h1><span class="bal" aria-label="' + bal + ' Dirhem">' + COIN + ' ' + bal.toLocaleString('tr-TR') + '</span></div>' +
-        '<div class="me">' + window.__avHtml(myAv(), lk, 96) + '<div style="flex:1;min-width:0"><b>' + esc(nm) + (L.badge ? ' ' + L.badge : '') + '</b>' + (L.title ? '<small style="color:#fcd34d">' + esc(L.title) + '</small>' : '') + act + '</div></div>' +
+        '<div class="me">' + window.__avHtml(myAv(), lk, 96) + '<div style="flex:1;min-width:0"><b>' + esc(nm) + (L.badge ? ' ' + L.badge : '') + '</b>' + (L.title ? '<small style="color:#fcd34d">' + esc(L.title) + '</small>' : '') + act + '</div></div>' + pvw(i, lk, nm) +
         '<div class="tb">' + TB.map(t => '<button type="button" data-tb="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div class="gr' + (tab === 'ui' ? ' ui' : '') + '">' + buy.map(cell).join('') + '</div>' + (win.length ? '<h3>Yalnızca başarıyla kazanılır</h3><div class="gr">' + win.map(cell).join('') + '</div>' : '') +
         (tab === 'kos' ? '<div class="nt">Kostümler en güzel 🦊 🐼 🦁 🐯 avatarlarında durur. Avatarını ana sayfadaki avatar düğmesinden değiştirebilirsin.</div>' : tab === 'ui' ? '<div class="nt">Bir arayüze dokun, bütün ekran hemen o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.</div>' : tab === 'theme' ? '<div class="nt">Puanla açılan diğer temalar ana sayfadaki avatar düğmesinde.</div>' : '') +
         '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Her yeni rütbede Kupa Yolu sandığı (sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
@@ -15592,7 +15606,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function reward(id, amt) { const add = earn('f:' + id, amt, 'Geri bildirim', true); if (add) changed(); return add; }
     const opened = i => load().e['c:' + i] != null;
     function chest(i, amt) { const add = earn('c:' + i, amt, 'Sandık', true); if (add) changed(); return add; }
-    window.__mkt = { opened, chest, reward, open, close, buy, wear, owns, balance: () => balance(), look: () => look(), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
+    window.__mkt = { opened, chest, reward, open, close, buy, wear, owns, balance: () => balance(), look: on => look(on), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
     try { window.__skin.apply(); } catch (e) {}
     setTimeout(settle, 3500); setInterval(chip, 4000); chip();
   })();
@@ -16604,7 +16618,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     const can = () => !!(code() && (role() === 'member' || role() === 'admin') && window.__mkt);
     const score = () => (typeof userProfile !== 'undefined' && userProfile && userProfile.totalScore) || 0;
     // ana sayfa ya da sonuç ekranı açık ve üstte başka pencere yokken
-    window.__calm = () => !document.querySelector('.nt-ov,#lnc-ov,#ky-ov,#mkt-ov,#fb-ov,#fb-note,#sd-ov,.skin-ov,.mey-ov,#siga-gate,#siga-panel') && ['welcome-screen', 'result-screen'].some(id => { const e = $(id); return e && !e.classList.contains('hidden'); });
+    window.__calm = () => !document.querySelector('.nt-ov,#lnc-ov,#ky-ov,#mkt-ov,#fb-ov,#fb-note,#sd-ov,#pf-ov,#cel-ov,.skin-ov,.mey-ov,#siga-gate,#siga-panel') && ['welcome-screen', 'result-screen'].some(id => { const e = $(id); return e && !e.classList.contains('hidden'); });
     // ödül koda ve rütbeye bağlı: kapatıp açarak ya da başka cihazda yeniden denenemez
     function plan(i) {
       let h = 2166136261; for (const ch of code() + '#' + i) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -16710,5 +16724,168 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     html[data-mode] #welcome-screen #welcome-tabs,html[data-mode] #welcome-screen #home-code-btn{display:none!important}
     html[data-mode="study"] #welcome-screen #nt-lb-pill,html[data-mode="game"] #welcome-screen #daily-goal,html[data-mode="game"] #welcome-screen #home-weak-pill{display:none!important}
   </style>
+  <!-- TEMALAR: bütün arayüz renklerini boyar (her arayüzde) • ÇERÇEVELER • PROFİL -->
+  <style id="prof-css">
+    html[data-skin="gece"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="gece"]{--ar-bg:#DCDAFA;--ar-surface:#F8F8FE;--ar-surface-2:#E8E7FC;--ar-ink:#252365;--ar-edge:#2A2773;--ar-line:#BCB9F5;--ar-text:#17173B;--ar-muted:#28256D;--ar-study:#4F46E5;--ar-study-f:#4F46E5;--ar-study-lip:#302C88;--ar-study-t:#3E38B1;--ar-off:#C2BED4;--sk-c:#4F46E5;--sk-t:rgba(79,70,229,.42)}
+    html[data-skin="gece"][data-skin].dark,html.dark .skp[data-skin="gece"]{--ar-bg:#19183F;--ar-surface:#201F56;--ar-surface-2:#28256D;--ar-ink:#0F1022;--ar-edge:#847EED;--ar-line:#302C88;--ar-text:#FBFAFF;--ar-muted:#D1CFF8;--ar-study:#4F46E5;--ar-study-f:#4F46E5;--ar-study-lip:#2D2A7E;--ar-study-t:#BCB9F5;--ar-off:#555074;--bg-main:#19183F;--bg-card:#201F56;--bg-card-hover:#28256D;--border-subtle:#302C88;--sk-c:#4F46E5;--sk-t:rgba(79,70,229,.42)}
+    html[data-skin="gunbatimi"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="gunbatimi"]{--ar-bg:#FBDECE;--ar-surface:#FEF8F5;--ar-surface-2:#FCE9DF;--ar-ink:#602A12;--ar-edge:#6F2F12;--ar-line:#F7C0A3;--ar-text:#331B14;--ar-muted:#692C12;--ar-study:#EA580C;--ar-study-f:#B74508;--ar-study-lip:#6A2C0E;--ar-study-t:#8C370C;--ar-off:#D9C1B3;--sk-c:#EA580C;--sk-t:rgba(234,88,12,.42)}
+    html[data-skin="gunbatimi"][data-skin].dark,html.dark .skp[data-skin="gunbatimi"]{--ar-bg:#381C14;--ar-surface:#502413;--ar-surface-2:#692C12;--ar-ink:#181215;--ar-edge:#F08A55;--ar-line:#863610;--ar-text:#FBFAFF;--ar-muted:#FAD4C0;--ar-study:#EA580C;--ar-study-f:#B74508;--ar-study-lip:#61290F;--ar-study-t:#F7C0A3;--ar-off:#7C543E;--bg-main:#381C14;--bg-card:#502413;--bg-card-hover:#692C12;--border-subtle:#863610;--sk-c:#EA580C;--sk-t:rgba(234,88,12,.42)}
+    html[data-skin="sakura"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="sakura"]{--ar-bg:#F8D4E4;--ar-surface:#FEF6FA;--ar-surface-2:#FAE3ED;--ar-ink:#5A173B;--ar-edge:#691942;--ar-line:#F1ADCB;--ar-text:#301227;--ar-muted:#62183F;--ar-study:#DB2777;--ar-study-f:#CE2570;--ar-study-lip:#761A48;--ar-study-t:#9D1F5A;--ar-off:#D7B9C4;--sk-c:#DB2777;--sk-t:rgba(219,39,119,.42)}
+    html[data-skin="sakura"][data-skin].dark,html.dark .skp[data-skin="sakura"]{--ar-bg:#351229;--ar-surface:#4B1534;--ar-surface-2:#62183F;--ar-ink:#170F1C;--ar-edge:#E668A0;--ar-line:#7D1B4B;--ar-text:#FBFAFF;--ar-muted:#F6C7DC;--ar-study:#DB2777;--ar-study-f:#CE2570;--ar-study-lip:#6C1943;--ar-study-t:#F1ADCB;--ar-off:#784858;--bg-main:#351229;--bg-card:#4B1534;--bg-card-hover:#62183F;--border-subtle:#7D1B4B;--sk-c:#DB2777;--sk-t:rgba(219,39,119,.42)}
+    html[data-skin="okyanus"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="okyanus"]{--ar-bg:#CCE6F4;--ar-surface:#F5FAFD;--ar-surface-2:#DEEFF8;--ar-ink:#083A59;--ar-edge:#074366;--ar-line:#9FD0EA;--ar-text:#092236;--ar-muted:#073F60;--ar-study:#0284C7;--ar-study-f:#0275B0;--ar-study-lip:#06466B;--ar-study-t:#045B8A;--ar-off:#B6C7D0;--sk-c:#0284C7;--sk-t:rgba(2,132,199,.42)}
+    html[data-skin="okyanus"][data-skin].dark,html.dark .skp[data-skin="okyanus"]{--ar-bg:#092539;--ar-surface:#08324D;--ar-surface-2:#073F60;--ar-ink:#0A1421;--ar-edge:#4EA9D8;--ar-line:#064E77;--ar-text:#FBFAFF;--ar-muted:#BDDFF0;--ar-study:#0284C7;--ar-study-f:#0275B0;--ar-study-lip:#064163;--ar-study-t:#9FD0EA;--ar-off:#425F6C;--bg-main:#092539;--bg-card:#08324D;--bg-card-hover:#073F60;--border-subtle:#064E77;--sk-c:#0284C7;--sk-t:rgba(2,132,199,.42)}
+    html[data-skin="altin"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="altin"]{--ar-bg:#F4E8CD;--ar-surface:#FDFAF5;--ar-surface-2:#F8F0DE;--ar-ink:#543C0F;--ar-edge:#61450E;--ar-line:#EBD3A0;--ar-text:#2D2413;--ar-muted:#5B420E;--ar-study:#CA8A04;--ar-study-f:#956604;--ar-study-lip:#573E0C;--ar-study-t:#725008;--ar-off:#D4C8B2;--sk-c:#CA8A04;--sk-t:rgba(202,138,4,.42)}
+    html[data-skin="altin"][data-skin].dark,html.dark .skp[data-skin="altin"]{--ar-bg:#312612;--ar-surface:#463410;--ar-surface-2:#5B420E;--ar-ink:#161415;--ar-edge:#DAAD4F;--ar-line:#74520C;--ar-text:#FBFAFF;--ar-muted:#F1E1BE;--ar-study:#CA8A04;--ar-study-f:#956604;--ar-study-lip:#503A0D;--ar-study-t:#EBD3A0;--ar-off:#74613C;--bg-main:#312612;--bg-card:#463410;--bg-card-hover:#5B420E;--border-subtle:#74520C;--sk-c:#CA8A04;--sk-t:rgba(202,138,4,.42)}
+    html[data-skin="orman"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="orman"]{--ar-bg:#DBE5CF;--ar-surface:#F8FAF5;--ar-surface-2:#E8EEE0;--ar-ink:#243713;--ar-edge:#293F13;--ar-line:#BBCDA4;--ar-text:#172115;--ar-muted:#273C13;--ar-study:#4D7C0F;--ar-study-f:#48750E;--ar-study-lip:#2D4612;--ar-study-t:#395B10;--ar-off:#C1C6B4;--sk-c:#4D7C0F;--sk-t:rgba(77,124,15,.42)}
+    html[data-skin="orman"][data-skin].dark,html.dark .skp[data-skin="orman"]{--ar-bg:#182315;--ar-surface:#1F2F14;--ar-surface-2:#273C13;--ar-ink:#0F1416;--ar-edge:#82A357;--ar-line:#2F4A12;--ar-text:#FBFAFF;--ar-muted:#D1DDC1;--ar-study:#4D7C0F;--ar-study-f:#48750E;--ar-study-lip:#2A4112;--ar-study-t:#BBCDA4;--ar-off:#545D3E;--bg-main:#182315;--bg-card:#1F2F14;--bg-card-hover:#273C13;--border-subtle:#2F4A12;--sk-c:#4D7C0F;--sk-t:rgba(77,124,15,.42)}
+    html[data-skin="lavanta"][data-skin]:not(.dark),html:not(.dark) .skp[data-skin="lavanta"]{--ar-bg:#E5D8FB;--ar-surface:#FAF7FE;--ar-surface-2:#EEE5FD;--ar-ink:#361E68;--ar-edge:#3E2177;--ar-line:#CDB4F8;--ar-text:#1F153D;--ar-muted:#3A2070;--ar-study:#7C3AED;--ar-study-f:#7C3AED;--ar-study-lip:#49268C;--ar-study-t:#602FB7;--ar-off:#C8BCD5;--sk-c:#7C3AED;--sk-t:rgba(124,58,237,.42)}
+    html[data-skin="lavanta"][data-skin].dark,html.dark .skp[data-skin="lavanta"]{--ar-bg:#221641;--ar-surface:#2E1B59;--ar-surface-2:#3A2070;--ar-ink:#121023;--ar-edge:#A375F2;--ar-line:#49268C;--ar-text:#FBFAFF;--ar-muted:#DDCCFA;--ar-study:#7C3AED;--ar-study-f:#7C3AED;--ar-study-lip:#442482;--ar-study-t:#CDB4F8;--ar-off:#604D76;--bg-main:#221641;--bg-card:#2E1B59;--bg-card-hover:#3A2070;--border-subtle:#49268C;--sk-c:#7C3AED;--sk-t:rgba(124,58,237,.42)}
+    html[data-skin].kv body{background-image:none!important;background-color:var(--ar-bg)!important}html.kv #welcome-screen>.kv-top{isolation:isolate}
+    html[data-skin].kv #welcome-screen>.kv-top::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(var(--sk-t),transparent 130%)}html.kv #welcome-screen>.kv-top::after{z-index:2}
+    html[data-skin].kv .hm2-top{background:var(--ar-study-f)!important}html[data-skin].kv .hm2-top>canvas{opacity:.62}
+    html[data-skin].kv #wtab-study.ar-on,html[data-skin].kv :is(button.bg-emerald-600,button.bg-emerald-700,button.bg-emerald-800,.pk-btn:not(.alt),.nt-btn:not(.alt)){background:linear-gradient(var(--ar-study-f),var(--ar-study-lip))!important}
+    html[data-skin].kv #mkt-ov{background:var(--ar-bg)!important}html[data-skin].kv #mkt-ov .nt,html[data-skin].kv #mkt-ov h3{color:var(--ar-text)!important}
+    /* çerçeve: kenarlığın üstüne binen ayrı halka; arayüzlerin kendi kenarlığı onu ezemez */
+    .frm{--fr:conic-gradient(#f8fafc,#94a3b8,#e2e8f0,#64748b,#f1f5f9,#94a3b8,#f8fafc);--fw:max(3px,calc(var(--s,46px)*.09));--fg:rgba(148,163,184,.65)}
+    .frm.fr-altin{--fr:conic-gradient(#fff3b0,#f59e0b,#fde68a,#b45309,#fcd34d,#d97706,#fff3b0);--fg:rgba(245,158,11,.75)}
+    .frm.fr-yakut{--fr:conic-gradient(#fecdd3,#e11d48,#fb7185,#881337,#f43f5e,#9f1239,#fecdd3);--fg:rgba(225,29,72,.7)}
+    .frm.fr-renkli{--fr:conic-gradient(#ef4444,#f59e0b,#84cc16,#06b6d4,#8b5cf6,#ef4444);--fg:rgba(139,92,246,.6)}
+    .av2.frm:not(.bare),:is(#skin-av,.lb-av).frm{overflow:visible!important}.av2.frm:not(.bare){border-color:transparent!important}
+    .av2.frm:not(.bare)::after,#skin-av.frm::after,.lb-av.frm::after{content:'';position:absolute;inset:calc(var(--fw)*-1);padding:var(--fw);border-radius:inherit;background:var(--fr);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none;filter:drop-shadow(0 0 3px var(--fg))}
+    #skin-av{position:relative}#skin-av.frm{border-color:transparent!important;--s:46px}.lb-av.frm{border-color:transparent!important;--s:54px}
+    /* market ön izlemesi */
+    .skp{margin:12px 0 4px;border-radius:18px;padding:12px;background:var(--ar-bg);border:2px solid var(--ar-edge);color:var(--ar-text)}
+    .skp .t{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900}.skp .t>b{flex:1;min-width:0;background:var(--ar-surface);border:2px solid var(--ar-edge);border-radius:10px;padding:8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .skp .c{margin-top:9px;border-radius:14px;padding:12px;background:var(--ar-study-f);border:2px solid var(--ar-edge);color:#fff;font-weight:900;font-size:16px;box-shadow:0 4px 0 var(--ar-study-lip)}.skp .c i{display:block;margin-top:9px;padding:8px;border-radius:10px;background:var(--ar-gold);color:var(--ar-gold-text,#3a2012);text-align:center;font-style:normal;font-size:14px}
+    .skp .r{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.skp .r span{background:var(--ar-surface);border:2px solid var(--ar-edge);border-radius:11px;padding:9px;font-size:12px;font-weight:800;color:var(--ar-text)}
+    .skp-h{font-size:12px;font-weight:900;margin:12px 0 -4px;color:var(--ar-text)}html.kv:not([data-skin]) #mkt-ov .skp-h{color:#FFF3D9}
+    .frp{display:flex;align-items:flex-end;justify-content:space-around;gap:10px;text-align:center;font-size:12px;font-weight:800}.frp>div{display:flex;flex-direction:column;align-items:center;gap:12px}
+    .skt{display:block;width:100%;max-width:96px;margin:0 auto;border-radius:10px;overflow:hidden;line-height:0}.skt svg{width:100%;height:auto}
+    /* profil */
+    html.hm2 #home-hdr{min-height:58px}#skin-av::before{content:'Profil';position:absolute;left:50%;top:100%;transform:translate(-50%,-5px);z-index:2;padding:1px 6px;border-radius:7px;background:var(--ar-study-f,#047857);color:#fff;font-size:9.5px;font-weight:900;line-height:14px;pointer-events:none}#skin-av{overflow:visible!important}
+    #pf-ov{position:fixed;inset:0;z-index:326;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--ar-bg,#fafaf9);color:var(--ar-text,#1c1917)}
+    #pf-ov .w{max-width:30rem;margin:0 auto;padding:12px 14px calc(36px + env(safe-area-inset-bottom))}
+    #pf-ov .x{width:44px;height:44px;border-radius:12px;font-weight:900;font-size:18px;background:var(--ar-surface);border:2px solid var(--ar-edge);color:var(--ar-text)}
+    #pf-ov .top{position:relative;margin-top:10px;padding:24px 14px 16px;border-radius:22px;text-align:center;color:#fff;background:linear-gradient(160deg,var(--ar-study-f),var(--ar-study-lip));border:2px solid var(--ar-edge)}
+    #pf-ov .top h1{font-size:22px;font-weight:900;margin-top:14px;overflow-wrap:anywhere;color:#fff}#pf-ov .top small{display:block;font-size:13px;font-weight:800;color:#fff}#pf-ov .top .ti{color:#fde68a}
+    #pf-ov .bt{display:flex;gap:8px;margin-top:14px}#pf-ov .bt button{flex:1;min-height:46px;border-radius:12px;background:var(--ar-gold);color:var(--ar-gold-text);font-weight:900;font-size:13px}
+    #pf-ov h2{font-size:16px;font-weight:900;margin:20px 0 9px;color:var(--ar-text)}#pf-ov h2 span{float:right;font-size:13px;color:var(--ar-muted)}
+    #pf-ov .g{display:grid;grid-template-columns:1fr 1fr;gap:9px}#pf-ov .g>div,#pf-ov .iv span,#pf-ov .bd>div{background:var(--ar-surface);border:2px solid var(--ar-edge)}
+    #pf-ov .g>div{border-radius:15px;padding:11px 12px}#pf-ov .g small{display:block;font-size:12px;font-weight:800;color:var(--ar-muted)}#pf-ov .g b{display:block;font-size:20px;font-weight:900;margin-top:2px;overflow-wrap:anywhere}#pf-ov .g .wd{grid-column:1/-1}
+    #pf-ov .iv{display:flex;flex-wrap:wrap;gap:8px}#pf-ov .iv span{display:inline-flex;align-items:center;gap:7px;border-radius:12px;padding:6px 11px;font-size:13px;font-weight:800}#pf-ov .iv .on{border-color:var(--ar-gold);box-shadow:0 0 0 2px var(--ar-gold)}#pf-ov .iv u{width:16px;height:16px;border-radius:50%}#pf-ov .iv .av2{margin:-2px 0}
+    #pf-ov .bd{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#pf-ov .bd>div{border-radius:15px;padding:11px 5px;text-align:center;font-size:12px;font-weight:900;line-height:1.25}
+    #pf-ov .bd i{display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 7px;border-radius:50%;font-style:normal;font-size:28px;background:radial-gradient(circle at 35% 30%,#fff7d6,#fbbf24 60%,#b45309);box-shadow:0 0 0 3px #fde68a,0 3px 7px rgba(0,0,0,.35)}
+    #pf-ov .bd small{display:block;font-size:11px;font-weight:700;color:var(--ar-muted);margin-top:3px}#pf-ov .bd .no{border-style:dashed}#pf-ov .bd .no i{filter:grayscale(1);opacity:.5}#pf-ov .bd em{display:block;height:6px;margin:6px 8px 0;border-radius:6px;background:var(--ar-surface-2);overflow:hidden}#pf-ov .bd em u{display:block;height:100%;background:var(--ar-gold)}
+  </style>
+  <script>
+  // ===== PROFİL, ROZETLER, SORU SÜRESİ =====
+  (function () {
+    const $ = id => document.getElementById(id), DAY = 864e5;
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const code = () => (window.__sigaCode && window.__sigaCode.get()) || '';
+    const role = () => { try { return sessionStorage.getItem('siga_role') || ''; } catch (e) { return ''; } };
+    const KEY = () => 'siga_prof_v1_' + (code() || 'yerel'), up = () => (typeof userProfile !== 'undefined' && userProfile) || {};
+    let dev = 'x'; try { dev = localStorage.getItem('siga_dev') || 'x'; } catch (e) {}
+    // q/t/p: cihaz başına soru, saniye, kusursuz test • f: ilk kullanım • bs: en uzun seri • b: rozet {ad: zaman} • l: liderlik {s: başlangıç, t: son bakış, b: en uzun gün}
+    const ob = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+    const parse = v => { let o = {}; try { o = ob(typeof v === 'string' ? JSON.parse(v || '{}') : v); } catch (e) {} const l = ob(o.l); return { q: ob(o.q), t: ob(o.t), p: ob(o.p), b: ob(o.b), f: +o.f || 0, bs: +o.bs || 0, l: { s: +l.s || 0, t: +l.t || 0, b: +l.b || 0 } }; };
+    const raw = () => { try { return localStorage.getItem(KEY()); } catch (e) { return null; } };
+    const load = () => parse(raw()), save = o => { try { localStorage.setItem(KEY(), JSON.stringify(o)); } catch (e) {} };
+    const sum = o => Object.values(o).reduce((a, v) => a + (+v || 0), 0);
+    function merge(a, b) {
+      const A = parse(a), B = parse(b), mx = (x, y) => { const o = Object.assign({}, x); Object.keys(y).forEach(k => { o[k] = Math.max(+o[k] || 0, +y[k] || 0); }); return o; };
+      const bd = Object.assign({}, B.b); Object.keys(A.b).forEach(k => { bd[k] = Math.min(+A.b[k] || 0, +bd[k] || Infinity); });
+      const n = A.l.t >= B.l.t ? A.l : B.l;
+      return JSON.stringify({ q: mx(A.q, B.q), t: mx(A.t, B.t), p: mx(A.p, B.p), b: bd, f: Math.min(A.f || Infinity, B.f || Infinity) || 0, bs: Math.max(A.bs, B.bs), l: { s: n.s, t: n.t, b: Math.max(A.l.b, B.l.b) } });
+    }
+    const perfect = r => !!r && !r.partial && (+r.total || 0) >= 5 && (+r.correct || 0) >= +r.total;
+    const days = () => Object.keys(ob(up().dailyLog)).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && up().dailyLog[k] > 0).sort();
+    function sync() { // eldeki kayıtlardan ilk kullanım, en uzun seri ve (ilk seferde) eski kusursuz testler
+      const o = load(), first = raw() == null, H = typeof quizHistory !== 'undefined' && Array.isArray(quizHistory) ? quizHistory : [];
+      const D = days(), at = k => new Date(k + 'T12:00:00').getTime(), c = [o.f || Date.now()].concat(H.map(h => +h.createdAt || 0), D.length ? [at(D[0])] : []).filter(x => x > 1.7e12); o.f = Math.min(...c, Date.now());
+      if (first) o.p.eski = H.filter(h => !/\(yarım\)$/.test(h.mode || '') && perfect(h)).length;
+      let run = 0, prev = 0; D.forEach(k => { const t = at(k); run = prev && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; prev = t; o.bs = Math.max(o.bs, run); });
+      o.bs = Math.max(o.bs, window.__streakDays ? window.__streakDays() : 0); save(o); return o;
+    }
+    // ---- soru başına süre: soru ekrana gelince başlar, cevapla biter; duraklatılan ve ekrandan çıkılan sorular sayılmaz ----
+    let t0 = 0; const stop = () => { t0 = 0; };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') stop(); });
+    const wrap = (n, f) => { const o = window[n]; if (typeof o === 'function') window[n] = f(o); };
+    wrap('renderQuestion', o => function () { const r = o.apply(this, arguments); t0 = Date.now(); return r; });
+    wrap('togglePause', o => function () { stop(); return o.apply(this, arguments); });
+    wrap('handleAnswer', o => function () {
+      const was = answered, s = t0, r = o.apply(this, arguments);
+      if (!was && answered && s && gameMode !== 'team') { const d = (Date.now() - s) / 1000; t0 = 0; if (d > 0 && d <= 180) { const x = load(); x.q[dev] = (+x.q[dev] || 0) + 1; x.t[dev] = Math.round(((+x.t[dev] || 0) + d) * 10) / 10; if (raw() == null) sync(); const y = load(); y.q = x.q; y.t = x.t; save(y); } }
+      return r;
+    });
+    const avg = () => { const o = load(), n = sum(o.q); return { n, s: n ? sum(o.t) / n : 0 }; };
+    function speed() {
+      const h = $('time-card'); if (!h) return; let el = $('spd-card'); if (!el) { el = document.createElement('div'); el.id = 'spd-card'; h.after(el); } const a = avg();
+      el.innerHTML = '<div class="p-4 rounded-2xl border border-stone-200 bg-white" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div class="text-sm font-extrabold text-stone-900">⚡ Soru çözme ortalaman</div><div class="text-[11px] font-bold text-stone-500">' + (a.n ? a.n.toLocaleString('tr-TR') + ' soruya göre' : 'Quiz çözdükçe burada görünecek') + '</div></div><div class="text-2xl font-extrabold text-stone-900">' + (a.n ? a.s.toFixed(1).replace('.', ',') + ' sn' : '—') + '</div></div>';
+    }
+    // ---- rozetler ----
+    const V = {
+      uye: o => Math.floor((Date.now() - o.f) / DAY), seri: o => o.bs, lider: o => o.l.b, quiz: () => +up().totalQuizzes || 0, kus: o => perf(o), dogru: () => +up().totalCorrect || 0, saat: () => Math.floor((window.__time ? window.__time.stats().total : 0) / 3600)
+    };
+    const perf = o => Math.min(sum(o.p), +up().totalQuizzes || 0);
+    const B = [
+      ['uye30', '🌿', '1 aylık kullanıcı', 'uye', 30, 'gün'], ['uye180', '🌳', '6 aylık kullanıcı', 'uye', 182, 'gün'], ['uye365', '🎂', '1 yıllık kullanıcı', 'uye', 365, 'gün'],
+      ['seri7', '🔥', '7 günlük seri', 'seri', 7, 'gün'], ['seri30', '☄️', '30 günlük seri sahibi', 'seri', 30, 'gün'], ['seri100', '🌋', '100 günlük seri sahibi', 'seri', 100, 'gün'],
+      ['lider7', '🥇', '1 haftalık lider', 'lider', 7, 'gün'], ['lider30', '🏆', '1 aylık lider', 'lider', 30, 'gün'], ['lider180', '👑', '6 aylık lider', 'lider', 182, 'gün'],
+      ['quiz10', '🎯', '10 quiz', 'quiz', 10, 'quiz'], ['quiz250', '🎖️', '250 quiz', 'quiz', 250, 'quiz'], ['quiz1000', '🏛️', '1000 quiz', 'quiz', 1000, 'quiz'],
+      ['kus1', '✨', 'İlk kusursuz quiz', 'kus', 1, 'quiz'], ['kus25', '💫', '25 kusursuz quiz', 'kus', 25, 'quiz'], ['kus100', '💎', '100 kusursuz quiz', 'kus', 100, 'quiz'],
+      ['dogru1000', '📗', '1000 doğru cevap', 'dogru', 1000, 'doğru'], ['dogru10000', '📚', '10.000 doğru cevap', 'dogru', 10000, 'doğru'], ['saat24', '⏳', '24 saat çalışma', 'saat', 24, 'saat']
+    ];
+    let news = [];
+    function award() { // rozet bir kez kazanılır, geri alınmaz
+      const o = sync(); let n = 0; B.forEach(b => { if (o.b[b[0]] || V[b[3]](o) < b[4]) return; o.b[b[0]] = Date.now(); news.push(b); n++; }); if (n) save(o); return o;
+    }
+    function tell() {
+      if (!news.length || role() !== 'member' || !window.__calm || !window.__calm() || $('cel-ov') || $('pf-ov') || !window.__cel) return;
+      const l = news; news = []; window.__cel.show({ ic: l[l.length - 1][1], t: l.length > 1 ? l.length + ' rozet kazandın!' : 'Yeni rozet!', s: l.map(b => b[2]).slice(0, 4).join(', ') + (l.length > 4 ? '…' : ''), btn: 'Profilime Git', act: () => open() });
+    }
+    // ---- liderlik: toplam puanda birinci olduğu süre. Uygulama açıkken günde bir kez tek belge okunur ----
+    async function leader(force) {
+      const f = window.__sigaFB, c = code(), o = load(); if (!c || !f || !f.apiKey || role() !== 'member' || !(up().totalScore > 0) || (window.__featOff && window.__featOff('rank')) || (!force && Date.now() - o.l.t < 20 * 36e5)) return;
+      try {
+        const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents:runQuery?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'leaderboard' }], orderBy: [{ field: { fieldPath: 'tot' }, direction: 'DESCENDING' }], limit: 1 } }) });
+        if (!r.ok) return; const d = ((await r.json())[0] || {}).document; if (!d || code() !== c) return;
+        const me = await window.__lbId(c), top = d.name.split('/').pop() === me || +((d.fields.tot || {}).integerValue || 0) < up().totalScore;
+        lead(top, Date.now());
+      } catch (e) {}
+    }
+    function lead(top, now) { // iki bakış arası 10 günü geçerse süre baştan başlar
+      const o = load(); if (raw() == null) sync(); const x = load(), l = o.l;
+      if (!top) l.s = 0; else { if (!l.s || now - l.t > 10 * DAY) l.s = now; l.b = Math.max(l.b, Math.floor((now - l.s) / DAY)); } l.t = now; x.l = l; save(x); award();
+    }
+    // ---- profil ekranı ----
+    const bestVerb = () => { let b = null; Object.entries(ob(up().verbStats)).forEach(([id, s]) => { const v = window.VERBS && window.VERBS[id]; if (v && s && s.correct > 0 && (!b || s.correct > b.c)) b = { v, c: s.correct }; }); return b; };
+    const span = d => d >= 365 ? Math.floor(d / 365) + ' yıl' + (Math.floor(d % 365 / 30) ? ' ' + Math.floor(d % 365 / 30) + ' ay' : '') : d >= 30 ? Math.floor(d / 30) + ' ay' : Math.max(1, d) + ' gün';
+    function open() {
+      close(); const o = award(), M = window.__mkt, st = M ? M.state() : { own: {}, on: {} }, IT = (M && M.items) || {}, u = up(), nf = n => (+n || 0).toLocaleString('tr-TR'), av = ($('skin-av') || { dataset: {} }).dataset.av || '🌱', lk = M ? M.look() : '', L = window.__lookOf ? window.__lookOf(lk) : {};
+      let nm = ''; try { nm = window.__sigaName.get(code()) || ''; } catch (e) {} const lv = getLevelInfo(u.totalScore || 0), bv = bestVerb(), got = B.filter(b => o.b[b[0]]).length, tile = (t, v, w) => '<div' + (w ? ' class="wd"' : '') + '><small>' + t + '</small><b>' + v + '</b></div>';
+      const th = window.__skin && window.__skin.theme(), inv = Object.keys(IT).filter(id => st.own[id] != null).map(id => { const i = IT[id], on = i.k === 'theme' ? th === i.th : st.on[i.k] === id, g = ['hat', 'eye', 'cape', 'ring'].includes(i.k) ? window.__avHtml(av, M.look({ [i.k]: id }), 30) : i.k === 'theme' ? '<u style="background:' + i.r + '"></u>' : i.k === 'ui' ? '🖼️' : i.g || '';
+        return '<span class="' + (on ? 'on' : '') + '">' + g + esc(i.n) + '</span>'; });
+      const ov = document.createElement('div'); ov.id = 'pf-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Profilim');
+      ov.innerHTML = '<div class="w"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="x" data-p="x" aria-label="Kapat">✕</button><b style="font-size:19px;font-weight:900">Profilim</b></div>' +
+        '<div class="top">' + window.__avHtml(av, lk, 104) + '<h1>' + esc(nm || 'Oyuncu') + (L.badge ? ' ' + L.badge : '') + '</h1>' + (L.title ? '<small class="ti">' + esc(L.title) + '</small>' : '') + '<small>' + esc(lv.label) + '</small><div class="bt"><button type="button" data-p="skin">🎭 Avatar ve tema</button><button type="button" data-p="cup">🏆 Kupa Yolu</button><button type="button" data-p="mkt">🛍️ Market</button></div></div>' +
+        '<h2>Bilgilerim</h2><div class="g">' + tile('⏱️ Uygulamada geçen süre', window.__time ? window.__time.fmt(window.__time.stats().total) : '—') + tile('★ Toplam puan', nf(u.totalScore)) + tile('🎯 Toplam quiz', nf(u.totalQuizzes)) + tile('✨ Kusursuz quiz', nf(perf(o))) + tile('💪 En çok doğru yaptığın fiil', bv ? '<span dir="rtl" class="arabic-text">' + esc(bv.v.arRoot) + '</span> ' + esc(bv.v.name) + ' <span style="font-size:14px">• ' + nf(bv.c) + ' doğru</span>' : 'Henüz yok', 1) + tile('🪙 Dirhem', nf(M ? M.balance() : 0)) + tile('🔥 En uzun seri', o.bs + ' gün') + tile('📅 Kullanım süresi', span(V.uye(o)), 1) + '</div>' +
+        '<h2>Rozetlerim <span>' + got + ' / ' + B.length + '</span></h2><div class="bd">' + B.slice().sort((a, b) => (o.b[b[0]] ? 1 : 0) - (o.b[a[0]] ? 1 : 0)).map(b => { const w = o.b[b[0]], v = Math.min(b[4], V[b[3]](o)); return '<div class="' + (w ? '' : 'no') + '"><i>' + b[1] + '</i>' + b[2] + (w ? '<small>' + new Date(w).toLocaleDateString('tr-TR') + '</small>' : '<em><u style="width:' + Math.round(v / b[4] * 100) + '%"></u></em><small>' + nf(v) + ' / ' + nf(b[4]) + ' ' + b[5] + '</small>') + '</div>'; }).join('') + '</div>' +
+        '<h2>Envanterim <span>' + inv.length + ' parça</span></h2>' + (inv.length ? '<div class="iv">' + inv.join('') + '</div>' : '<p style="font-size:14px;font-weight:700">Henüz bir şey almadın. Dirhem’lerinle marketten seçebilirsin.</p>') + '</div>';
+      document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden'; news = [];
+      ov.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; close(); const p = b.dataset.p; if (p === 'skin') window.__skin.open(); if (p === 'cup') window.openRankPopup(); if (p === 'mkt') M && M.open(); };
+    }
+    function close() { const e = $('pf-ov'); if (e) { e.remove(); document.documentElement.style.overflow = ''; } }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); document.addEventListener('siga:screen', close);
+    function hook() {
+      if (!window.CloudAuth || !window.CloudAuth.__mk) return setTimeout(hook, 100); if (window.CloudAuth.__pf) return; window.CloudAuth.__pf = true; const o = window.CloudAuth.saveQuizResult;
+      window.CloudAuth.saveQuizResult = async function (r) { try { if (raw() == null) sync(); if (perfect(r)) { const x = load(); x.p[dev] = (+x.p[dev] || 0) + 1; save(x); } } catch (e) { console.error(e); } const out = await o.apply(this, arguments); try { award(); } catch (e) {} return out; };
+    }
+    hook(); setTimeout(() => { if (code()) award(); leader(); }, 9000); setInterval(tell, 3000); setInterval(() => { if (document.visibilityState === 'visible') leader(); }, 30 * 60e3);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { leader(); if (code()) award(); } });
+    window.__prof = { open, close, merge, avg, speed, award, lead, leader, state: load, badges: B, wipe: () => { const o = load(); o.q = {}; o.t = {}; o.p = {}; save(o); } };
+    speed();
+  })();
+  </script>
 </body>
 </html>

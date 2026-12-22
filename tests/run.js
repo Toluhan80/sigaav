@@ -357,6 +357,36 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await q.evaluate(() => openRankPopup()); await q.waitForTimeout(300);
     ok('kupa yolunda açılmamış ve açılmış sandık', await q.evaluate(() => !!document.querySelector('#ky-ov [data-chest="1"]') && !document.querySelector('#ky-ov [data-chest="2"]') && /Sandık açıldı/.test(document.getElementById('ky-ov').textContent)));
     ok('sandık/mod: hata yok', !qerr.length, qerr.join('|')); await sx.close(); }
+  console.log('Profil, rozet, tema, çerçeve');
+  { const px = await b.newContext({ viewport: { width: 390, height: 800 } }); await px.addInitScript(() => sessionStorage.setItem('siga_role', 'member')); const lq = [];
+    await px.route(/^https?:/, r => { const u = r.request().url(), d = r.request().postData() || ''; if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }); if (/runQuery/.test(u) && /"tot"/.test(d)) { lq.push(d); return r.fulfill({ contentType: 'application/json', body: JSON.stringify([{ document: { name: 'x/leaderboard/baska', fields: { tot: { integerValue: '50' } } } }]) }); } return r.fulfill({ status: 404, body: '' }); });
+    const q = await px.newPage(); const perr = []; q.on('pageerror', e => perr.push(e.message)); await q.goto('https://app.test/'); await q.waitForTimeout(1200);
+    await q.evaluate(() => { sessionStorage.setItem('siga_role', 'member'); __sigaCode.set('ASLAN-KALEM-4321'); __sigaName.set('ASLAN-KALEM-4321', 'Ali Veli'); ['siga_lb_name_ok_', 'siga_nm_warn_v1_'].forEach(k => localStorage.setItem(k + 'ASLAN-KALEM-4321', '1')); document.getElementById('siga-gate')?.remove(); });
+    await q.waitForTimeout(2500); const clean = () => q.evaluate(() => document.querySelectorAll('.nt-ov,#cel-ov').forEach(e => e.remove()));
+    await clean(); await q.evaluate(() => document.getElementById('lnc-s')?.click()); await q.waitForTimeout(600); await clean();
+    await q.evaluate(() => { const k = 'siga_mkt_v1_ASLAN-KALEM-4321', o = JSON.parse(localStorage.getItem(k) || '{}'); o.e = Object.assign({ seed: 3000 }, o.e, { seed: 3000 }); localStorage.setItem(k, JSON.stringify(o)); });
+    const bg = () => q.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ar-bg').trim() + getComputedStyle(document.body).backgroundColor); const bg0 = await bg();
+    await q.evaluate(() => __mkt.open('theme', 't_lavanta')); await q.waitForTimeout(300); const bg1 = await bg();
+    ok('tema markette denenir ve ön izlemesi görünür', bg1 !== bg0 && await q.evaluate(() => document.querySelectorAll('#mkt-ov .skt').length === 2 && !!document.querySelector('#mkt-ov .skp[data-skin="lavanta"]') && __skin.theme() === ''));
+    await q.evaluate(() => __mkt.close()); await q.waitForTimeout(300); ok('almadan çıkınca eski tema döner', await bg() === bg0);
+    ok('alınan tema bütün arayüzü boyar', await q.evaluate(() => __mkt.buy('t_lavanta')) && await bg() === bg1 && await q.evaluate(() => ['', 'arena', 'saha', 'blok', 'murekkep'].every(u => { const R = document.documentElement; if (u) R.setAttribute('data-ui', u); else R.removeAttribute('data-ui'); R.classList.toggle('kv', !u); const v = getComputedStyle(R).getPropertyValue('--ar-bg').trim(); return v === '#E5D8FB'; })));
+    await q.evaluate(() => { document.documentElement.removeAttribute('data-ui'); document.documentElement.classList.add('kv'); __mkt.open('ring', 'altin'); }); await q.waitForTimeout(200);
+    ok('çerçeve ön izlemesi üç yerde görünür', await q.evaluate(() => document.querySelectorAll('#mkt-ov .frp .av2.fr-altin').length === 3));
+    await q.evaluate(() => { __mkt.buy('altin'); __mkt.close(); }); await q.waitForTimeout(200);
+    ok('çerçeve ana sayfadaki avatarda', await q.evaluate(() => { const e = document.getElementById('skin-av'), s = getComputedStyle(e, '::after'); return e.classList.contains('fr-altin') && /conic/.test(s.backgroundImage) && getComputedStyle(e).overflow === 'visible'; }));
+    const tm = await q.evaluate(async () => { const real = Date.now; let sh = 0; Date.now = () => real() + sh; startQuiz(5); const n = questions.length; for (let i = 0; i < n; i++) { sh += 8000; timerDeadlineMs = 0; handleAnswer(questions[currentIdx].correctIdx); nextQuestion(); } await new Promise(r => setTimeout(r, 500)); Date.now = real; return { n, a: __prof.avg(), p: Object.values(__prof.state().p).reduce((x, y) => x + y, 0), c: correctCount }; });
+    ok('soru süresi ölçülür, kusursuz quiz sayılır', tm.n === 5 && tm.a.n === 5 && tm.a.s >= 8 && tm.a.s < 8.6 && tm.p === 1, JSON.stringify(tm));
+    await q.evaluate(() => { openProgressScreen(); }); ok('İlerleme’de saniye ortalaması', await q.evaluate(() => /8,\d sn/.test(document.getElementById('spd-card').textContent) && /5 soruya göre/.test(document.getElementById('spd-card').textContent)));
+    await q.evaluate(() => { goToHome(); document.querySelectorAll('.nt-ov,#cel-ov,#sd-ov').forEach(e => e.remove()); userProfile.dailyLog = {}; for (let i = 0; i < 31; i++) { const d = new Date(Date.now() - (i + 340) * 864e5); userProfile.dailyLog[d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')] = 5; } });
+    await q.evaluate(() => { const N = Date.now(); for (let i = 190; i >= 0; i -= 5) __prof.lead(true, N - i * 864e5); });
+    const bd = await q.evaluate(() => Object.keys(__prof.award().b)); ok('1 yıllık, 30 gün seri, 6 aylık lider rozetleri', ['uye365', 'seri30', 'lider180', 'kus1'].every(k => bd.includes(k)) && !bd.includes('seri100'), bd.join());
+    ok('ara 10 günü aşınca liderlik baştan sayılır, rozet kalır', await q.evaluate(() => { const N = Date.now(); __prof.lead(true, N + 20 * 864e5); const o = __prof.state(); return o.l.s === N + 20 * 864e5 && !!o.b.lider180; }));
+    const n0 = lq.length; await q.evaluate(() => { userProfile.totalScore = 900; return __prof.leader(true); }); ok('liderlik tek belge okur', lq.length === n0 + 1 && /"limit":1/.test(lq[n0]) && await q.evaluate(() => __prof.state().l.s > 0));
+    await q.waitForTimeout(300); await clean(); await q.evaluate(() => document.querySelectorAll('#sd-ov').forEach(e => e.remove())); await q.click('#skin-av'); await q.waitForTimeout(300);
+    const pt = await q.evaluate(() => document.getElementById('pf-ov').textContent); ok('profilde istenen bilgiler var', ['Ali Veli', 'Uygulamada geçen süre', 'Toplam puan', 'Toplam quiz', 'Kusursuz quiz', 'En çok doğru yaptığın fiil', 'Envanterim', 'Altın çerçeve', 'Lavanta', '6 aylık lider'].every(x => pt.includes(x)), pt.slice(0, 300));
+    ok('profilde hata bilgisi yok', !/zorlan|yanlış|hata/i.test(pt)); await q.click('#pf-ov [data-p="x"]');
+    ok('profil yedekte, birleşince sayılar iki katına çıkmaz', await q.evaluate(() => { const v = __backup.buildBackup().extra.prof; return !!v && JSON.stringify(JSON.parse(__prof.merge(v, v)).p) === JSON.stringify(JSON.parse(v).p); }));
+    ok('profil: hata yok', !perr.length, perr.join('|')); await px.close(); }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });
