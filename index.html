@@ -8929,28 +8929,27 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       <div class="text-5xl">📱</div><h2 class="text-2xl font-extrabold">Canlı Oyun</h2>
       <p class="text-sm text-stone-600">Çocuklar kendi telefonundan katılır. Her çocuk kendi adını yazarak katılır; adı yalnızca bu oyun boyunca öğretmen ekranında görünür.</p>
       <div class="grid sm:grid-cols-2 gap-3">
-        <button id="lv-host-ind" type="button" class="p-5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-left"><div class="font-extrabold text-emerald-900">👤 Bireysel Oyun Kur</div><div class="text-xs text-stone-600 mt-1">Herkes kendi adına yarışır, kişisel sıralama çıkar.</div></button>
-        <button id="lv-host-team" type="button" class="p-5 rounded-2xl border-2 border-sky-300 bg-sky-50 text-left"><div class="font-extrabold text-sky-900">👥 Takımlı Oyun Kur</div><div class="text-xs text-stone-600 mt-1">Sınıf takımlara bölünür veya tek takım olur.</div></button>
+        <button id="lv-host" type="button" class="p-5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-left sm:col-span-2"><div class="font-extrabold text-emerald-900">🎮 Oyun Kur</div><div class="text-xs text-stone-600 mt-1">Oyunu seç, PIN oluştur, herkes telefonundan katılsın.</div></button>
         <button id="lv-wheel" type="button" class="p-5 rounded-2xl border-2 border-violet-300 bg-violet-50 text-left sm:col-span-2"><div class="font-extrabold text-violet-900">🎡 Arkadaş Odası (çarkla başkan seç)</div><div class="text-xs text-stone-600 mt-1">Yönetici olmadan: arkadaşlar odaya girer, çark bir başkan seçer, başkan oyunu kurar.</div></button>
         <button id="lv-join" type="button" class="p-5 rounded-2xl border-2 border-amber-300 bg-amber-50 text-left sm:col-span-2"><div class="font-extrabold text-amber-900">🙋 Oyuna Katıl</div><div class="text-xs text-stone-600 mt-1">Telefonundan PIN'i yazıp katıl.</div></button>
       </div></div>`);
-    $('lv-host-ind').onclick = () => hostSetup('ind'); $('lv-host-team').onclick = () => hostSetup('team'); $('lv-join').onclick = () => joinView('');
+    $('lv-host').onclick = () => hostSetup(); $('lv-join').onclick = () => joinView('');
     $('lv-wheel').onclick = () => { if (window.__sigaWheel) window.__sigaWheel.open(); };
   };
   window.openLiveJoin = function (pin) { show(); leave(true); autoJoin = !!pin; joinView(pin || ''); autoJoin = false; };
 
   // ================= HOST =================
   let liveVerb = 'all', liveAway = 'warn', gameKind = 'rr', rrMin = 5, phoneOnly = true, towerMode = false, ckMode = false, ttMode = false, twN = 3, liveEasy = false, liveScope = '';
-  function hostSetup(grp) {
-    window.__revQs = null; role = 'host'; grp = grp === 'ind' ? 'ind' : 'team';
+  function hostSetup() {
+    window.__revQs = null; role = 'host';
     const modes = TEST_MODES.filter(m => m.id !== 'siga_builder');
     set(`<div class="max-w-xl mx-auto space-y-4">
-      <h2 class="text-xl font-extrabold text-center">👩‍🏫 ${grp === 'ind' ? '👤 Bireysel' : '👥 Takımlı'} Canlı Oyun Kur</h2>
+      <h2 class="text-xl font-extrabold text-center">🎮 Oyun Kur</h2>
       <label class="block text-xs font-bold text-stone-600">Test türü
         <select id="lh-mode" class="mt-1 w-full p-3 rounded-xl border border-stone-300 bg-white text-sm font-bold">${modes.map(m => `<option value="${m.id}" ${m.id === selectedTestMode ? 'selected' : ''}>${m.icon} ${m.title}</option>`).join('')}</select></label>
       <div class="block text-xs font-bold text-stone-600">Oyun türü
         <div id="lh-game-cards" class="mt-1.5 space-y-3"></div>
-        <select id="lh-game" style="display:none" class="mt-1 w-full p-3 rounded-xl border border-stone-300 bg-white text-sm font-bold"><optgroup label="👤 BİREYSEL — herkes kendi adına yarışır"><option value="tt" selected>💎 Hazine Sandığı — 3 soru çöz, hazine avına dal, sandığını doldur</option></optgroup><optgroup label="👥 TAKIMLI — sınıf takımlara bölünür"><option value="rr">🤖 Robot Run — tüm sınıf tek takım, ortak robottan kaçar</option><option value="tower">🧱 Tallest Tower — takımlar blok ekleyip en yüksek kuleyi kurar</option><option value="ck">♜ Krallıklar Savaşı — iki krallık bayrak dikip kale kuşatır</option></optgroup></select><div id="lh-kind" class="mt-1.5 text-xs font-extrabold"></div></div>
+        <select id="lh-game" style="display:none" class="mt-1 w-full p-3 rounded-xl border border-stone-300 bg-white text-sm font-bold"><option value="tt" selected>💎 Hazine Sandığı — 3 soru çöz, hazine avına dal, sandığını doldur</option><option value="rr">🤖 Robot Run — tüm sınıf tek takım, ortak robottan kaçar</option><option value="tower">🧱 Tallest Tower — takımlar blok ekleyip en yüksek kuleyi kurar</option><option value="ck">♜ Krallıklar Savaşı — iki krallık bayrak dikip kale kuşatır</option></select><div id="lh-kind" class="mt-1.5 text-xs font-extrabold"></div></div>
       <div id="lh-rr-box" class="hidden"><label class="block text-xs font-bold text-stone-600">Toplam oyun süresi
           <select id="lh-total" class="mt-1 w-full p-3 rounded-xl border border-stone-300 bg-white text-sm font-bold"><option value="3">3 dakika</option><option value="5" selected>5 dakika</option><option value="7">7 dakika</option></select></label>
         <div id="lh-tw-box" class="hidden mt-2"><label class="block text-xs font-bold text-stone-600">Takım sayısı<select id="lh-tw-n" class="mt-1 w-full p-3 rounded-xl border border-stone-300 bg-white text-sm font-bold"><option value="2">2 takım</option><option value="3" selected>3 takım</option><option value="4">4 takım</option></select></label></div><div id="lh-rr-hint" class="text-xs text-stone-500 mt-1.5">Ekip 3 ortak canla başlar. Herkes kendi hızında çözer; 3 doğruda Boost basılı tutulur.</div></div>
@@ -8991,17 +8990,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       $('lh-hint').textContent = muh ? 'Emsile-i Muhtelife çekim grubuna bağlı değildir.' : mode === 'ayet_hadis' ? 'Ayet & Hadis soruları fiile göre seçilir; çekim grubu uygulanmaz.' : '';
     };
     $('lh-mode').onchange = fillVerbs; fillVerbs(); planInit();
-    const syncGame = () => { const gv = $('lh-game').value, rr = gv === 'rr' || gv === 'tower' || gv === 'ck' || gv === 'tt', tw = gv === 'tower'; const team = rr && gv !== 'tt', kb = $('lh-kind'); if (kb) { kb.textContent = team ? (gv === 'rr' ? '👥 Takımlı oyun — bütün sınıf tek takım' : gv === 'ck' ? '👥 Takımlı oyun — sınıf 2 krallığa bölünür' : '👥 Takımlı oyun — sınıf takımlara bölünür') : (gv === 'tt' ? '👤 Bireysel oyun — herkes kendi sandığını doldurur, sonunda kişisel sıralama çıkar' : '👤 Bireysel oyun — herkes kendi adına yarışır, sonunda kişisel sıralama çıkar'); kb.style.color = team ? 'var(--lh-t,#1d4ed8)' : 'var(--lh-i,#15803d)'; } $('lh-tw-box').classList.toggle('hidden', !tw); $('lh-rr-hint').textContent = gv === 'tt' ? 'Herkes kendi hızında çözer. Her 3 soruda telefon hazine avına dönüşür: doğru sayısı dalış süresini (4–10 sn) ve taşların değerini belirler. Uçan taşlara dokunarak toplanır, mayın 3 hazine götürür. Süre bitince en çok hazinesi olan kazanır.' : gv === 'ck' ? 'Sınıf rastgele iki krallığa bölünür. Takımın doğru cevapları dolunca hakkı kazanan oyuncu telefonundan, kendi topraklarına bitişik boş bir kareye bayrak diker. Bir bölgeyi tamamen çevirirsen içi senin olur; rakibin kalesini çevirirsen turu ve kupayı alırsın. Süre bitince en çok kupa kazanır.' : tw ? 'Sınıf rastgele takımlara bölünür. Her doğru cevap takımın kulesine blok ekler; 3 doğru üst üste altın blok (+2) getirir. Takım 3 yanlış yapınca üstteki blok düşer. Süre bitince en yüksek kule kazanır.' : 'Ekip 3 ortak canla başlar. Herkes kendi hızında çözer; 3 doğruda Boost basılı tutulur.'; $('lh-rr-box').classList.toggle('hidden', !rr); $('lh-cd').classList.toggle('hidden', rr); $('lh-sm-box').classList.toggle('hidden', rr); };
-    const GCARDS = [['tt', '💎', 'Hazine Sandığı', 'Bireysel · dal, topla, sandığını doldur', 'emerald'], ['rr', '🤖', 'Robot Run', 'Takım · ortak robottan kaçın', 'sky'], ['tower', '🧱', 'Tallest Tower', 'Takım · en yüksek kuleyi kurun', 'amber'], ['ck', '♜', 'Krallıklar Savaşı', 'Takım · bayrak dik, kale kuşat', 'rose']];
+    const syncGame = () => { const gv = $('lh-game').value, rr = gv === 'rr' || gv === 'tower' || gv === 'ck' || gv === 'tt', tw = gv === 'tower'; const team = rr && gv !== 'tt', kb = $('lh-kind'); if (kb) { kb.textContent = team ? (gv === 'rr' ? '👥 Bütün sınıf tek takım olur' : gv === 'ck' ? '👥 Sınıf 2 krallığa bölünür' : '👥 Sınıf takımlara bölünür') : (gv === 'tt' ? '👤 Herkes kendi sandığını doldurur, sonunda kişisel sıralama çıkar' : '👤 Herkes kendi adına yarışır, sonunda kişisel sıralama çıkar'); kb.style.color = team ? 'var(--lh-t,#1d4ed8)' : 'var(--lh-i,#15803d)'; } $('lh-tw-box').classList.toggle('hidden', !tw); $('lh-rr-hint').textContent = gv === 'tt' ? 'Herkes kendi hızında çözer. Her 3 soruda telefon hazine avına dönüşür: doğru sayısı dalış süresini (4–10 sn) ve taşların değerini belirler. Uçan taşlara dokunarak toplanır, mayın 3 hazine götürür. Süre bitince en çok hazinesi olan kazanır.' : gv === 'ck' ? 'Sınıf rastgele iki krallığa bölünür. Takımın doğru cevapları dolunca hakkı kazanan oyuncu telefonundan, kendi topraklarına bitişik boş bir kareye bayrak diker. Bir bölgeyi tamamen çevirirsen içi senin olur; rakibin kalesini çevirirsen turu ve kupayı alırsın. Süre bitince en çok kupa kazanır.' : tw ? 'Sınıf rastgele takımlara bölünür. Her doğru cevap takımın kulesine blok ekler; 3 doğru üst üste altın blok (+2) getirir. Takım 3 yanlış yapınca üstteki blok düşer. Süre bitince en yüksek kule kazanır.' : 'Ekip 3 ortak canla başlar. Herkes kendi hızında çözer; 3 doğruda Boost basılı tutulur.'; $('lh-rr-box').classList.toggle('hidden', !rr); $('lh-cd').classList.toggle('hidden', rr); $('lh-sm-box').classList.toggle('hidden', rr); };
+    const GCARDS = [['tt', '💎', 'Hazine Sandığı', 'Dal, topla, sandığını doldur', 'emerald'], ['rr', '🤖', 'Robot Run', 'Birlikte robottan kaçın', 'sky'], ['tower', '🧱', 'Tallest Tower', 'En yüksek kuleyi kurun', 'amber'], ['ck', '♜', 'Krallıklar Savaşı', 'Bayrak dik, kale kuşat', 'rose']];
     const gbox = $('lh-game-cards');
     const gPaint = () => { if (!gbox) return; const cur = $('lh-game').value;
-      const card = g => `<button type="button" data-g="${g[0]}" class="p-3 rounded-2xl border-2 text-left transition ${g[0] === cur ? 'border-emerald-700 bg-emerald-50 shadow-sm' : 'border-stone-200 bg-white'}"><div class="text-2xl leading-none">${g[1]}</div><div class="mt-1 font-extrabold text-stone-900 text-sm">${g[2]}</div><div class="text-[11px] font-semibold text-stone-500 leading-snug">${g[3]}</div></button>`;
-      const grp0 = (ttl, sub, col, list) => `<div><div class="flex items-baseline gap-2 mb-1.5"><span class="text-xs font-extrabold" style="color:${col}">${ttl}</span><span class="text-[11px] font-semibold text-stone-500">${sub}</span></div><div class="grid grid-cols-2 gap-2">${list.map(card).join('')}</div></div>`;
-      gbox.innerHTML = grp === 'ind' ? grp0('👤 BİREYSEL', 'herkes kendi adına yarışır, kişisel sıralama çıkar', 'var(--lh-i,#15803d)', GCARDS.filter(g => g[0] === 'tt')) : grp0('👥 TAKIMLI', 'sınıf takımlara bölünür veya tek takım olur', 'var(--lh-t,#1d4ed8)', GCARDS.filter(g => g[0] !== 'tt'));
-      gbox.insertAdjacentHTML('beforeend', `<button type="button" id="lh-swap" class="text-xs font-extrabold text-stone-600 underline">↔ ${grp === 'ind' ? 'Takımlı oyunlara geç' : 'Bireysel oyunlara geç'}</button>`);
-      $('lh-swap').onclick = () => hostSetup(grp === 'ind' ? 'team' : 'ind');
+      const card = g => `<button type="button" data-g="${g[0]}" aria-pressed="${g[0] === cur}" class="relative p-3 rounded-2xl border-2 text-left transition ${g[0] === cur ? 'border-emerald-700 bg-emerald-50 shadow-sm' : 'border-stone-200 bg-white'}"><div class="text-2xl leading-none">${g[1]}</div><div class="mt-1 font-extrabold text-stone-900 text-sm">${g[2]}</div><div class="text-[11px] font-semibold text-stone-500 leading-snug">${g[3]}</div></button>`;
+      gbox.innerHTML = '<div class="grid grid-cols-2 gap-2">' + GCARDS.map(card).join('') + '</div>';
       gbox.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { $('lh-game').value = b.dataset.g; syncGame(); gPaint(); }); };
-    if (grp === 'ind') $('lh-game').value = 'tt'; else if ($('lh-game').value === 'tt') $('lh-game').value = 'rr';
     $('lh-game').onchange = () => { syncGame(); gPaint(); }; syncGame(); gPaint();
     $('lh-go').onclick = async () => {
       selectedTestMode = $('lh-mode').value; liveVerb = $('lh-verb').value; selectedTense = $('lh-tense').disabled ? 'all' : $('lh-tense').value;
@@ -10514,7 +10509,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   const tplLoad = () => { try { return JSON.parse(localStorage.getItem(TPL_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const tplSave = d => { try { localStorage.setItem(TPL_KEY, JSON.stringify(d)); } catch (e) {} };
   function tplFields() { return [...document.querySelectorAll('[id^="lh-"]')].filter(e => (e.tagName === 'SELECT' || e.tagName === 'INPUT') && e.id !== 'lh-pin' && e.id !== 'lh-msg'); }
-  function tplBar(grp) {
+  function tplBar() {
     const go = $('lh-go'); if (!go || $('lh-tpl')) return;
     const box = document.createElement('div'); box.id = 'lh-tpl'; box.className = 'p-3 rounded-2xl border border-stone-200 bg-stone-50 space-y-2';
     const draw = () => {
@@ -10523,11 +10518,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       $('lh-tpl-save').onclick = () => {
         const nm = (window.prompt('Şablon adı (ör. Pazartesi dersi):', '') || '').trim().slice(0, 30); if (!nm) return;
         const vals = {}; tplFields().forEach(e => { if (e.id !== 'lh-tpl-sel') vals[e.id] = e.type === 'checkbox' ? e.checked : e.value; });
-        const dd = tplLoad(); dd[nm] = { grp, vals }; tplSave(dd); draw(); $('lh-tpl-sel').value = nm;
+        const dd = tplLoad(); dd[nm] = { vals }; tplSave(dd); draw(); $('lh-tpl-sel').value = nm;
       };
       $('lh-tpl-load').onclick = () => {
         const nm = $('lh-tpl-sel').value, t = tplLoad()[nm]; if (!t) return;
-        if (t.grp !== grp) { $('lh-msg').textContent = '⚠️ Bu şablon ' + (t.grp === 'ind' ? 'Bireysel' : 'Takımlı') + ' oyun için kaydedilmiş.'; return; }
         const order = ['lh-mode', 'lh-game', 'lh-kind', 'lh-screen-mode', 'lh-verb', 'lh-diff', 'lh-tense'];
         const ids = order.filter(i => i in t.vals).concat(Object.keys(t.vals).filter(i => order.indexOf(i) < 0));
         ids.forEach(id => { const e = $(id); if (!e) return; if (e.type === 'checkbox') e.checked = !!t.vals[id]; else e.value = t.vals[id]; e.dispatchEvent(new Event('change', { bubbles: true })); e.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -10538,7 +10532,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     go.parentNode.insertBefore(box, go); draw();
   }
   const _hostSetup = hostSetup;
-  hostSetup = function (grp) { _hostSetup.apply(this, arguments); try { tplBar(grp === 'ind' ? 'ind' : 'team'); } catch (e) {} };
+  hostSetup = function () { _hostSetup.apply(this, arguments); try { tplBar(); } catch (e) {} };
   function boot() {
     addCard(); groupGames(); watchHidden();
     const m = /katil=(\d{4})/.exec(location.hash || '');
@@ -11993,9 +11987,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-17';
+    const APP_VERSION = '2026.12.22-18';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-18', d: '2026-12-22', t: 'Tek düğmeyle Oyun Kur', items: ['Canlı Oyun ekranında artık tek bir “Oyun Kur” düğmesi var. Dört oyun da aynı sayfada seçilir.'] },
       { v: '2026.12.22-17', d: '2026-12-22', t: 'Tablo Doldurma yeni düzen', items: ['Çekimler artık emsile kitabındaki gibi: her satırda sağdan sola Müfred, Tesniye, Cem yan yana.', 'Alttaki seçenekler de üçlü sırada; uzun çekimler hücreye sığacak şekilde küçülür.'] },
       { v: '2026.12.22-16', d: '2026-12-22', t: 'Daha akıcı giriş', items: ['Ders Çalış ya da Oyun Oyna’yı seçtikten sonraki takılma giderildi, kapıdan geçiş kısaldı.'] },
       { v: '2026.12.22-15', d: '2026-12-22', t: 'Görev linki öğretmende', items: ['Görev linkini yalnızca öğretmen hazırlar; düğmesi yalnızca öğretmenin ana sayfasında durur.', 'Öğretmen, seçtiği öğrencilerin ya da bütün sınıfın en çok yanlış yaptığı sîgalardan test hazırlayıp paylaşabilir.', 'Görevlere zorluk seviyesi eklendi.'] },
@@ -14499,7 +14494,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function startView() {
       const o = ensureOv(); let nm = ''; try { nm = sessionStorage.getItem('siga_live_ad') || ''; } catch (e) {}
       o.innerHTML = `<div class="wh-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>🎡 Arkadaş Odası</h2><button type="button" id="wh-x" aria-label="Kapat" style="font-size:1.3rem;font-weight:900;padding:.2rem .6rem">✕</button></div>
-        <p class="wh-sub">Yönetici gerekmez: arkadaşlarınla odaya girin, çarkla bir <b>başkan</b> seçin. Başkan canlı oyunu kurar (bireysel veya takımlı), herkes PIN ile katılır.</p>
+        <p class="wh-sub">Yönetici gerekmez: arkadaşlarınla odaya girin, çarkla bir <b>başkan</b> seçin. Başkan canlı oyunu kurar, herkes PIN ile katılır.</p>
         <label style="font-weight:800;font-size:.8rem">Adın</label><input id="wh-name" maxlength="16" autocomplete="off" value="${esc(nm)}" placeholder="Adın">
         <button type="button" id="wh-create" class="wh-btn">➕ Oda Kur</button>
         <div style="text-align:center;font-size:.75rem;opacity:.6;margin:.6rem 0 0">— ya da —</div>
@@ -15533,7 +15528,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <!-- ========================================================= -->
   <!-- SÎGA ARENASI: merkezi görünüm katmanı (html.ar altında) -->
   <!-- ========================================================= -->
-  <style>#options-grid .opt-note{display:none;margin-top:2px;line-height:1.3}#options-grid.answered .opt-note{display:block}</style>
+  <style>#lh-game-cards#lh-game-cards [aria-pressed=true]{outline:3px solid #047857!important;outline-offset:1px;background:#d1fae5!important;color:#052e16!important}#lh-game-cards [aria-pressed=true]::after{content:'✓';position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:#047857;color:#fff;font-weight:900;font-size:15px;line-height:24px;text-align:center}html.ar #lh-game-cards#lh-game-cards#lh-game-cards [aria-pressed=true]{background:var(--ar-gold-bg)!important;color:var(--ar-text)!important;outline-color:var(--ar-gold)!important}#options-grid .opt-note{display:none;margin-top:2px;line-height:1.3}#options-grid.answered .opt-note{display:block}</style>
   <style id="arena-theme">
     :root{--ar-bg:#EBF0F5;--ar-bg-stripe:rgba(15,23,42,.035);--ar-surface:#FFFFFF;--ar-surface-2:#F4F7FA;--ar-ink:#0F172A;--ar-edge:#0F172A;--ar-line:#CBD5E1;--ar-text:#0F172A;--ar-muted:#475569;
       --ar-study:#059669;--ar-study-f:#047857;--ar-study-lip:#064E3B;--ar-study-t:#047857;--ar-gold:#F59E0B;--ar-gold-lip:#B45309;--ar-gold-text:#1C1917;--ar-gold-t:#92400E;--ar-gold-bg:#FEF3C7;

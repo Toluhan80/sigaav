@@ -88,6 +88,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('kayıtlı rol yeni oturuma geri yüklenir', await p5.evaluate(() => sessionStorage.getItem('siga_role')) === 'member');
 
   console.log('Arkadaş Odası (çark)');
+  { const q = await open(ctx); await q.evaluate(() => { const o = document.getElementById('lnc-ov'); if (o) o.remove(); openLiveMenu(); document.getElementById('lv-host').click(); }); ok('tek Oyun Kur düğmesi, dört oyun aynı sayfada', await q.evaluate(() => [...document.querySelectorAll('#lh-game-cards [data-g]')].map(e => e.dataset.g).join() === 'tt,rr,tower,ck' && !/Takımlı|Bireysel/i.test(document.getElementById('live-screen').innerText))); await q.close(); }
   const mk = async () => { const q = await open(ctx); await q.waitForTimeout(1800); await q.evaluate(() => { const o = document.getElementById('lnc-ov'); if (o) o.remove(); window.__lncOn = false; }); await q.evaluate(() => openLiveMenu()); await q.waitForTimeout(200); await q.click('#lv-wheel'); return q; };
   const A = await mk(); await A.fill('#wh-name', 'Ali'); await A.click('#wh-create'); await A.waitForSelector('#wh-pin'); const pin = (await A.textContent('#wh-pin')).trim();
   const B = await mk(); await B.fill('#wh-name', 'Veli'); await B.fill('#wh-pinin', pin); await B.click('#wh-join'); await B.waitForSelector('#wh-pin', { timeout: 5000 });
