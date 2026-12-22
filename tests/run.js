@@ -317,6 +317,19 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ok('işaretleyince mesaj ve ödül belgesi yazılır', w.length === 2 && w[0].update.fields.r.integerValue === '50' && /rewards\/abc$/.test(w[1].update.name) && w[1].updateMask.fieldPaths[0] === 'r.`abc_1`');
     ok('verilen ödül düşürülemez, yükseltilebilir', await f.evaluate(() => [...document.querySelectorAll('[data-rate]')].map(e => e.disabled).join() === 'true,true,false,false'));
     ok('geri bildirim: hata yok', !ferr.length, ferr.join('|')); await fx.close(); }
+  console.log('Kupa yolu, süre, meçhul anlamları');
+  { const kx = await b.newContext({ viewport: { width: 390, height: 800 } }); await kx.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+    const k = await kx.newPage(); const kerr = []; k.on('pageerror', e => kerr.push(e.message)); await k.goto('https://app.test/'); await k.waitForTimeout(1200);
+    await k.evaluate(() => { document.getElementById('siga-gate')?.remove(); sessionStorage.setItem('siga_role', 'member'); __sigaCode.set('ASLAN-KALEM-4321'); });
+    ok('meçhul anlamları zamirle düzgün', await k.evaluate(() => { const m = (v, s) => EMSILE_DB.find(x => x.verbId === v && x.siga === s).meaning; return m('nasara', 'Mâzî Meçhul – Müfred Müzekker Muhatab') === '(Sen erkek) sana yardım edildi' && m('katele', 'Emr-i Hâzır Meçhul – Müfred Müzekker') === '(Sen erkek) seninle savaşılsın!' && m('ketebe', 'Mâzî Meçhul – Müfred Müzekker Muhatab') === '(Sen erkek) yazıldın' && !EMSILE_DB.some(x => x.passive && /kendisiyle|yardım edilesin|undefined/.test(x.meaning)); }));
+    await k.evaluate(() => { userProfile.totalScore = 900; openRankPopup(); }); await k.waitForTimeout(300);
+    ok('kupa yolu: rütbeler, ödüller, bulunduğun durak', await k.evaluate(() => { const o = document.getElementById('ky-ov'); return o.querySelectorAll('.ky-st.rank').length === 15 && /Buradasın • 900/.test(o.querySelector('.here').textContent) && /Avatar/.test(o.textContent) && /teması/.test(o.textContent) && o.querySelector('.here').getBoundingClientRect().top < 800; }));
+    await k.click('#ky-ov [data-close]'); ok('kupa yolu kapanır', await k.evaluate(() => !document.getElementById('ky-ov')));
+    ok('süre sayılır, iki kayıt birleşince iki katına çıkmaz', await k.evaluate(async () => { const real = Date.now; let t = real(); Date.now = () => t; window.dispatchEvent(new Event('pointerdown')); document.dispatchEvent(new Event('visibilitychange')); for (let i = 0; i < 6; i++) { t += 10000; __time.tick(); } Date.now = real; const s = __time.stats(), raw = localStorage.getItem('siga_time_v1_ASLAN-KALEM-4321'); return s.today >= 60 && s.total === s.today && __time.merge(raw, raw) === raw && __time.read(__time.report()).week === s.week; }));
+    await k.evaluate(() => { document.querySelectorAll('.nt-ov,#lnc-ov').forEach(e => e.remove()); openProgressScreen(); });
+    ok('İlerleme ekranında süre kartı', await k.evaluate(() => /geçirdiğin süre/.test(document.getElementById('time-card').textContent)));
+    ok('süre yedeğe dahil', await k.evaluate(() => !!__backup.buildBackup().extra.time));
+    ok('yeni bölümlerde hata yok', !kerr.length, kerr.join('|')); await kx.close(); }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });
