@@ -288,6 +288,35 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await np.evaluate(() => { localStorage.setItem('siga_lb_name_ok_ASLAN-KALEM-4321', '1'); __lbPush(); }); await np.waitForTimeout(2200);
   ok('bildirimden sonra sıralamaya ad soyad gönderilir', sent[sent.length - 1] === 'Ali Veli');
   await nctx.close();
+  console.log('Geri bildirim');
+  { const fx = await b.newContext({ viewport: { width: 390, height: 800 } }); const posts = [], commits = []; let reward = null;
+    await fx.route(/^https?:/, r => { const q = r.request(), u = q.url(), j = o => r.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
+      if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+      if (/documents\/feedback\?/.test(u)) { posts.push(JSON.parse(q.postData()).fields); posts.id = new URL(u).searchParams.get('documentId'); return j({}); }
+      if (/documents\/rewards\//.test(u)) return reward ? j({ fields: { r: { mapValue: { fields: reward } } } }) : r.fulfill({ status: 404, body: '' });
+      if (/documents:commit/.test(u)) { commits.push(JSON.parse(q.postData()).writes); return j({}); }
+      if (/runQuery/.test(u) && /"feedback"/.test(q.postData() || '')) return j([{ document: { name: 'x/feedback/abc_1', fields: { sid: { stringValue: 'abc' }, name: { stringValue: 'Ali <b>Veli</b>' }, m: { stringValue: 'Tablolar daha büyük olsun' }, t: { integerValue: String(Date.now()) } } } }]);
+      return r.fulfill({ status: 404, body: '' }); });
+    const f = await fx.newPage(); const ferr = []; f.on('pageerror', e => ferr.push(e.message)); await f.goto('https://app.test/'); await f.waitForTimeout(1200);
+    await f.evaluate(() => { document.getElementById('siga-gate')?.remove(); sessionStorage.setItem('siga_role', 'member'); __sigaCode.set('ASLAN-KALEM-4321'); });
+    await f.waitForTimeout(4500); await f.evaluate(() => { document.querySelectorAll('.nt-ov,#lnc-ov').forEach(e => e.remove()); __fb.open(); }); await f.waitForTimeout(300);
+    await f.fill('#fb-text', 'kısa'); await f.click('#fb-send'); ok('çok kısa mesaj gönderilmez', posts.length === 0);
+    await f.fill('#fb-text', 'Tablolar daha büyük olsun'); await f.click('#fb-send'); await f.waitForTimeout(600);
+    ok('mesaj kodsuz, kimlik özetiyle gönderilir', posts.length === 1 && !JSON.stringify(posts[0]).includes('ASLAN') && posts.id.startsWith(posts[0].sid.stringValue + '_') && /inceleyecek/.test(await f.textContent('#fb-list')));
+    const bal = () => f.evaluate(() => __mkt.balance()); await f.evaluate(() => { for (let i = 0; i < 3; i++) __mkt.earnDay(100, 'x'); }); const b0 = await bal();
+    reward = { [posts.id]: { integerValue: '100' } }; await f.evaluate(() => __fb.check(true)); await f.waitForTimeout(400); const b1 = await bal();
+    await f.evaluate(() => __fb.check(true)); await f.waitForTimeout(400);
+    ok('ödül günlük 100 sınırına takılmaz ve bir kez ödenir', b1 === b0 + 100 && await bal() === b1, b0 + '/' + b1 + '/' + await bal());
+    ok('listede ödül görünür', /Harika • \+100/.test(await f.textContent('#fb-list')));
+    for (let i = 0; i < 3; i++) { await f.fill('#fb-text', 'Başka bir öneri numara ' + i); await f.click('#fb-send'); await f.waitForTimeout(300); }
+    ok('günde en fazla 3 mesaj', posts.length === 3);
+    await f.evaluate(() => { __fb.close(); sessionStorage.setItem('siga_role', 'admin'); sessionStorage.setItem('siga_admin_tok', JSON.stringify({ idToken: 'x', refreshToken: 'y', exp: Date.now() + 9e6 })); openAdminPanel('fb'); }); await f.waitForTimeout(700);
+    ok('panelde mesaj güvenli gösterilir, 4 derece var', await f.evaluate(() => /Tablolar daha büyük/.test(document.getElementById('ap-body').textContent) && !document.querySelector('#ap-body b b') && document.querySelectorAll('[data-rate]').length === 4));
+    await f.click('[data-rate="50"]'); await f.waitForTimeout(400);
+    const w = commits.find(c => /feedback/.test(JSON.stringify(c))) || [];
+    ok('işaretleyince mesaj ve ödül belgesi yazılır', w.length === 2 && w[0].update.fields.r.integerValue === '50' && /rewards\/abc$/.test(w[1].update.name) && w[1].updateMask.fieldPaths[0] === 'r.`abc_1`');
+    ok('verilen ödül düşürülemez, yükseltilebilir', await f.evaluate(() => [...document.querySelectorAll('[data-rate]')].map(e => e.disabled).join() === 'true,true,false,false'));
+    ok('geri bildirim: hata yok', !ferr.length, ferr.join('|')); await fx.close(); }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });

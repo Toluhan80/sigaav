@@ -772,6 +772,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     <div id="app-menu-pop" class="hidden" style="position:absolute;right:0;top:44px;min-width:11rem;background:#fff;border:1px solid #d6d3d1;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px">
       <button type="button" id="app-menu-fs" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent">⛶ Tam ekran</button>
       <div id="app-menu-info" class="hidden" style="padding:6px 10px;font-size:11px;font-weight:700;color:#047857;font-family:monospace"></div>
+      <button type="button" id="app-menu-feedback" onclick="document.getElementById('app-menu-pop').classList.add('hidden');window.__fb&&window.__fb.open()" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent">💬 Geri bildirim</button>
       <button type="button" id="app-menu-item" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;color:#1c1917;background:transparent">🔑 Kodla giriş yap</button>
     </div>
   </div>
@@ -11970,9 +11971,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-27';
+    const APP_VERSION = '2026.12.22-28';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-28', d: '2026-12-22', t: 'Geri bildirim', items: ['💬 ⋮ menüsünden uygulama için fikrini gönder', '🎁 Faydalı fikre 25–100 Dirhem ödül; günlük sınıra dahil değil'] },
       { v: '2026.12.22-27', d: '2026-12-22', t: 'Meçhul fiiller', items: ['📖 Müteaddî fiillere meçhul çekimleri eklendi: mâzî, muzâri, emir, nehiy ve cahd', '🎯 Testlerde, Yolculuk’ta ve oyunlarda ma’lûmla karışık sorulur', '✍️ Tablo Doldurma’da Ma’lûm / Meçhul seçebilirsin'] },
       { v: '2026.12.22-26', d: '2026-12-22', t: 'Sade menü', items: ['🎨 ⋮ menüsündeki renk paleti düğmesi (Sıcak / Enerjik / Zümrüt) kaldırıldı; gece-gündüz düğmesi duruyor'] },
       { v: '2026.12.22-25', d: '2026-12-22', t: 'Yöneticiye tüm bölümler', items: ['🛠️ Yönetici girişinde tüm bölümler açık: Market, Arkadaş Odası, Meydan Oku, oyunlar ve satılan bütün arayüzler', '🏆 Yönetici sıralamaya ve sonuç listesine yazılmaz'] },
@@ -12886,6 +12888,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'results' }], where: { fieldFilter: { field: { fieldPath: 'sid' }, op: 'EQUAL', value: { stringValue: s.id } } }, limit: 400 } }) });
         const l = (Array.isArray(rq) ? rq : []).filter(x => x.document); if (!l.length) break; await commitA(l.map(x => ({ delete: x.document.name })));
       }
+      try {
+        const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }], where: { fieldFilter: { field: { fieldPath: 'sid' }, op: 'EQUAL', value: { stringValue: s.id } } }, limit: 200 } }) });
+        await commitA([del('rewards/' + s.id), ...(Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => ({ delete: x.document.name }))]); FBK = null;
+      } catch (e) { console.warn(e); }
     }
     async function stAct(id, k) {
       const s = DATA && DATA.students.find(x => x.id === id); if (!s || P.act) return; P.act = k; P.ask = ''; const ls = () => { const e = $('ap-list'); if (e) e.innerHTML = stHtml(); };
@@ -12962,19 +12968,54 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       return `<h1>Sistem</h1><div class="sub">Uygulamanın durumu</div><h3>Sürüm</h3><div class="cd l"><div class="r"><span class="g">Bu cihazdaki sürüm</span><span class="tag grn">${esc(window.SIGA_APP_VERSION || '?')}</span></div></div>
         <h3>Son hatalar<button type="button" class="lnk" data-a="errs">Yenile</button></h3>${box}<h3>Uygulama</h3><button type="button" class="btn w" data-a="use">👀 Uygulamaya geç</button><button type="button" class="btn w" data-a="out" style="margin-top:8px"><span class="old">Çıkış yap</span></button>`;
     }
+    // ---------- geri bildirimler ----------
+    let FBK = null;
+    const FBR = [[25, 'Az faydalı'], [50, 'Faydalı'], [75, 'Çok faydalı'], [100, 'Harika']];
+    const fbErr = e => e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : /403|reddedildi/.test(e.message) ? 'Erişim reddedildi: Firestore kurallarını güncellemen gerekiyor (feedback ve rewards bölümleri).' : e.message;
+    async function pLoadFb() {
+      P.fbErr = '';
+      try {
+        const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 100 } }) });
+        FBK = (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }));
+      } catch (e) { P.fbErr = fbErr(e); }
+      if (P.tab === 'fb') draw(); else foot();
+    }
+    function vFb() {
+      const hd = '<h1>Görüşler</h1><div class="sub">İşaretlediğin mesajın sahibine Dirhem gider. <button type="button" class="lnk" style="padding:0" data-a="fbref">Yenile</button></div>';
+      const card = h => `<div class="cd" style="margin-top:14px;font-weight:700;font-size:14px">${h}</div>`;
+      if (P.fbErr) return hd + card('📡 ' + esc(P.fbErr));
+      if (!FBK) return hd + card('⏳ Yükleniyor…');
+      if (!FBK.length) return hd + card('Henüz geri bildirim yok.');
+      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div><button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
+    }
+    async function fbRate(id, amt) {
+      const x = FBK && FBK.find(o => o.id === id); if (!x || P.fbBusy || !FBR.some(f => f[0] === amt) || (x.r || 0) >= amt) return; P.fbBusy = true; P.fbMsg = ''; draw();
+      const n = { integerValue: String(amt) };
+      try {
+        await commitA([{ update: { name: docN('feedback/' + id), fields: { r: n } }, updateMask: { fieldPaths: ['r'] }, currentDocument: { exists: true } },
+          { update: { name: docN('rewards/' + x.sid), fields: { r: { mapValue: { fields: { [id]: n } } } } }, updateMask: { fieldPaths: ['r.`' + id + '`'] } }]);
+        x.r = amt; if (window.showToast) window.showToast('✅ ' + (x.name || 'Öğrenci') + ' +' + amt + ' Dirhem alacak.');
+      } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
+      P.fbBusy = false; if (P.tab === 'fb') draw();
+    }
+    async function fbDel(id) {
+      if (P.fbAsk !== id) { P.fbAsk = id; return draw(); } P.fbAsk = ''; P.fbMsg = '';
+      try { await commitA([{ delete: docN('feedback/' + id) }]); FBK = FBK.filter(o => o.id !== id); } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
+      if (P.tab === 'fb') draw();
+    }
     function foot() { // kaydet çubuğu + sekmeler; içerik yeniden çizilmeden güncellenebilir
       const f = $('ap-foot'); if (!f) return; const dr = dirty();
       f.innerHTML = (P.tab === 'cfg' && (dr || P.msg) ? `<div class="save" role="status"><div><span>${esc(P.msg || 'Kaydedilmemiş değişiklik var')}</span>${dr ? '<button type="button" class="btn" data-a="save">💾 Yayınla</button>' : ''}</div></div>` : '') +
-        '<div class="nv">' + [['home', '🏠', 'Özet'], ['stu', '👥', 'Öğrenciler'], ['cfg', '📖', 'Ders ayarı'], ['sys', '⚙️', 'Sistem']].map(t => `<button type="button" data-tab="${t[0]}" class="${P.tab === t[0] ? 'on' : ''}${t[0] === 'cfg' && dr ? ' dot' : ''}"${P.tab === t[0] ? ' aria-current="page"' : ''}><span>${t[1]}</span>${t[2]}</button>`).join('') + '</div>';
+        '<div class="nv">' + [['home', '🏠', 'Özet'], ['stu', '👥', 'Öğrenciler'], ['fb', '💬', 'Görüşler'], ['cfg', '📖', 'Ders ayarı'], ['sys', '⚙️', 'Sistem']].map(t => `<button type="button" data-tab="${t[0]}" class="${P.tab === t[0] ? 'on' : ''}${(t[0] === 'cfg' && dr) || (t[0] === 'fb' && FBK && FBK.some(x => !x.r)) ? ' dot' : ''}"${P.tab === t[0] ? ' aria-current="page"' : ''}><span>${t[1]}</span>${t[2]}</button>`).join('') + '</div>';
     }
     function draw(top) {
       const b = $('ap-body'); if (!b) return; const y = b.scrollTop;
-      b.innerHTML = '<div class="ap-w">' + { home: vHome, stu: vStu, cfg: vCfg, sys: vSys }[P.tab]() + '</div>'; b.scrollTop = top ? 0 : y; foot();
+      b.innerHTML = '<div class="ap-w">' + { home: vHome, stu: vStu, fb: vFb, cfg: vCfg, sys: vSys }[P.tab]() + '</div>'; b.scrollTop = top ? 0 : y; foot();
       const q = $('ap-q'); if (q) q.oninput = () => { query = q.value.trim(); $('ap-list').innerHTML = stHtml(); };
       const so = $('ap-sort'); if (so) so.onchange = () => { sortBy = so.value; $('ap-list').innerHTML = stHtml(); };
       const nt = $('ap-note'); if (nt) nt.oninput = () => { P.d.note = nt.value; P.msg = ''; foot(); };
     }
-    function pTab(t) { P.tab = t; P.msg = ''; draw(true); if (t === 'sys' && !ERRS) pLoadErrs(); }
+    function pTab(t) { P.tab = t; P.msg = ''; draw(true); if (t === 'sys' && !ERRS) pLoadErrs(); if (t === 'fb') { P.fbAsk = ''; P.fbMsg = ''; pLoadFb(); } }
     const leaveOk = () => !dirty() || confirm('Ders ayarında kaydedilmemiş değişiklik var.\n\nKaydetmeden çıkılsın mı?');
     const pClose = () => { const o = $('siga-panel'); if (o) o.remove(); };
     async function pSave(btn) {
@@ -12985,7 +13026,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       foot();
     }
     const ACT = {
-      ref: () => pLoadData(true), errs: pLoadErrs, recfg: () => { P.cfgErr = ''; draw(); pLoadCfg(); }, csv: () => csv(stRows()),
+      ref: () => pLoadData(true), fbref: pLoadFb, errs: pLoadErrs, recfg: () => { P.cfgErr = ''; draw(); pLoadCfg(); }, csv: () => csv(stRows()),
       live: () => { if (leaveOk()) { pClose(); window.openLiveMenu && window.openLiveMenu(); } }, use: () => { if (leaveOk()) pClose(); }, out: () => { if (leaveOk()) window.__adm.logout(); },
       task: () => window.openTaskBuilder(), cweak: () => window.openTaskBuilder({ weak: classWeak() }), need: () => { P.filt = 'need'; query = ''; pTab('stu'); },
       vall: () => { P.d.verbs = Object.keys(VERBS); P.msg = ''; draw(); }, vnone: () => { P.d.verbs = []; P.msg = ''; draw(); }, save: pSave
@@ -12997,6 +13038,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       ov.onclick = e => {
         const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
         if (d.tab) return pTab(d.tab);
+        if (d.rate) return fbRate(d.id, +d.rate); if (d.fdel) return fbDel(d.fdel);
         if (d.a) return ACT[d.a](b);
         if (d.f) { P.filt = d.f; return draw(); }
         if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
@@ -13009,7 +13051,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (d.v) { const s = new Set(P.d.verbs); s.has(d.v) ? s.delete(d.v) : s.add(d.v); P.d.verbs = Object.keys(VERBS).filter(v => s.has(v)); P.msg = ''; return draw(); }
         if (d.ft) { P.d.feat[d.ft] = !P.d.feat[d.ft]; P.msg = ''; b.setAttribute('aria-checked', P.d.feat[d.ft]); return foot(); }
       };
-      pTab(tab || 'home'); pLoadCfg(); pLoadData();
+      pTab(tab || 'home'); pLoadCfg(); pLoadData(); if (tab !== 'fb') pLoadFb();
     }
     window.openAdminPanel = openPanel;
     window.openStudentResults = () => openPanel('stu');
@@ -15476,7 +15518,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         '<div class="me">' + window.__avHtml(myAv(), lk, 96) + '<div style="flex:1;min-width:0"><b>' + esc(nm) + (L.badge ? ' ' + L.badge : '') + '</b>' + (L.title ? '<small style="color:#fcd34d">' + esc(L.title) + '</small>' : '') + act + '</div></div>' +
         '<div class="tb">' + TB.map(t => '<button type="button" data-tb="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div class="gr' + (tab === 'ui' ? ' ui' : '') + '">' + buy.map(cell).join('') + '</div>' + (win.length ? '<h3>Yalnızca başarıyla kazanılır</h3><div class="gr">' + win.map(cell).join('') + '</div>' : '') +
         (tab === 'kos' ? '<div class="nt">Kostümler en güzel 🦊 🐼 🦁 🐯 avatarlarında durur. Avatarını ana sayfadaki avatar düğmesinden değiştirebilirsin.</div>' : tab === 'ui' ? '<div class="nt">Bir arayüze dokun, bütün ekran hemen o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.</div>' : tab === 'theme' ? '<div class="nt">Puanla açılan diğer temalar ana sayfadaki avatar düğmesinde.</div>' : '') +
-        '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
+        '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
       ov.scrollTop = top ? 0 : y; const t = ov.querySelector('.tb'); if (t) t.scrollLeft = tx;
     }
     function changed() { const o = load(); o.ot = Date.now(); save(o); try { window.__ui.apply(); } catch (e) {} try { window.__skin.apply(); } catch (e) {} try { window.__lbPush(); } catch (e) {} try { window.__duello.beat(true); } catch (e) {} chip(); clearTimeout(changed.t); changed.t = setTimeout(() => { try { window.__backup.cloudAuto(); } catch (e) {} }, 4000); }
@@ -15500,7 +15542,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (!c) { const t = $('home-code-txt'), h = t && t.closest('button'); if (!h) return; c = document.createElement('button'); c.type = 'button'; c.id = 'mkt-chip'; c.onclick = () => open(); h.after(c); }
       const b = String(balance()); if (c.dataset.b !== b) { c.dataset.b = b; c.innerHTML = COIN + ' ' + (+b).toLocaleString('tr-TR') + ' <span style="font-weight:800">Market</span>'; }
     }
-    window.__mkt = { open, close, buy, wear, owns, balance: () => balance(), look: () => look(), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
+    // Geri bildirim ödülü: anahtar güne bağlı olmadığı için günlük sınıra girmez; aynı mesaj bir kez ödenir
+    function reward(id, amt) { const add = earn('f:' + id, amt, 'Geri bildirim', true); if (add) changed(); return add; }
+    window.__mkt = { reward, open, close, buy, wear, owns, balance: () => balance(), look: () => look(), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
     try { window.__skin.apply(); } catch (e) {}
     setTimeout(settle, 3500); setInterval(chip, 4000); chip();
   })();
@@ -16364,5 +16408,76 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => check(), 1500); });
   })();
   </script>
+  <script>
+  // ===== GERİ BİLDİRİM (öğrenci) =====
+  (function () {
+    const $ = id => document.getElementById(id), DAY = 3, NAMES = { 25: 'Az faydalı', 50: 'Faydalı', 75: 'Çok faydalı', 100: 'Harika' };
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const code = () => (window.__sigaCode && window.__sigaCode.get()) || '';
+    const role = () => { try { return sessionStorage.getItem('siga_role') || ''; } catch (e) { return ''; } };
+    const FB = () => window.__sigaFB, base = () => 'https://firestore.googleapis.com/v1/projects/' + FB().projectId + '/databases/(default)/documents';
+    const KEY = c => 'siga_fb_v1_' + c;
+    const load = c => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY(c)) || 'null'); } catch (e) {} return o && Array.isArray(o.l) ? o : { l: [], r: {}, at: 0 }; };
+    const save = (c, o) => { try { localStorage.setItem(KEY(c), JSON.stringify(o)); } catch (e) {} };
+    let busy = false;
+    async function check(force) {
+      const c = code(), f = FB && FB(); if (!c || role() !== 'member' || !f || !f.apiKey || !window.__mkt || !navigator.onLine) return;
+      if (!force && Date.now() - load(c).at < 10 * 60e3) return;
+      try {
+        const r = await fetch(base() + '/rewards/' + await window.__lbId(c) + '?key=' + f.apiKey, { cache: 'no-store' });
+        if (code() !== c || (!r.ok && r.status !== 404)) return;
+        const m = r.ok ? (((((await r.json()).fields || {}).r || {}).mapValue || {}).fields || {}) : {};
+        const o = load(c); o.at = Date.now(); let got = 0;
+        Object.keys(m).forEach(id => { const a = +m[id].integerValue; if (!NAMES[a]) return; o.r[id] = a; got += window.__mkt.reward(id, a); });
+        save(c, o); if (got) tell(got); if ($('fb-ov')) list();
+      } catch (e) {}
+    }
+    function tell(n) {
+      const t = 'Geri bildirimin için +' + n + ' Dirhem!';
+      if (window.__cel && !$('fb-ov')) window.__cel.show({ ic: '💬', t: 'Teşekkürler!', s: t, btn: 'Tamam', act: () => {} }); else if (window.showToast) window.showToast('🎁 ' + t);
+    }
+    function list() {
+      const el = $('fb-list'); if (!el) return; const o = load(code());
+      el.innerHTML = o.l.length ? '<h3>Gönderdiklerin</h3>' + o.l.map(x => '<div class="it"><p>' + esc(x.m) + '</p><small>' + (o.r[x.id] ? '✅ ' + NAMES[o.r[x.id]] + ' • +' + o.r[x.id] + ' Dirhem' : '⏳ Öğretmen inceleyecek') + '</small></div>').join('') : '';
+    }
+    async function send() {
+      const c = code(), f = FB(), box = $('fb-text'), msg = $('fb-msg'), say = t => { msg.textContent = t; }; if (busy || !c) return;
+      const m = box.value.trim(); if (m.length < 10) return say('Biraz daha anlat (en az 10 harf).');
+      const day = new Date().toDateString(), o = load(c);
+      if (o.l.filter(x => new Date(x.t).toDateString() === day).length >= DAY) return say('Bugün ' + DAY + ' mesaj gönderdin. Yarın yine yaz!');
+      if (o.l.some(x => x.m === m)) return say('Bunu daha önce gönderdin.');
+      if (!navigator.onLine || !f || !f.apiKey) return say('📡 İnternet bağlantın yok.');
+      busy = true; $('fb-send').disabled = true; say('⏳ Gönderiliyor…');
+      try {
+        const sid = await window.__lbId(c), id = sid + '_' + Date.now().toString(36), S = v => ({ stringValue: v });
+        const nm = String((window.__sigaName && window.__sigaName.get(c)) || 'Adsız').slice(0, 40);
+        const r = await fetch(base() + '/feedback?documentId=' + id + '&key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { sid: S(sid), name: S(nm), m: S(m.slice(0, 500)), t: { integerValue: String(Date.now()) } } }) });
+        if (!r.ok) throw new Error(r.status === 403 ? 'Bu bölüm henüz açılmadı. Öğretmenine haber ver.' : 'Gönderilemedi, sonra tekrar dene.');
+        const n = load(c); n.l.unshift({ id, m: m.slice(0, 500), t: Date.now() }); n.l = n.l.slice(0, 20); save(c, n); box.value = ''; say('✅ Gönderildi. Teşekkürler!'); list();
+      } catch (e) { say('⚠️ ' + (e instanceof TypeError ? 'Gönderilemedi, sonra tekrar dene.' : e.message)); }
+      busy = false; const b = $('fb-send'); if (b) b.disabled = false;
+    }
+    function close() { const o = $('fb-ov'); if (o) o.remove(); }
+    function open() {
+      if (role() === 'admin' && window.openAdminPanel) return window.openAdminPanel('fb');
+      if (role() !== 'member' || !code()) { if (window.showToast) window.showToast('🔑 Geri bildirim için kodunla giriş yapmalısın.'); return; }
+      close(); const ov = document.createElement('div'); ov.id = 'fb-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Geri bildirim');
+      ov.innerHTML = '<div class="bx"><div class="hd"><h2>💬 Geri bildirim</h2><button type="button" id="fb-x" aria-label="Kapat">✕</button></div><p>Uygulamayı nasıl daha iyi yaparız? İşe yarayan fikre <b>25–100 Dirhem</b> ödül var.</p><textarea id="fb-text" maxlength="500" rows="4" placeholder="Fikrini veya gördüğün hatayı yaz…"></textarea><button type="button" id="fb-send">Gönder</button><div id="fb-msg" role="status"></div><div id="fb-list"></div></div>';
+      document.body.appendChild(ov); $('fb-x').onclick = close; $('fb-send').onclick = send; ov.onclick = e => { if (e.target === ov) close(); }; list(); check(true);
+    }
+    window.__fb = { open, close, check };
+    setTimeout(() => check(), 5000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  })();
+  </script>
+  <style>
+    #fb-ov{position:fixed;inset:0;z-index:320;background:rgba(12,10,9,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 12px}
+    #fb-ov .bx{width:100%;max-width:28rem;background:#fff;color:#1c1917;border-radius:20px;padding:16px}
+    #fb-ov .hd{display:flex;justify-content:space-between;align-items:center}#fb-ov h2{font-size:18px;font-weight:900}#fb-ov h3{font-size:14px;font-weight:900;margin:14px 0 6px}
+    #fb-ov #fb-x{width:40px;height:40px;font-weight:900}#fb-ov p{font-size:14px;font-weight:600;margin:6px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
+    #fb-ov textarea{width:100%;box-sizing:border-box;border:1px solid #d6d3d1;border-radius:14px;padding:12px;font-size:16px;background:#fff;color:#1c1917}
+    #fb-ov #fb-send{width:100%;margin-top:8px;min-height:46px;border-radius:14px;background:#047857;color:#fff;font-weight:900}#fb-ov #fb-send:disabled{opacity:.5}
+    #fb-ov #fb-msg{font-size:13px;font-weight:800;margin-top:8px}#fb-ov .it{border:1px solid #e7e5e4;border-radius:12px;padding:8px 10px;margin-bottom:6px}#fb-ov .it p{margin:0 0 2px}#fb-ov small{font-weight:800;color:#6b6560}
+    html.dark #fb-ov .bx,html.dark #fb-ov textarea{background:#1c1917;color:#f5f5f4;border-color:#44403c}html.dark #fb-ov .it{border-color:#44403c}html.dark #fb-ov small{color:#d6d3d1}
+  </style>
 </body>
 </html>
