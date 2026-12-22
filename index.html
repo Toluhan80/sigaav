@@ -461,6 +461,7 @@
       const t = TENSE_GROUPS.find(x => x.id === selectedTense);
       if (t) parts.push(t.label.replace(/\s*\(\d+\)/, ''));
     }
+    if (LEVEL_MODES.includes(selectedTestMode)) parts.push(levelOf(quizLevel).n);
     parts.push(selectedCount + ' Soru');
     parts.push(gameMode === 'team' ? selectedTeamCount + ' Takım' : 'Bireysel');
     parts.push(timerEnabled ? questionDuration + ' sn' : 'Süresiz');
@@ -1078,6 +1079,13 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         <div class="space-y-2.5">
           <label class="block text-xs font-extrabold uppercase tracking-wider text-stone-500">1. Test Modu Seçin</label>
           <div id="test-mode-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Zorluk (yalnızca muttaride testlerinde) -->
+        <div id="level-section" class="space-y-2.5">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-stone-500">Zorluk</label>
+          <div id="level-grid" class="grid grid-cols-3 gap-2"></div>
+          <p id="level-note" class="text-xs font-semibold text-stone-600 leading-snug"></p>
         </div>
 
         <!-- 2. Bab & Fiil Seçimi -->
@@ -3365,6 +3373,39 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     let wrongCount = 0;
     let answered = false;
     let hintLevel = 0;
+
+    // ---------- Zorluk ----------
+    // quizLevel: öğrencinin seçimi (hatırlanır). buildLevel: soru üreticinin kullandığı; yalnızca startQuiz açar.
+    // Düello, görev, yolculuk, tekrar ve canlı oyun her zaman 'kolay' üretir (iki tarafın soruları aynı kalsın diye).
+    const LEVEL_MODES = ['meaning_to_siga', 'siga_to_meaning', 'ar_to_siga', 'ar_to_meaning'];
+    const QLEVELS = [
+      { id: 'kolay', n: 'Kolay', ic: '🟢', x: 1 },
+      { id: 'orta', n: 'Orta', ic: '🟡', x: 1.25 },
+      { id: 'zor', n: 'Zor', ic: '🔴', x: 1.5 }
+    ];
+    let quizLevel = 'kolay', buildLevel = 'kolay';
+    try { const v = localStorage.getItem('siga_level_v1'); if (QLEVELS.some(l => l.id === v)) quizLevel = v; } catch (e) {}
+    const levelOf = id => QLEVELS.find(l => l.id === id) || QLEVELS[0];
+    const levelMult = q => levelOf(q && q.lv).x;
+    function selectLevel(id) {
+      quizLevel = levelOf(id).id; try { localStorage.setItem('siga_level_v1', quizLevel); } catch (e) {}
+      renderLevels(); updateSetupSummary();
+    }
+    function renderLevels() {
+      const sec = document.getElementById('level-section'), g = document.getElementById('level-grid'), nt = document.getElementById('level-note'); if (!sec || !g) return;
+      sec.classList.toggle('hidden', !LEVEL_MODES.includes(selectedTestMode));
+      g.innerHTML = QLEVELS.map(l => `<button type="button" onclick="selectLevel('${l.id}')" aria-pressed="${l.id === quizLevel}" class="px-2 py-2.5 rounded-xl border-2 text-sm font-extrabold transition ${l.id === quizLevel ? 'border-emerald-700 bg-emerald-700 text-white shadow-sm' : 'border-emerald-200 bg-white hover:border-emerald-400 text-emerald-900'}">${l.ic} ${l.n}</button>`).join('');
+      const ms = selectedTestMode === 'meaning_to_siga';
+      if (nt) nt.textContent = quizLevel === 'kolay' ? (ms ? 'Şıklarda Arapça ile birlikte sîganın adı da yazar.' : 'Yanlış şıklar karışık gelir.')
+        : quizLevel === 'orta' ? (ms ? 'Şıklarda yalnızca Arapça yazar, sîganın adı cevaptan sonra görünür.' : 'Yanlış şıkların çoğu aynı çekim grubundan gelir.') + ' Puan ×1,25'
+        : (ms ? 'Yalnızca Arapça yazar; şıklar birbirine çok benzer.' : 'Şıklar birbirine en çok benzeyen çekimlerden gelir.') + ' Puan ×1,5';
+    }
+    // Harekeler dahil iki Arapça kelime arasındaki fark sayısı
+    function arDistance(a, b) {
+      const x = [...String(a).normalize('NFD')], y = [...String(b).normalize('NFD')]; let p = y.map((_, j) => j + 1); p.unshift(0);
+      for (let i = 1; i <= x.length; i++) { const c = [i]; for (let j = 1; j <= y.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); p = c; }
+      return p[y.length];
+    }
     let isPaused = false;
     let wrongReviews = [];
     let sessionVerbStats = {};
@@ -3831,6 +3872,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         }
       }
 
+      renderLevels();
       // 3. Çekim Grupları
       const tenseSec = document.getElementById('tense-group-section');
       const showTense = !['ayet_hadis', 'emsile_muhtelife'].includes(selectedTestMode);
@@ -4225,6 +4267,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
 
       updateScoreBars();
+      document.getElementById('options-grid')?.classList.add('answered');
       showLearningBox(q);
 
       const nextBtn = document.getElementById('next-btn');
@@ -4278,7 +4321,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     // İpucu sonrası kazanılacak gerçek puan (hız çarpanı dahil)
-    function hintPts(base) { return Math.round(base * (timerEnabled && window.speedMult ? window.speedMult(questionDuration) : 1)); }
+    function hintPts(base) { return Math.round(base * (timerEnabled && window.speedMult ? window.speedMult(questionDuration) : 1) * levelMult(questions[currentIdx])); }
     function buildQuestions(countLimit) {
       // 0. KARIŞTIRILANLAR DÜELLOSU (soru üretici: PAKETLER modülü)
       if (selectedTestMode === 'confusables') {
@@ -4444,6 +4487,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             distractors.push(cand);
           }
         };
+        const lv = buildLevel;
+        if (lv === 'orta') { // en az ikisi aynı çekim grubundan
+          for (const cand of shuffle(sameVerbCandidates.filter(x => x.group === item.group))) { if (distractors.length >= 2) break; if (!distractors.some(d => clash(d, cand))) distractors.push(cand); }
+        } else if (lv === 'zor') { // en benzer ikisi kesin, üçüncüsü sonraki en yakınlardan
+          const near = shuffle(sameVerbCandidates).map(c => [arDistance(c.ar, item.ar) + (c.group === item.group ? 0 : 2), c]).sort((a, b) => a[0] - b[0]).map(z => z[1]), uniq = [];
+          near.forEach(c => { if (uniq.length < 6 && !uniq.some(d => clash(d, c))) uniq.push(c); });
+          distractors.push(...uniq.slice(0, 2)); addFrom(uniq.slice(2));
+        }
         addFrom(sourceForDistractors);
         // Son çare: dar filtre / üye kısıtlamasında tüm EMSILE_DB'den tamamla
         if (distractors.length < 3) addFrom(EMSILE_DB.filter(x => x.verbId === item.verbId));
@@ -4459,15 +4510,12 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             verbId: item.verbId,
             sigaKey: `${item.verbId}__${item.siga}`,
             sigaLabel: item.siga,
-            prompt: 'Verilen Türkçe anlamın Arapça çekimi ve sîgası hangisidir?',
+            prompt: lv === 'kolay' ? 'Verilen Türkçe anlamın Arapça çekimi ve sîgası hangisidir?' : 'Verilen Türkçe anlamın Arapça çekimi hangisidir?',
             displayHtml: `<div class="text-2xl sm:text-4xl font-extrabold text-emerald-950 leading-snug">${escapeHtml(item.meaning)}</div>`,
             metaIcon: '🎯',
             metaText: `<span>Fiil Kökü: ${escapeHtml(item.verbName)} (${escapeHtml(babLabel)})</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${item.verbAr}</span>`,
-            options: optsRaw.map(o => ({
-              text: o.siga,
-              arPrefix: o.ar,
-              isMixed: true
-            })),
+            lv,
+            options: optsRaw.map(o => lv === 'kolay' ? { text: o.siga, arPrefix: o.ar, isMixed: true } : { text: o.ar, isArabic: true, note: o.siga }),
             correctIdx,
             learnTitle: 'Sîga Analizi',
             learnBody: `${item.siga} — Anlamı: ${item.meaning}`,
@@ -4487,6 +4535,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             displayHtml: `<div class="text-xl sm:text-3xl font-extrabold text-emerald-950 leading-snug">${escapeHtml(item.siga)}</div>`,
             metaIcon: '🔄',
             metaText: `<span>Fiil Kökü: ${escapeHtml(item.verbName)} (${escapeHtml(babLabel)})</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${item.verbAr}</span>`,
+            lv,
             options: optsRaw.map(o => ({ text: o.meaning, isArabic: false })),
             correctIdx,
             learnTitle: 'Sîga Analizi',
@@ -4507,6 +4556,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             displayHtml: `<div dir="rtl" class="arabic-text text-4xl sm:text-6xl font-bold text-emerald-950">${item.ar}</div>`,
             metaIcon: '📖',
             metaText: `<span>Fiil Kökü: ${escapeHtml(item.verbName)} (${escapeHtml(babLabel)})</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${item.verbAr}</span>`,
+            lv,
             options: optsRaw.map(o => ({ text: o.siga, isArabic: false })),
             correctIdx,
             learnTitle: 'Sîga Analizi',
@@ -4527,6 +4577,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
           displayHtml: `<div dir="rtl" class="arabic-text text-4xl sm:text-6xl font-bold text-emerald-950">${item.ar}</div>`,
           metaIcon: '💬',
           metaText: `<span>Fiil Kökü: ${escapeHtml(item.verbName)} (${escapeHtml(babLabel)})</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">${item.verbAr}</span>`,
+          lv,
           options: optsRaw.map(o => ({ text: o.meaning, isArabic: false })),
           correctIdx,
           learnTitle: 'Sîga Analizi',
@@ -4553,7 +4604,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       } else {
         quizCustomMeta = null;
         lastQuizCustom = null;
-        generated = buildQuestions(limit);
+        buildLevel = LEVEL_MODES.includes(selectedTestMode) ? quizLevel : 'kolay';
+        try { generated = buildQuestions(limit); } finally { buildLevel = 'kolay'; }
       }
 
       if (generated.length === 0) {
@@ -4701,6 +4753,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         builderPanel?.classList.add('hidden');
         optGrid?.classList.remove('hidden');
         if (optGrid) {
+          optGrid.classList.remove('answered');
           optGrid.innerHTML = q.options.map((opt, idx) => {
             let contentHtml = '';
             if (opt.isMixed) {
@@ -4713,6 +4766,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
               `;
             } else if (opt.isArabic) {
               contentHtml = `<span dir="rtl" class="arabic-text text-3xl sm:text-4xl font-bold text-emerald-950 flex-1 text-center">${opt.text}</span>`;
+              if (opt.note) contentHtml = `<div class="flex-1 min-w-0 text-center">${contentHtml}<span class="opt-note text-sm font-bold">${escapeHtml(opt.note)}</span></div>`;
             } else {
               contentHtml = `<span class="text-sm sm:text-lg font-bold text-stone-800 leading-snug flex-1">${escapeHtml(opt.text)}</span>`;
             }
@@ -5012,7 +5066,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const fb = document.getElementById('feedback-box');
       if (isCorrect) {
         correctCount++;
-        const earnedPoints = Math.round((hintLevel === 0 ? 10 : (hintLevel === 1 ? 7 : 5)) * (timerEnabled && window.speedMult ? window.speedMult(questionDuration) : 1));
+        const earnedPoints = Math.round((hintLevel === 0 ? 10 : (hintLevel === 1 ? 7 : 5)) * (timerEnabled && window.speedMult ? window.speedMult(questionDuration) : 1) * levelMult(q));
         score += earnedPoints;
         if (gameMode === 'team') teamScores[currentTeamIdx] += earnedPoints;
         playTone('correct');
@@ -5035,6 +5089,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
 
       updateScoreBars();
+      document.getElementById('options-grid')?.classList.add('answered');
       showLearningBox(q);
 
       const nextBtn = document.getElementById('next-btn');
@@ -5080,6 +5135,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
 
       updateScoreBars();
+      document.getElementById('options-grid')?.classList.add('answered');
       showLearningBox(q);
 
       const nextBtn = document.getElementById('next-btn');
@@ -5198,7 +5254,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (window.CloudAuth && typeof window.CloudAuth.saveQuizResult === 'function') {
           window.CloudAuth.saveQuizResult({
             modeId: quizCustomMeta ? quizCustomMeta.id : selectedTestMode,
-            mode: quizCustomMeta ? `${quizCustomMeta.icon} ${quizCustomMeta.title}` : (modeObj ? modeObj.title : selectedTestMode),
+            mode: quizCustomMeta ? `${quizCustomMeta.icon} ${quizCustomMeta.title}` : (modeObj ? modeObj.title : selectedTestMode) + (questions[0] && questions[0].lv && questions[0].lv !== 'kolay' ? ' • ' + levelOf(questions[0].lv).n : ''),
             verb: selectedVerb,
             score,
             correct: correctCount,
@@ -5208,6 +5264,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             sigaStats: sessionSigaStats
           });
         }
+      }
+
+      const lvOld = document.getElementById('level-up'); if (lvOld) lvOld.remove();
+      const lvI = QLEVELS.findIndex(l => l.id === (questions[0] || {}).lv), lvN = QLEVELS[lvI + 1];
+      if (gameMode !== 'team' && !quizCustomMeta && lvI >= 0 && lvN && total >= 10 && percent >= 90) {
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'level-up'; b.className = 'w-full px-4 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm';
+        b.textContent = `${lvN.ic} ${lvN.n} seviyeyi dene • Puan ×${String(lvN.x).replace('.', ',')}`; b.onclick = () => { selectLevel(lvN.id); startQuiz(lastQuizCountOverride); };
+        document.getElementById('result-single-stats')?.after(b);
       }
 
       const revWrap = document.getElementById('wrong-review-container');
@@ -11929,9 +11993,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.22-13';
+    const APP_VERSION = '2026.12.22-14';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.22-14', d: '2026-12-22', t: 'Zorluk seviyeleri', items: ['Testlerde artık Kolay, Orta ve Zor seviyeleri var. Seçtiğin seviye hatırlanır.', 'Orta: Anlam → Sîga testinde sîganın adı gizlenir, Arapçayı okuyarak bulursun. Puan ×1,25.', 'Zor: Şıklar birbirine en çok benzeyen çekimlerden gelir. Puan ×1,5.', 'Cevap verince bütün şıkların sîga adı görünür. Düello, yolculuk ve canlı oyun aynı kaldı.'] },
       { v: '2026.12.22-13', d: '2026-12-22', t: '4 yeni arayüz Markette', items: ['Marketteki yeni “Arayüz” bölümünde dört görünüm var: Sîga Arenası, Mürekkep ve Pirinç, Şampiyonlar Sahası, Blok Atölyesi.', 'Bir arayüze dokununca bütün ekran o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.', 'Satın aldığın arayüzler arasında sağ üstteki ⋮ menüsünden ücretsiz geçebilirsin. Kervan Yolu herkeste ücretsizdir.'] },
       { v: '2026.12.22-12', d: '2026-12-22', t: 'Genel bakım', items: ['☁️ İki cihazda ayrı ayrı kazandığın puanlar artık toplanıyor; yıldızların ve tekrar kutuların da korunuyor', '📋 Kopyalama başarısız olursa artık doğru uyarı çıkıyor', '👤 Takım oyunundan sonra tek başına çalışınca sonucun kaydediliyor', '📜 Görevlerdeki gramer sorularının şıkları karışık geliyor'] },
       { v: '2026.12.22-11', d: '2026-12-22', t: 'Ad kontrolü', items: ['📛 Öğretmen, gerçek adını kullanmayanlardan adını düzeltmesini isteyebilir', '🗑️ Başkasının adını kullananların kaydı öğretmen tarafından silinebilir'] },
@@ -15426,6 +15491,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <!-- ========================================================= -->
   <!-- SÎGA ARENASI: merkezi görünüm katmanı (html.ar altında) -->
   <!-- ========================================================= -->
+  <style>#options-grid .opt-note{display:none;margin-top:2px;line-height:1.3}#options-grid.answered .opt-note{display:block}</style>
   <style id="arena-theme">
     :root{--ar-bg:#EBF0F5;--ar-bg-stripe:rgba(15,23,42,.035);--ar-surface:#FFFFFF;--ar-surface-2:#F4F7FA;--ar-ink:#0F172A;--ar-edge:#0F172A;--ar-line:#CBD5E1;--ar-text:#0F172A;--ar-muted:#475569;
       --ar-study:#059669;--ar-study-f:#047857;--ar-study-lip:#064E3B;--ar-study-t:#047857;--ar-gold:#F59E0B;--ar-gold-lip:#B45309;--ar-gold-text:#1C1917;--ar-gold-t:#92400E;--ar-gold-bg:#FEF3C7;

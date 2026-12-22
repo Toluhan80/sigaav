@@ -41,6 +41,13 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await p.evaluate(() => quickStartNow()); await p.waitForTimeout(800);
   ok('hızlı başlat soru gösterir', await p.evaluate(() => [...document.querySelectorAll('#quiz-screen button')].filter(b => b.offsetParent).length >= 4));
 
+  console.log('Zorluk seviyeleri');
+  const zl = await open(ctx); const zr = await zl.evaluate(() => { const o = {}; for (const m of LEVEL_MODES) for (const l of ['orta', 'zor']) { selectedTestMode = m; selectedVerb = 'all'; selectedTense = 'all'; buildLevel = l; const q = buildQuestions(300); buildLevel = 'kolay'; o[m + l] = q.length > 200 && q.every(x => x.lv === l && x.options.length === 4 && new Set(x.options.map(z => z.text)).size === 4 && x.options[x.correctIdx]); } selectedTestMode = 'meaning_to_siga'; buildLevel = 'zor'; o.gizli = buildQuestions(50).every(x => x.options.every(z => z.isArabic && z.note && !z.isMixed)); buildLevel = 'kolay'; o.kolay = buildQuestions(50).every(x => x.options.every(z => z.isMixed)); return o; });
+  ok('4 modda Orta ve Zor: 4 farklı şık, doğru cevap var', Object.values(zr).every(Boolean), JSON.stringify(zr));
+  await zl.evaluate(() => { selectTestMode('meaning_to_siga'); selectLevel('zor'); startQuiz(10); }); await zl.waitForTimeout(400);
+  ok('Zor: sîga adı cevaptan önce gizli, sonra görünür', await zl.evaluate(() => { const v = () => [...document.querySelectorAll('.opt-note')].filter(e => e.offsetParent).length, a = v(); handleAnswer(questions[0].correctIdx); return a === 0 && v() === 4; }));
+  await zl.evaluate(() => { stopTimer(); selectLevel('kolay'); goToHome(); });
+
   console.log('Güncellemeler penceresi');
   const p2 = await open(ctx);
   await p2.evaluate(() => window.openUpdates()); await p2.waitForTimeout(300);
