@@ -11983,9 +11983,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-2';
+    const APP_VERSION = '2026.12.23-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-3', d: '2026-12-23', t: 'Mesaj kopyalama', items: ['📋 Geri bildirim mesajları tek dokunuşla kopyalanır'] },
       { v: '2026.12.23-2', d: '2026-12-23', t: 'Rütbe sandıkları', items: ['🎁 Her yeni rütbede animasyonlu sandık: Kupa Yolu’nda aç, Dirhem kazan', '🏠 Ana sayfada yalnız seçtiğin bölüm görünür; alt çubuktan mod değiştir', '💬 Geri bildirim sınırsız; ödül kazanınca ekrana bilgi gelir'] },
       { v: '2026.12.23-1', d: '2026-12-23', t: 'Kupa Yolu ve süre', items: ['🏆 Rütbene dokun: Kupa Yolu’nda rütbeleri ve açılacak ödülleri gör', '⏱️ İlerleme ekranında uygulamada geçirdiğin süre', '📖 Meçhul fiillerin Türkçe anlamları düzeltildi'] },
       { v: '2026.12.22-28', d: '2026-12-22', t: 'Geri bildirim', items: ['💬 ⋮ menüsünden uygulama için fikrini gönder', '🎁 Faydalı fikre 25–100 Dirhem ödül; günlük sınıra dahil değil'] },
@@ -13020,7 +13021,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (P.fbErr) return hd + card('📡 ' + esc(P.fbErr));
       if (!FBK) return hd + card('⏳ Yükleniyor…');
       if (!FBK.length) return hd + card('Henüz geri bildirim yok.');
-      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div><button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
+      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><button type="button" class="btn w" style="margin-bottom:8px" data-fcopy="${esc(x.id)}">📋 Kopyala</button><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div><button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
     }
     async function fbRate(id, amt) {
       const x = FBK && FBK.find(o => o.id === id); if (!x || P.fbBusy || !FBR.some(f => f[0] === amt) || (x.r || 0) >= amt) return; P.fbBusy = true; P.fbMsg = ''; draw();
@@ -13031,6 +13032,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         x.r = amt; if (window.showToast) window.showToast('✅ ' + (x.name || 'Öğrenci') + ' +' + amt + ' Dirhem alacak.');
       } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
       P.fbBusy = false; if (P.tab === 'fb') draw();
+    }
+    async function fbCopy(b, id) {
+      const x = FBK && FBK.find(o => o.id === id); if (!x) return;
+      b.textContent = await window.__copy(x.m) ? '✅ Kopyalandı' : 'Kopyalanamadı'; setTimeout(() => { b.textContent = '📋 Kopyala'; }, 1500);
     }
     async function fbDel(id) {
       if (P.fbAsk !== id) { P.fbAsk = id; return draw(); } P.fbAsk = ''; P.fbMsg = '';
@@ -13072,6 +13077,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       ov.onclick = e => {
         const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
         if (d.tab) return pTab(d.tab);
+        if (d.fcopy) return fbCopy(b, d.fcopy);
         if (d.rate) return fbRate(d.id, +d.rate); if (d.fdel) return fbDel(d.fdel);
         if (d.a) return ACT[d.a](b);
         if (d.f) { P.filt = d.f; return draw(); }
@@ -16486,7 +16492,8 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     setInterval(() => { tell(); const c = code(); if (!c) return; const o = load(c); if (o.l.some(x => !o.r[x.id]) && Date.now() - o.at > 3 * 60e3) check(true); }, 3000);
     function list() {
       const el = $('fb-list'); if (!el) return; const o = load(code());
-      el.innerHTML = o.l.length ? '<h3>Gönderdiklerin</h3>' + o.l.map(x => '<div class="it"><p>' + esc(x.m) + '</p><small>' + (o.r[x.id] ? '✅ ' + NAMES[o.r[x.id]] + ' • +' + o.r[x.id] + ' Dirhem' : '⏳ Öğretmen inceleyecek') + '</small></div>').join('') : '';
+      el.innerHTML = o.l.length ? '<h3>Gönderdiklerin</h3>' + o.l.map((x, i) => '<div class="it"><button type="button" class="cp" data-cp="' + i + '" aria-label="Mesajı kopyala">📋 Kopyala</button><p>' + esc(x.m) + '</p><small>' + (o.r[x.id] ? '✅ ' + NAMES[o.r[x.id]] + ' • +' + o.r[x.id] + ' Dirhem' : '⏳ Öğretmen inceleyecek') + '</small></div>').join('') : '';
+      el.onclick = async e => { const b = e.target.closest('[data-cp]'); if (!b || !o.l[+b.dataset.cp]) return; b.textContent = await window.__copy(o.l[+b.dataset.cp].m) ? '✅ Kopyalandı' : 'Kopyalanamadı'; setTimeout(() => { b.textContent = '📋 Kopyala'; }, 1500); };
     }
     async function send() {
       const c = code(), f = FB(), box = $('fb-text'), msg = $('fb-msg'), say = t => { msg.textContent = t; }; if (busy || !c) return;
@@ -16523,7 +16530,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     #fb-ov #fb-x{width:40px;height:40px;font-weight:900}#fb-ov p{font-size:14px;font-weight:600;margin:6px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
     #fb-ov textarea{width:100%;box-sizing:border-box;border:1px solid #d6d3d1;border-radius:14px;padding:12px;font-size:16px;background:#fff;color:#1c1917}
     #fb-ov #fb-send{width:100%;margin-top:8px;min-height:46px;border-radius:14px;background:#047857;color:#fff;font-weight:900}#fb-ov #fb-send:disabled{opacity:.5}
-    #fb-ov #fb-msg{font-size:13px;font-weight:800;margin-top:8px}#fb-ov .it{border:1px solid #e7e5e4;border-radius:12px;padding:8px 10px;margin-bottom:6px}#fb-ov .it p{margin:0 0 2px}#fb-ov small{font-weight:800;color:#6b6560}
+    #fb-ov #fb-msg{font-size:13px;font-weight:800;margin-top:8px}#fb-ov .it{border:1px solid #e7e5e4;border-radius:12px;padding:8px 10px;margin-bottom:6px}#fb-ov .it p{margin:0 0 2px;white-space:pre-wrap;overflow-wrap:anywhere}#fb-ov .it .cp{float:right;margin:0 0 4px 8px;padding:6px 10px;border-radius:10px;border:1px solid #d6d3d1;font-size:12px;font-weight:800}#fb-ov small{font-weight:800;color:#6b6560}
     html.dark #fb-ov .bx,html.dark #fb-ov textarea{background:#1c1917;color:#f5f5f4;border-color:#44403c}html.dark #fb-ov .it{border-color:#44403c}html.dark #fb-ov small{color:#d6d3d1}
   </style>
   <script>

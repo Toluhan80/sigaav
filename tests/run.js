@@ -310,8 +310,12 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ok('listede ödül görünür', /Harika • \+100/.test(await f.textContent('#fb-list')));
     for (let i = 0; i < 3; i++) { await f.fill('#fb-text', 'Başka bir öneri numara ' + i); await f.click('#fb-send'); await f.waitForTimeout(300); }
     ok('mesaj sayısı sınırsız', posts.length === 4);
+    await f.evaluate(() => { window.__copied = []; window.__copy = async v => { __copied.push(v); return true; }; });
+    await f.click('#fb-list [data-cp="0"]'); ok('öğrenci kendi mesajını kopyalar', await f.evaluate(() => __copied[0] === 'Başka bir öneri numara 2'));
     await f.evaluate(() => { __fb.close(); sessionStorage.setItem('siga_role', 'admin'); sessionStorage.setItem('siga_admin_tok', JSON.stringify({ idToken: 'x', refreshToken: 'y', exp: Date.now() + 9e6 })); openAdminPanel('fb'); }); await f.waitForTimeout(700);
     ok('panelde mesaj güvenli gösterilir, 4 derece var', await f.evaluate(() => /Tablolar daha büyük/.test(document.getElementById('ap-body').textContent) && !document.querySelector('#ap-body b b') && document.querySelectorAll('[data-rate]').length === 4));
+    await f.evaluate(() => { window.__copied = []; window.__copy = async v => { __copied.push(v); return true; }; });
+    await f.click('[data-fcopy="abc_1"]'); ok('panelde mesaj kopyalanır', await f.evaluate(() => __copied[0] === 'Tablolar daha büyük olsun' && /Kopyalandı/.test(document.querySelector('[data-fcopy]').textContent)));
     await f.click('[data-rate="50"]'); await f.waitForTimeout(400);
     const w = commits.find(c => /feedback/.test(JSON.stringify(c))) || [];
     ok('işaretleyince mesaj ve ödül belgesi yazılır', w.length === 2 && w[0].update.fields.r.integerValue === '50' && /rewards\/abc$/.test(w[1].update.name) && w[1].updateMask.fieldPaths[0] === 'r.`abc_1`');
