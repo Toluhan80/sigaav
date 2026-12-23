@@ -387,6 +387,14 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ok('profilde hata bilgisi yok', !/zorlan|yanlış|hata/i.test(pt)); await q.click('#pf-ov [data-p="x"]');
     ok('profil yedekte, birleşince sayılar iki katına çıkmaz', await q.evaluate(() => { const v = __backup.buildBackup().extra.prof; return !!v && JSON.stringify(JSON.parse(__prof.merge(v, v)).p) === JSON.stringify(JSON.parse(v).p); }));
     ok('profil: hata yok', !perr.length, perr.join('|')); await px.close(); }
+  console.log('Arka planda çizim');
+  { for (const noW of [false, true]) { const wx = await b.newContext({ viewport: { width: 390, height: 800 } }); await wx.addInitScript(n => { sessionStorage.setItem('siga_role', 'member'); if (n) delete window.Worker; if (n) window.Worker = undefined; }, noW);
+      await wx.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+      const q = await wx.newPage(); const we = []; q.on('pageerror', e => we.push(e.message)); q.on('console', m => { if (m.type() === 'error' && !/Failed to load|HTTP response code .404/.test(m.text())) we.push(m.text()); }); await q.goto('https://app.test/'); await q.waitForTimeout(800);
+      await q.evaluate(() => { __sigaCode.set('ASLAN-KALEM-4321'); __sigaName.set('ASLAN-KALEM-4321', 'Ali Veli'); ['siga_lb_name_ok_', 'siga_nm_warn_v1_'].forEach(k => localStorage.setItem(k + 'ASLAN-KALEM-4321', '1')); }); await q.reload();
+      await q.waitForFunction(() => window.__kv && __kv.S.O && __kv.S.O.ready, null, { timeout: 30000 }); await q.evaluate(() => document.getElementById('lnc-s').click()); await q.waitForFunction(() => __kv.S.H && (document.querySelector('.hm2-st canvas') || {}).width > 10, null, { timeout: 30000 });
+      const n = await q.evaluate(() => { const c = document.querySelector('.kv-top canvas'), d = c.getContext('2d').getImageData(c.width / 2 | 0, c.height / 2 | 0, 1, 1).data; return { a: __kv.S.arka || 0, px: d[3] }; });
+      ok(noW ? 'işçi yoksa sahne yine çizilir' : 'sahneler arka plandaki işçide çizilir', n.px === 255 && (noW ? n.a === 0 : n.a >= 8) && !we.length, JSON.stringify(n) + we.join('|')); await wx.close(); } }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });
