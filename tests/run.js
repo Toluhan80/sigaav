@@ -289,11 +289,13 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('bildirimden sonra sıralamaya ad soyad gönderilir', sent[sent.length - 1] === 'Ali Veli');
   await nctx.close();
   console.log('Geri bildirim');
-  { const fx = await b.newContext({ viewport: { width: 390, height: 800 } }); const posts = [], commits = []; let reward = null;
+  { const fx = await b.newContext({ viewport: { width: 390, height: 800 } }); const posts = [], commits = [], pushes = []; let reward = null, ships = null, kat = null, oldPush = false;
     await fx.route(/^https?:/, r => { const q = r.request(), u = q.url(), j = o => r.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
       if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
       if (/documents\/feedback\?/.test(u)) { posts.push(JSON.parse(q.postData()).fields); posts.id = new URL(u).searchParams.get('documentId'); return j({}); }
-      if (/documents\/rewards\//.test(u)) return reward ? j({ fields: { r: { mapValue: { fields: reward } } } }) : r.fulfill({ status: 404, body: '' });
+      if (/documents\/rewards\//.test(u)) return reward ? j({ fields: { r: { mapValue: { fields: reward } }, ...(ships ? { u: { mapValue: { fields: ships } } } : {}) } }) : r.fulfill({ status: 404, body: '' });
+      if (/config\/katki/.test(u)) return kat ? j({ fields: kat }) : r.fulfill({ status: 404, body: '{}' });
+      if (/documents\/push\//.test(u)) { const F = JSON.parse(q.postData()).fields; if (oldPush && F.s) return r.fulfill({ status: 403, body: '{}' }); pushes.push(F); return j({}); }
       if (/documents:commit/.test(u)) { commits.push(JSON.parse(q.postData()).writes); return j({}); }
       if (/runQuery/.test(u) && /"feedback"/.test(q.postData() || '')) return j([{ document: { name: 'x/feedback/abc_1', fields: { sid: { stringValue: 'abc' }, name: { stringValue: 'Ali <b>Veli</b>' }, m: { stringValue: 'Tablolar daha büyük olsun' }, t: { integerValue: String(Date.now()) } } } }]);
       return r.fulfill({ status: 404, body: '' }); });
@@ -308,6 +310,19 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await f.evaluate(() => __fb.check(true)); await f.waitForTimeout(400);
     ok('ödül günlük 100 sınırına takılmaz ve bir kez ödenir', b1 === b0 + 100 && await bal() === b1, b0 + '/' + b1 + '/' + await bal());
     ok('listede ödül görünür', /Harika • \+100/.test(await f.textContent('#fb-list')));
+    // fikri güncellemeye giren öğrenci
+    await f.evaluate(() => { __fb.close(); document.getElementById('fb-note')?.remove(); const k = 'siga_fb_v1_ASLAN-KALEM-4321', o = JSON.parse(localStorage.getItem(k)); o.n = []; localStorage.setItem(k, JSON.stringify(o)); document.querySelectorAll('.nt-ov,#cel-ov,.skin-ov').forEach(e => e.remove()); goToHome(); });
+    ships = { [posts.id]: { integerValue: String(Date.now()) }, eski_1: { integerValue: String(Date.now() - 40 * 864e5) } }; await f.evaluate(() => __fb.check(true)); await f.waitForTimeout(3600);
+    ok('fikri eklenene pencere çıkar', await f.evaluate(() => { const t = (document.getElementById('fb-note') || {}).textContent || ''; return /Fikrin uygulamaya eklendi/.test(t) && /Tablolar daha büyük/.test(t) && !/Dirhem/.test(t); }));
+    if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk1.png' });
+    await f.evaluate(() => { document.querySelector('#fb-note button').click(); return __fb.check(true); }); await f.waitForTimeout(3400); ok('haber bir kez verilir', await f.evaluate(() => !document.getElementById('fb-note')));
+    kat = { n: { mapValue: { fields: { aaa: { stringValue: 'Can <i>Er</i>' }, [posts[0].sid.stringValue]: { stringValue: 'Ali Veli' }, ccc: { stringValue: 'Ece Ak' } } } }, r: { mapValue: { fields: { aaa_1: { integerValue: '100' }, aaa_2: { integerValue: '75' }, ccc_1: { integerValue: '25' }, silinen_1: { integerValue: '100' }, [posts.id]: { integerValue: '50' } } } }, u: { mapValue: { fields: { [posts.id]: { timestampValue: '2026-12-23T10:00:00Z' } } } } };
+    await f.evaluate(() => { __fb.open(); document.getElementById('fb-top').click(); }); await f.waitForTimeout(500);
+    ok('katkı listesi: eklenen fikir önde, silinen kişi yok, HTML işlenmez', await f.evaluate(() => { const r = [...document.querySelectorAll('#kt-list .lb-row')].map(e => e.textContent); return r.length === 3 && /Ali VeliSEN.*1 fikri uygulamada/.test(r[0]) && /Can <i>Er<\/i>.*2 faydalı/.test(r[1]) && /Ece/.test(r[2]); }), await f.evaluate(() => document.getElementById('kt-list')?.textContent));
+    if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk2.png' });
+    await f.evaluate(() => { document.querySelectorAll('.nt-ov').forEach(e => e.remove()); Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager: { getSubscription: async () => ({ toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } }) }) } }) } }); });
+    oldPush = true; await f.evaluate(() => __push.subscribe()); ok('eski kurallarda abonelik kimliksiz yine yazılır', pushes.length === 1 && !pushes[0].s);
+    oldPush = false; await f.evaluate(() => __fb.open()); await f.waitForTimeout(200);
     for (let i = 0; i < 3; i++) { await f.fill('#fb-text', 'Başka bir öneri numara ' + i); await f.click('#fb-send'); await f.waitForTimeout(300); }
     ok('mesaj sayısı sınırsız', posts.length === 4);
     await f.evaluate(() => { window.__copied = []; window.__copy = async v => { __copied.push(v); return true; }; });
@@ -320,6 +335,11 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     const w = commits.find(c => /feedback/.test(JSON.stringify(c))) || [];
     ok('işaretleyince mesaj ve ödül belgesi yazılır', w.length === 2 && w[0].update.fields.r.integerValue === '50' && /rewards\/abc$/.test(w[1].update.name) && w[1].updateMask.fieldPaths[0] === 'r.`abc_1`');
     ok('verilen ödül düşürülemez, yükseltilebilir', await f.evaluate(() => [...document.querySelectorAll('[data-rate]')].map(e => e.disabled).join() === 'true,true,false,false'));
+    ok('derece katkı listesine de yazılır, mesaj metni yazılmaz', commits.some(c => /config\/katki$/.test(c[0].update?.name) && c[0].updateMask.fieldPaths.join() === 'r.`abc_1`,n.`abc`') && !JSON.stringify(commits).includes('Tablolar daha'));
+    const c0 = commits.length; await f.click('[data-ship="abc_1"]'); ok('haber göndermeden önce onay ister', commits.length === c0 && await f.evaluate(() => /Tekrar dokun/.test(document.querySelector('[data-ship]').textContent)));
+    if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk3.png' });
+    await f.click('[data-ship="abc_1"]'); await f.waitForTimeout(400); const c1 = commits.slice(c0);
+    ok('güncelleme yapıldı: mesaj, öğrenci ve katkı belgesi yazılır', c1.length === 2 && c1[0][0].update.fields.u && /rewards\/abc$/.test(c1[0][1].update.name) && c1[1][0].updateTransforms[0].fieldPath === 'u.`abc_1`' && await f.evaluate(() => document.querySelector('[data-ship]').disabled), JSON.stringify(c1));
     ok('geri bildirim: hata yok', !ferr.length, ferr.join('|')); await fx.close(); }
   console.log('Kupa yolu, süre, meçhul anlamları');
   { const kx = await b.newContext({ viewport: { width: 390, height: 800 } }); await kx.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
@@ -507,6 +527,10 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('sandık büyük rütbede üst seviyeden başlar ve ödülü artar', await bp.evaluate(() => { const a = __chest.plan(1), c = __chest.plan(6), d = __chest.plan(13); return a.floor === 1 && c.stars >= 2 && d.stars === 4 && d.amt === 230; }));
   ok('sayfa hatası yok (bot)', !errs.length, errs.join(' | '));
   await bctx.close(); }
+  { const wc = await b.newContext({ viewport: { width: 1366, height: 768 } }); await wc.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+    const w = await wc.newPage(); await w.goto('https://app.test/'); await w.waitForTimeout(1500); const fit = [];
+    for (const ui of ['', 'arena', 'saha', 'blok', 'murekkep']) fit.push(await w.evaluate(async ui => { document.getElementById('siga-gate')?.remove(); const R = document.documentElement; if (ui) { R.classList.remove('kv'); R.classList.add('ar'); R.dataset.ui = ui; } openQuizSetup(); await new Promise(r => setTimeout(r, 150)); const e = document.querySelector('.strip-back'), r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); return t.width > 60 && t.left >= r.left && t.right <= r.right && t.top >= r.top && t.bottom <= r.bottom; }, ui));
+    ok('bilgisayarda Ana Menü yazısı tuşa sığar (tüm arayüzler)', fit.every(Boolean), fit.join()); if (process.env.SHOT) await w.screenshot({ path: '/tmp/fk4.png' }); await w.evaluate(() => document.querySelector('.strip-back').click()); ok('Ana Menü tuşu ana sayfaya döner', await w.evaluate(() => !document.getElementById('welcome-screen').classList.contains('hidden'))); await wc.close(); }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });

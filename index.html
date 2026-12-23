@@ -12114,9 +12114,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-11';
+    const APP_VERSION = '2026.12.23-12';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-12', d: '2026-12-23', t: 'Fikrin eklenince haberin olsun', items: ['🚀 Geri bildirimin uygulamaya eklenince sana bildirim gelir', '💡 Yeni liste: En çok katkıda bulunanlar (Sıralama ve Geri bildirim içinde)', '💻 Bilgisayarda “Ana Menü” tuşunun taşan yazısı düzeltildi'] },
       { v: '2026.12.23-11', d: '2026-12-23', t: 'Bot düellosu ve emojiler', items: ['🤖 Dört seviyeli bot ile düello: yendikçe yenisi açılır', '😀 Düello sırasında hareketli emoji gönder', '🎁 Rütben büyüdükçe sandığın seviyesi ve ödülü artar'] },
       { v: '2026.12.23-10', d: '2026-12-23', t: 'Cihaz onayı', items: ['Öğrenci kodu artık telefonla eşleşiyor: başka bir telefondan girmek için öğretmen onayı gerekir', 'Kendi telefonunda hiçbir şey değişmez, şifre yok'] },
       { v: '2026.12.23-9', d: '2026-12-23', t: 'Kaydırarak geçiş ve güncelleme bildirimi', items: ['👈👉 Alt menüdeki sayfalar arasında sağa sola kaydırarak geçiş', '🔔 İstersen yeni sürüm gelince telefona bildirim (⋮ menüsünden açılır)'] },
@@ -12631,7 +12632,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           ${myIdx >= 50 ? '<div style="text-align:center;margin:4px 0">⋮</div>' + rowH(list[myIdx], myIdx, .9) : ''}
           ${!list.length ? '<div style="text-align:center;padding:20px 0"><div style="font-size:40px" class="lb-fire">🌱</div><p class="nt-sub" style="color:#78716c;font-size:13px;font-weight:700">Bu dönemde henüz kimse puan almadı.<br>İlk sen ol!</p></div>' : ''}
           <div class="nt-sub" style="font-size:11px;color:#78716c;margin-top:12px;line-height:1.5">🔥 bu hafta çok iyi gidiyor · 🔻 geçen haftaya göre düşüşte · 🥉🥈🥇 10/20/30+ doğru seri · 🗓️ 7+ gün aralıksız.</div></div>
-          <button type="button" data-close style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Kapat</button>`;
+          <button type="button" id="lb-kt" style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#fef3c7;color:#78350f;font-weight:900">💡 En çok katkıda bulunanlar</button>
+          <button type="button" data-close style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Kapat</button>`;
+        card.querySelector('#lb-kt').onclick = () => { ov.remove(); openContrib(); };
         card.querySelectorAll('[data-cu]').forEach(el => countUp(el, +el.dataset.cu, 1100, (+el.dataset.cd || 0) * 1000));
         setTimeout(() => card.querySelectorAll('.lb-row').forEach(r => { const f = r.querySelector('.lb-fill'); if (f) f.style.width = r.dataset.w + '%'; }), 250);
         const pill = card.querySelector('.lb-pill');
@@ -12645,6 +12648,25 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       draw();
     }
     window.openLeaderboard = lbOpen;
+    // ---- En çok katkıda bulunanlar: önce uygulamaya giren fikir, sonra derecelerin toplamı ----
+    async function openContrib() {
+      lbStyle(); const top = '<div style="text-align:center"><div style="font-size:44px">💡</div><h2 class="lb-title">En çok katkıda bulunanlar</h2><p class="nt-sub" style="font-size:13px;font-weight:700;color:#78716c;margin:4px 0 12px">Fikirleriyle uygulamayı geliştirenler</p></div>';
+      const ov = overlay(top + '<div id="kt-list"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div><button type="button" id="kt-go" style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:900">💬 Fikrini yaz</button>');
+      ov.querySelector('#kt-go').onclick = () => { ov.remove(); if (window.__fb) window.__fb.open(); };
+      const box = ov.querySelector('#kt-list'), say = t => { box.innerHTML = '<p class="nt-sub" style="text-align:center;font-weight:700;font-size:14px;color:#78716c;padding:12px 0">' + t + '</p>'; };
+      try {
+        const f = FB(); if (!f || !f.apiKey) throw new Error('Sunucu ayarı yok');
+        const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/config/katki?key=' + f.apiKey, { cache: 'no-store' });
+        if (!r.ok && r.status !== 404) throw new Error(r.status === 403 ? 'Bu liste henüz açılmadı.' : 'Sunucu yanıtı: ' + r.status);
+        const F = r.ok ? (await r.json()).fields || {} : {}, mp = k => ((F[k] || {}).mapValue || {}).fields || {}, R = mp('r'), U = mp('u'), N = mp('n'), me = codeNow() ? await sha(codeNow()) : '', by = {};
+        [...new Set([...Object.keys(R), ...Object.keys(U)])].forEach(id => { const sid = id.slice(0, id.lastIndexOf('_')), nm = (N[sid] || {}).stringValue; if (!nm) return; const o = by[sid] = by[sid] || { sid, nm, n: 0, u: 0, p: 0 }; o.n++; if (U[id]) o.u++; o.p += R[id] ? +R[id].integerValue || 0 : 0; });
+        const L = Object.values(by).sort((a, b) => b.u - a.u || b.p - a.p || a.nm.localeCompare(b.nm, 'tr'));
+        if (!L.length) return say('Henüz kimse yok. İlk fikir senden gelsin!');
+        const row = (x, i) => '<div class="lb-row' + (x.sid === me ? ' me' : '') + '"><span class="lb-rank">' + (['🥇', '🥈', '🥉'][i] || i + 1) + '</span><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:14px;overflow-wrap:anywhere">' + esc(x.nm) + (x.sid === me ? '<span class="lb-sen">SEN</span>' : '') + '</div><div class="nt-sub" style="font-size:12px;font-weight:700;color:#78716c">' + (x.u ? '🚀 ' + x.u + ' fikri uygulamada • ' : '') + '💡 ' + x.n + ' faydalı fikir</div></div></div>';
+        const mi = L.findIndex(x => x.sid === me); box.innerHTML = L.slice(0, 20).map(row).join('') + (mi >= 20 ? '<div style="text-align:center">⋮</div>' + row(L[mi], mi) : '');
+      } catch (e) { say('📡 ' + esc(e instanceof TypeError ? 'Bağlantı kurulamadı.' : e.message)); }
+    }
+    window.openContrib = openContrib;
     function lbPill() {
       const pill = $('welcome-rank-pill');
       if (pill && !$('nt-lb-pill')) { const p = document.createElement('button'); p.type = 'button'; p.id = 'nt-lb-pill'; p.className = 'text-xs font-bold px-2.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 whitespace-nowrap'; p.textContent = '🏆'; p.title = 'Sıralama'; p.setAttribute('aria-label', 'Sıralama'); p.onclick = () => lbOpen('w'); pill.parentNode.insertBefore(p, pill); }
@@ -13088,6 +13110,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }], where: { fieldFilter: { field: { fieldPath: 'sid' }, op: 'EQUAL', value: { stringValue: s.id } } }, limit: 200 } }) });
         await commitA([del('rewards/' + s.id), ...(Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => ({ delete: x.document.name }))]); FBK = null;
       } catch (e) { console.warn(e); }
+      try { await commitA([{ update: { name: docN('config/katki'), fields: {} }, updateMask: { fieldPaths: ['n.`' + s.id + '`'] } }]); } catch (e) { console.warn(e); } // adı katkı listesinden de silinir
       try { await commitA([del('owners/' + s.id), ...(bid ? [del('owners/' + bid)] : [])]); } catch (e) { console.warn(e); }
     }
     async function stAct(id, k) {
@@ -13174,6 +13197,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 100 } }) });
         FBK = (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }));
+        katkiFill();
       } catch (e) { P.fbErr = fbErr(e); }
       if (P.tab === 'fb') draw(); else foot();
     }
@@ -13183,7 +13207,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (P.fbErr) return hd + card('📡 ' + esc(P.fbErr));
       if (!FBK) return hd + card('⏳ Yükleniyor…');
       if (!FBK.length) return hd + card('Henüz geri bildirim yok.');
-      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><button type="button" class="btn w" style="margin-bottom:8px" data-fcopy="${esc(x.id)}">📋 Kopyala</button><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div><button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
+      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><button type="button" class="btn w" style="margin-bottom:8px" data-fcopy="${esc(x.id)}">📋 Kopyala</button><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div><button type="button" class="btn w" style="margin-top:8px" data-ship="${esc(x.id)}"${x.u || P.fbBusy ? ' disabled' : ''}>${x.u ? '🚀 Güncelleme yapıldı, haber verildi' : P.fbShip === x.id ? '📣 ' + esc(x.name || 'Öğrenci') + ' haber alsın mı? Tekrar dokun' : '🚀 Güncelleme yapıldı, haber ver'}</button><button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
     }
     async function fbRate(id, amt) {
       const x = FBK && FBK.find(o => o.id === id); if (!x || P.fbBusy || !FBR.some(f => f[0] === amt) || (x.r || 0) >= amt) return; P.fbBusy = true; P.fbMsg = ''; draw();
@@ -13191,7 +13215,36 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         await commitA([{ update: { name: docN('feedback/' + id), fields: { r: n } }, updateMask: { fieldPaths: ['r'] }, currentDocument: { exists: true } },
           { update: { name: docN('rewards/' + x.sid), fields: { r: { mapValue: { fields: { [id]: n } } } } }, updateMask: { fieldPaths: ['r.`' + id + '`'] } }]);
-        x.r = amt; if (window.showToast) window.showToast('✅ ' + (x.name || 'Öğrenci') + ' +' + amt + ' Dirhem alacak.');
+        x.r = amt; katki([x]).catch(e => console.warn(e)); if (window.showToast) window.showToast('✅ ' + (x.name || 'Öğrenci') + ' +' + amt + ' Dirhem alacak.');
+      } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
+      P.fbBusy = false; if (P.tab === 'fb') draw();
+    }
+    // Katkı listesi (herkese açık belge): mesaj metni YOK; yalnız ad, derece ve "güncelleme yapıldı" zamanı. Telefon bildirimini tools/fikir.js bu belgeden bilir.
+    const fbName = x => { const st = DATA && DATA.students.find(o => o.id === x.sid); return String((st && st.name) || x.name || '').slice(0, 40); };
+    async function katki(list, ship) {
+      const r = {}, n = {}, m = [], q = k => '`' + k + '`';
+      list.forEach(x => { if (x.r) { r[x.id] = { integerValue: String(x.r) }; m.push('r.' + q(x.id)); } if (!n[x.sid]) { n[x.sid] = S(fbName(x), 40); m.push('n.' + q(x.sid)); } });
+      const w = { update: { name: docN('config/katki'), fields: { r: { mapValue: { fields: r } }, n: { mapValue: { fields: n } } } }, updateMask: { fieldPaths: m } };
+      if (ship) w.updateTransforms = [{ fieldPath: 'u.' + q(ship), setToServerValue: 'REQUEST_TIME' }];
+      await commitA([w]);
+    }
+    async function katkiFill() { // önceden işaretlenmiş mesajlar da listeye girsin
+      try {
+        const f = window.__sigaFB, r = await fetch(BASE() + '/config/katki?key=' + f.apiKey, { cache: 'no-store' }); if (!r.ok && r.status !== 404) return;
+        const F = r.ok ? (await r.json()).fields || {} : {}, has = ((F.r || {}).mapValue || {}).fields || {};
+        const miss = (FBK || []).filter(x => x.r && x.sid && (!has[x.id] || +has[x.id].integerValue !== x.r)); if (miss.length) await katki(miss);
+      } catch (e) { console.warn(e); }
+    }
+    async function fbShip(id) {
+      const x = FBK && FBK.find(o => o.id === id); if (!x || x.u || P.fbBusy) return;
+      if (P.fbShip !== id) { P.fbShip = id; return draw(); } P.fbShip = ''; P.fbBusy = true; P.fbMsg = ''; draw();
+      const t = { integerValue: String(Date.now()) };
+      try {
+        await commitA([{ update: { name: docN('feedback/' + id), fields: { u: t } }, updateMask: { fieldPaths: ['u'] }, currentDocument: { exists: true } },
+          { update: { name: docN('rewards/' + x.sid), fields: { u: { mapValue: { fields: { [id]: t } } } } }, updateMask: { fieldPaths: ['u.`' + id + '`'] } }]);
+        x.u = Date.now();
+        try { await katki([x], id); if (window.showToast) window.showToast('📣 ' + (x.name || 'Öğrenci') + ' haber alacak.'); }
+        catch (e) { P.fbMsg = '⚠️ Uygulama içi haber gitti; telefon bildirimi ve katkı listesi yazılamadı: ' + fbErr(e); }
       } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
       P.fbBusy = false; if (P.tab === 'fb') draw();
     }
@@ -13216,7 +13269,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const so = $('ap-sort'); if (so) so.onchange = () => { sortBy = so.value; $('ap-list').innerHTML = stHtml(); };
       const nt = $('ap-note'); if (nt) nt.oninput = () => { P.d.note = nt.value; P.msg = ''; foot(); };
     }
-    function pTab(t) { P.tab = t; P.msg = ''; draw(true); if (t === 'sys' && !ERRS) pLoadErrs(); if (t === 'fb') { P.fbAsk = ''; P.fbMsg = ''; pLoadFb(); } }
+    function pTab(t) { P.tab = t; P.msg = ''; draw(true); if (t === 'sys' && !ERRS) pLoadErrs(); if (t === 'fb') { P.fbAsk = P.fbShip = ''; P.fbMsg = ''; pLoadFb(); } }
     const leaveOk = () => !dirty() || confirm('Ders ayarında kaydedilmemiş değişiklik var.\n\nKaydetmeden çıkılsın mı?');
     const pClose = () => { const o = $('siga-panel'); if (o) o.remove(); };
     async function pSave(btn) {
@@ -13240,7 +13293,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
         if (d.tab) return pTab(d.tab);
         if (d.fcopy) return fbCopy(b, d.fcopy);
-        if (d.rate) return fbRate(d.id, +d.rate); if (d.fdel) return fbDel(d.fdel);
+        if (d.rate) return fbRate(d.id, +d.rate); if (d.ship) return fbShip(d.ship); if (d.fdel) return fbDel(d.fdel);
         if (d.a) return ACT[d.a](b);
         if (d.f) { P.filt = d.f; return draw(); }
         if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
@@ -15947,6 +16000,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     html.ar #start-screen .sticky,html.ar #start-screen [class*=sticky]{background:transparent!important;box-shadow:none!important}
     /* ---- üst şerit, ⋮, alt menü ---- */
     html.ar #app-strip{background:var(--ar-surface)!important;color:var(--ar-text)!important;border-bottom:2.5px solid var(--ar-edge)!important;box-shadow:none!important;min-height:58px}
+    @media (min-width:768px){#app-strip#app-strip .strip-back{width:auto!important;height:44px!important;padding:0 16px!important;font-size:15px!important;white-space:nowrap;flex-shrink:0;border-radius:12px!important}#app-strip#app-strip .strip-back::before{content:none}} /* geniş ekranda yazı kutuya sığsın */
     html.ar #app-strip .strip-title{color:var(--ar-text)!important;font-size:19px!important;font-weight:900}html.ar #app-strip .strip-back{color:var(--ar-text)!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rb,12px)!important;width:44px!important;height:44px!important;background:var(--ar-surface-2)!important;box-shadow:0 3px 0 var(--ar-ink)!important}
     html.ar #app-menu{top:9px!important;right:10px!important}html.ar #app-menu-btn{width:44px!important;height:44px!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rb,12px)!important;background:var(--ar-surface-2)!important;color:var(--ar-text)!important;box-shadow:0 3px 0 var(--ar-ink)!important}
     html.ar #app-menu-pop{background:var(--ar-surface)!important;border:var(--u-bw,2.5px) solid var(--ar-edge)!important;border-radius:var(--u-rc,16px)!important;box-shadow:0 6px 0 var(--ar-ink)!important;top:52px!important;min-width:14rem!important}html.ar #app-menu-pop>button{color:var(--ar-text)!important;min-height:46px}
@@ -16809,9 +16863,11 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       try {
         const r = await fetch(base() + '/rewards/' + await window.__lbId(c) + '?key=' + f.apiKey, { cache: 'no-store' });
         if (code() !== c || (!r.ok && r.status !== 404)) return;
-        const m = r.ok ? (((((await r.json()).fields || {}).r || {}).mapValue || {}).fields || {}) : {};
+        const F = r.ok ? (await r.json()).fields || {} : {}, mp = k => ((F[k] || {}).mapValue || {}).fields || {}, m = mp('r'), up = mp('u');
         const o = load(c); o.at = Date.now(); const got = [];
         Object.keys(m).forEach(id => { const a = +m[id].integerValue; if (!NAMES[a]) return; o.r[id] = a; const add = window.__mkt.reward(id, a); if (add) got.push({ a, add, m: (o.l.find(x => x.id === id) || {}).m || '' }); });
+        // fikri güncellemeye girenler: bir kez haber verilir (eski kayıtlar yeni telefonda yeniden çıkmasın diye 30 gün sınırı)
+        o.u = o.u || {}; Object.keys(up).forEach(id => { const t = +up[id].integerValue || 0; if (o.u[id]) return; o.u[id] = t || 1; if (Date.now() - t < 30 * 864e5) got.push({ k: 'u', m: (o.l.find(x => x.id === id) || {}).m || '' }); });
         if (got.length) o.n = (o.n || []).concat(got); save(c, o); tell(); if ($('fb-ov')) list();
       } catch (e) {}
     }
@@ -16820,14 +16876,15 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       const c = code(); if (!c || $('fb-note') || $('fb-ov') || role() !== 'member' || (window.__calm && !window.__calm())) return;
       const o = load(c), x = (o.n || [])[0]; if (!x) return;
       const ov = document.createElement('div'); ov.id = 'fb-note'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-label', 'Geri bildirim ödülü');
-      ov.innerHTML = '<div class="bx"><div class="ic">🎁</div><h2>Geri bildirimin işe yaradı!</h2>' + (x.m ? '<p class="q">“' + esc(x.m.slice(0, 120)) + (x.m.length > 120 ? '…' : '') + '”</p>' : '') + '<p>Öğretmenin bunu <b>' + NAMES[x.a] + '</b> buldu.</p><div class="am">+' + x.add + ' Dirhem</div><button type="button">Tamam</button></div>';
+      if (x.k === 'u') ov.setAttribute('aria-label', 'Fikrin uygulamaya eklendi');
+      ov.innerHTML = '<div class="bx"><div class="ic">' + (x.k === 'u' ? '🚀' : '🎁') + '</div><h2>' + (x.k === 'u' ? 'Fikrin uygulamaya eklendi!' : 'Geri bildirimin işe yaradı!') + '</h2>' + (x.m ? '<p class="q">“' + esc(x.m.slice(0, 120)) + (x.m.length > 120 ? '…' : '') + '”</p>' : '') + (x.k === 'u' ? '<p>Uygulama senin geri bildirimine göre güncellendi. Teşekkürler!</p>' : '<p>Öğretmenin bunu <b>' + NAMES[x.a] + '</b> buldu.</p><div class="am">+' + x.add + ' Dirhem</div>') + '<button type="button">Tamam</button></div>';
       document.body.appendChild(ov);
       ov.querySelector('button').onclick = () => { const n = load(c); (n.n || []).shift(); save(c, n); ov.remove(); };
     }
     setInterval(() => { tell(); const c = code(); if (!c) return; const o = load(c); if (o.l.some(x => !o.r[x.id]) && Date.now() - o.at > 3 * 60e3) check(true); }, 3000);
     function list() {
       const el = $('fb-list'); if (!el) return; const o = load(code());
-      el.innerHTML = o.l.length ? '<h3>Gönderdiklerin</h3>' + o.l.map((x, i) => '<div class="it"><button type="button" class="cp" data-cp="' + i + '" aria-label="Mesajı kopyala">📋 Kopyala</button><p>' + esc(x.m) + '</p><small>' + (o.r[x.id] ? '✅ ' + NAMES[o.r[x.id]] + ' • +' + o.r[x.id] + ' Dirhem' : '⏳ Öğretmen inceleyecek') + '</small></div>').join('') : '';
+      el.innerHTML = o.l.length ? '<h3>Gönderdiklerin</h3>' + o.l.map((x, i) => '<div class="it"><button type="button" class="cp" data-cp="' + i + '" aria-label="Mesajı kopyala">📋 Kopyala</button><p>' + esc(x.m) + '</p><small>' + (o.r[x.id] ? '✅ ' + NAMES[o.r[x.id]] + ' • +' + o.r[x.id] + ' Dirhem' : (o.u || {})[x.id] ? '' : '⏳ Öğretmen inceleyecek') + ((o.u || {})[x.id] ? (o.r[x.id] ? '<br>' : '') + '🚀 Uygulamaya eklendi' : '') + '</small></div>').join('') : '';
       el.onclick = async e => { const b = e.target.closest('[data-cp]'); if (!b || !o.l[+b.dataset.cp]) return; b.textContent = await window.__copy(o.l[+b.dataset.cp].m) ? '✅ Kopyalandı' : 'Kopyalanamadı'; setTimeout(() => { b.textContent = '📋 Kopyala'; }, 1500); };
     }
     async function send() {
@@ -16851,10 +16908,11 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       if (role() === 'admin' && window.openAdminPanel) return window.openAdminPanel('fb');
       if (role() !== 'member' || !code()) { if (window.showToast) window.showToast('🔑 Geri bildirim için kodunla giriş yapmalısın.'); return; }
       close(); const ov = document.createElement('div'); ov.id = 'fb-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Geri bildirim');
-      ov.innerHTML = '<div class="bx"><div class="hd"><h2>💬 Geri bildirim</h2><button type="button" id="fb-x" aria-label="Kapat">✕</button></div><p>Uygulamayı nasıl daha iyi yaparız? İşe yarayan fikre <b>25–100 Dirhem</b> ödül var.</p><textarea id="fb-text" maxlength="500" rows="4" placeholder="Fikrini veya gördüğün hatayı yaz…"></textarea><button type="button" id="fb-send">Gönder</button><div id="fb-msg" role="status"></div><div id="fb-list"></div></div>';
-      document.body.appendChild(ov); $('fb-x').onclick = close; $('fb-send').onclick = send; ov.onclick = e => { if (e.target === ov) close(); }; list(); check(true);
+      ov.innerHTML = '<div class="bx"><div class="hd"><h2>💬 Geri bildirim</h2><button type="button" id="fb-x" aria-label="Kapat">✕</button></div><p>Uygulamayı nasıl daha iyi yaparız? İşe yarayan fikre <b>25–100 Dirhem</b> ödül var.</p><textarea id="fb-text" maxlength="500" rows="4" placeholder="Fikrini veya gördüğün hatayı yaz…"></textarea><button type="button" id="fb-send">Gönder</button><div id="fb-msg" role="status"></div><button type="button" id="fb-top">💡 En çok katkıda bulunanlar</button><div id="fb-list"></div></div>';
+      document.body.appendChild(ov); $('fb-x').onclick = close; $('fb-send').onclick = send; $('fb-top').onclick = () => { close(); window.openContrib(); }; ov.onclick = e => { if (e.target === ov) close(); }; list(); check(true);
     }
     window.__fb = { open, close, check };
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'fikir') check(true); }); // uygulama açıkken bildirim yerine pencere çıkar
     setTimeout(() => check(), 5000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
   })();
   </script>
@@ -16864,7 +16922,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     #fb-ov .hd{display:flex;justify-content:space-between;align-items:center}#fb-ov h2{font-size:18px;font-weight:900}#fb-ov h3{font-size:14px;font-weight:900;margin:14px 0 6px}
     #fb-ov #fb-x{width:40px;height:40px;font-weight:900}#fb-ov p{font-size:14px;font-weight:600;margin:6px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
     #fb-ov textarea{width:100%;box-sizing:border-box;border:1px solid #d6d3d1;border-radius:14px;padding:12px;font-size:16px;background:#fff;color:#1c1917}
-    #fb-ov #fb-send{width:100%;margin-top:8px;min-height:46px;border-radius:14px;background:#047857;color:#fff;font-weight:900}#fb-ov #fb-send:disabled{opacity:.5}
+    #fb-ov #fb-send{width:100%;margin-top:8px;min-height:46px;border-radius:14px;background:#047857;color:#fff;font-weight:900}#fb-ov #fb-send:disabled{opacity:.5}#fb-ov #fb-top{width:100%;margin-top:10px;min-height:44px;border-radius:14px;border:1px solid #d6d3d1;font-weight:800;font-size:14px}
     #fb-ov #fb-msg{font-size:13px;font-weight:800;margin-top:8px}#fb-ov .it{border:1px solid #e7e5e4;border-radius:12px;padding:8px 10px;margin-bottom:6px}#fb-ov .it p{margin:0 0 2px;white-space:pre-wrap;overflow-wrap:anywhere}#fb-ov .it .cp{float:right;margin:0 0 4px 8px;padding:6px 10px;border-radius:10px;border:1px solid #d6d3d1;font-size:12px;font-weight:800}#fb-ov small{font-weight:800;color:#6b6560}
     html.dark #fb-ov .bx,html.dark #fb-ov textarea{background:#1c1917;color:#f5f5f4;border-color:#44403c}html.dark #fb-ov .it{border-color:#44403c}html.dark #fb-ov small{color:#d6d3d1}
   </style>
@@ -17469,13 +17527,18 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const say = m => { if (window.__toast) return window.__toast(m); const t = $('app-toast') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'app-toast' })); t.textContent = m; t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;z-index:70;padding:12px;border-radius:12px;background:#1c1917;color:#fff;text-align:center;font-weight:700'; setTimeout(() => t.remove(), 4200); };
     const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    let oldRules = false;
     async function subscribe() {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH_PUB) });
-      const j = sub.toJSON(), f = window.SIGA_FB_PUBLIC; if (!f) return false; if (get('siga_push_saved') === j.endpoint) return true;
+      const j = sub.toJSON(), f = window.SIGA_FB_PUBLIC; if (!f) return false;
+      // kişiye özel "fikrin eklendi" bildirimi için abonelik sıralama kimliğiyle eşlenir (kod yazılmaz)
+      const c = (window.__sigaCode && window.__sigaCode.get()) || '', sid = !oldRules && c && window.__lbId && sessionStorage.getItem('siga_role') === 'member' ? await window.__lbId(c) : '', tag = j.endpoint + (sid ? '|' + sid : ''), sv = get('siga_push_saved') || '';
+      if (sv === tag || (!sid && sv.split('|')[0] === j.endpoint)) return true;
       const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(j.endpoint)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
-      const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/push/' + h + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { e: { stringValue: j.endpoint }, k: { stringValue: j.keys.p256dh }, a: { stringValue: j.keys.auth }, t: { integerValue: String(Date.now()) } } }) });
-      if (r.ok) set('siga_push_saved', j.endpoint); return r.ok;
+      const put = x => fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/push/' + h + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { ...x, e: { stringValue: j.endpoint }, k: { stringValue: j.keys.p256dh }, a: { stringValue: j.keys.auth }, t: { integerValue: String(Date.now()) } } }) });
+      let r = await put(sid ? { s: { stringValue: sid } } : {}); if (r.status === 403 && sid) { oldRules = true; r = await put({}); if (r.ok) set('siga_push_saved', j.endpoint); return r.ok; }
+      if (r.ok) set('siga_push_saved', tag); return r.ok;
     }
     async function enable() {
       if (!can()) return say('Bu cihazda bildirim desteklenmiyor. iPhone’da önce uygulamayı ana ekrana ekle.');
@@ -17492,7 +17555,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       const c = document.createElement('div'); c.id = 'push-card'; c.setAttribute('role', 'dialog'); c.innerHTML = '🔔 Yeni sürüm gelince telefonuna haber verelim mi?<div><button type="button">Şimdi değil</button><button type="button" class="go">Aç</button></div>';
       document.body.appendChild(c); c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set('siga_push_asked', '1'); c.remove(); if (b.className === 'go') enable(); });
     }
-    function start() { menu(); if (can() && Notification.permission === 'granted') subscribe().catch(() => {}); else setTimeout(offer, 6000); }
+    function start() { menu(); setInterval(() => { if (can() && Notification.permission === 'granted' && navigator.onLine) subscribe().catch(() => {}); }, 60e3); if (can() && Notification.permission === 'granted') subscribe().catch(() => {}); else setTimeout(offer, 6000); }
     if (document.readyState === 'complete') start(); else addEventListener('load', start);
     window.__push = { enable, subscribe, offer };
   })();

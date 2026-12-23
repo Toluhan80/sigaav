@@ -70,8 +70,9 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    if (cs.some(c => c.visibilityState === 'visible')) return; // uygulama açıkken "Güncelle" şeridi zaten çıkar
-    return self.registration.showNotification(d.title || 'Sîga Avı güncellendi', { body: d.body || 'Yeni sürüm yayında.', tag: 'surum', renotify: false });
+    const vis = cs.filter(c => c.visibilityState === 'visible');
+    if (vis.length) { if (d.tag === 'fikir') vis.forEach(c => c.postMessage({ t: 'fikir' })); return; } // uygulama açıkken "Güncelle" şeridi ya da pencere zaten çıkar
+    return self.registration.showNotification(d.title || 'Sîga Avı güncellendi', { body: d.body || 'Yeni sürüm yayında.', tag: d.tag || 'surum', renotify: false });
   }));
 });
 self.addEventListener('notificationclick', e => {
