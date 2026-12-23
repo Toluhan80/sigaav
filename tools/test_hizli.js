@@ -19,10 +19,11 @@ if (process.argv.includes('--liste')) { Object.values(G).forEach(g => console.lo
 const jobs = Object.values(G).map((g, i) => { const own = g.some(x => x.k === LB), f = path.join(dir, 'b' + i + '.js'), key = g.map(x => x.t).join('+'); fs.writeFileSync(f, head + '\n(async () => {\n' + (own ? '' : '  const b = await chromium.launch();\n') + g.map(x => x.s).join('\n') + '\n  await b.close(); process.exit(fails ? 1 : 0);\n})().catch(e => { console.error("ÇÖKTÜ", e); process.exit(2); });\n'); return { f, key, est: T[key] || g.reduce((a, x) => a + x.s.length / 400, 0) }; }).sort((a, b) => b.est - a.est);
 const run = j => new Promise(r => { const t0 = Date.now(), p = spawn('node', [j.f], { env: process.env, cwd: ROOT }); let o = ''; p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); const to = setTimeout(() => p.kill('SIGKILL'), 300e3); p.on('close', c => { clearTimeout(to); T[j.key] = Math.round((Date.now() - t0) / 1000); r({ c, o }); }); });
 (async () => {
-  const t0 = Date.now(), bad = []; let n = 0; const q = jobs.slice(); const out = (o) => { n += (o.match(/^  ✓/gm) || []).length; };
+  const only = (process.argv.find(x => x.startsWith('--bolum=')) || '').slice(8); // yalnız adı uyan bölüm: --bolum=Sağlamlık
+  const t0 = Date.now(), bad = []; let n = 0; const q = jobs.filter(j => !only || new RegExp(only).test(j.key)); const out = (o) => { n += (o.match(/^  ✓/gm) || []).length; };
   await Promise.all(Array.from({ length: W }, async () => { while (q.length) { const j = q.shift(), r = await run(j); if (r.c) bad.push(j); else { out(r.o); process.stdout.write('.'); } } }));
   // aynı anda çalışırken zamanlama yüzünden takılan bölüm tek başına bir kez daha denenir; yine kalırsa gerçek hatadır
-  let fail = 0; for (const j of bad) { const r = await run(j); if (!r.c) { out(r.o); console.log('\n(tek başına geçti: ' + j.key.slice(0, 90) + ')'); } else { fail++; out(r.o); console.log('\n✗ ' + j.key + '\n' + (r.o.match(/^  ✗.*$/gm) || [r.o.slice(-800)]).join('\n').slice(0, 1500)); } }
+  let fail = 0; for (const j of bad) { const r = await run(j); if (!r.c) { out(r.o); console.log('\n(tek başına geçti: ' + j.key.slice(0, 90) + ')'); } else { fail++; out(r.o); console.log('\n✗ ' + j.key + '\n' + (r.o.match(/^  ✗.*$/gm) || []).concat(/ÇÖKTÜ/.test(r.o) ? [r.o.slice(r.o.indexOf("ÇÖKTÜ")).slice(0, 700)] : []).join('\n').slice(0, 1500)); } }
   try { fs.writeFileSync(TF, JSON.stringify(T)); } catch (e) {}
   console.log('\n' + n + ' test geçti, ' + fail + ' bölüm kaldı • ' + Math.round((Date.now() - t0) / 1000) + ' sn'); process.exit(fail ? 1 : 0);
 })();

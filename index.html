@@ -740,6 +740,12 @@
     html.dark .esc-mission{background:#3a2a08;border-color:#b7791f;color:#fde68a}
   </style>
 <style id="fit-css">
+    /* Tablolar: dar ekranda düğmeler alt satıra iner, fiilin adı kesilmez */
+    @media (max-width:479px),(min-width:640px) and (max-width:1100px){.tb-row{flex-wrap:wrap;gap:8px}.tb-row>button{flex:1 0 100%}.tb-row>.tb-act{width:100%}.tb-row>.tb-act>button{flex:1}}
+    /* Kervan: oyun başlıkları manzaranın üstünde okunsun */
+    html.kv #welcome-hub-game [data-ggrp]>div:first-child{align-items:center;flex-wrap:wrap}
+    html.kv #welcome-hub-game [data-ggrp]>div:first-child>span:first-child{background:#fff8e8;padding:4px 12px;border-radius:999px;border:2px solid #b0803f}
+    html.kv.dark #welcome-hub-game [data-ggrp]>div:first-child>span:first-child{background:#1f1a14;color:#fde9c4!important}
     /* Oyun sırasında ekran kaymasın: içerik görünen alana sığar, esneyen tek yer soru kutusudur */
     @media (max-width:767px){
       html.rr-play #live-screen:not(.hidden){min-height:0!important;height:calc(100dvh - var(--strip-h,58px));padding:8px!important;overflow:hidden}
@@ -749,7 +755,9 @@
       html.rr-play:not(.rr-hold) #live-body>div{height:100%}
       html.rr-play #live-body>div>*{margin-top:0!important;margin-bottom:0!important;flex:none}
       html.rr-play #live-body>div>.p-4.rounded-3xl{flex:1 1 0;min-height:104px;overflow-y:auto;padding:8px 10px!important;display:flex;flex-direction:column;justify-content:safe center}
-      html.rr-play #rr-opts{grid-auto-rows:1fr;min-height:46dvh;gap:8px}
+      html.rr-play #rr-opts{grid-auto-rows:minmax(0,1fr);height:46dvh;gap:8px} /* yükseklik sabit; uzun şık --ok ile küçülür (__fitOpts) */
+      html.rr-play #rr-opts button>span:last-child span{font-size:max(11.5px,calc(15px*var(--ok,1)))!important;line-height:1.24!important}
+      html.rr-play #rr-opts button>span:last-child span.arabic-text{font-size:calc(28px*var(--ok,1))!important;line-height:1.55!important}
       html.rr-play #rr-opts button{padding:4px 10px!important;min-height:0}
       html.rr-play #rr-note{height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
       #rr-feed{min-height:40px}
@@ -763,10 +771,15 @@
       #escape-screen.esc-on #esc-play-panel>#esc-body{margin-top:0!important}#escape-screen.esc-on #esc-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
       #escape-screen.esc-on #esc-body>*{margin-top:0!important;flex:none}
       #escape-screen.esc-on #esc-body>div:first-child{flex-wrap:nowrap;font-size:11px;gap:4px}#escape-screen.esc-on #esc-body>div:first-child>span{padding:4px 7px;white-space:nowrap}
-      #escape-screen.esc-on #esc-body>div.p-5{flex:1 1 0;min-height:96px;overflow-y:auto;padding:6px 10px!important;display:flex;flex-direction:column;justify-content:safe center;gap:4px}#escape-screen.esc-on #esc-body>div.p-5>*{margin:0!important;padding:0!important}#escape-screen.esc-on #esc-q-badge{padding:2px 10px!important}#escape-screen.esc-on #esc-q-display .arabic-text{font-size:var(--eq,27px)!important;line-height:1.7!important}
-      #escape-screen.esc-on #esc-options-grid{grid-template-columns:1fr;gap:6px;min-height:30dvh}
-      #escape-screen.esc-on #esc-options-grid .option-btn{padding:3px 10px!important;gap:8px;font-size:13px;line-height:1.25;min-height:0}#escape-screen.esc-on #esc-options-grid .option-btn .arabic-text{font-size:21px!important;line-height:1.6!important;padding:0 6px!important}#escape-screen.esc-on #esc-options-grid .esc-letter{width:24px;height:24px}#escape-screen.esc-on .esc-mission{padding:3px 8px;font-size:11.5px;line-height:1.3}
+      #escape-screen.esc-on #esc-body>div.p-5{flex:1 1 0;min-height:54px;overflow-y:auto;padding:6px 10px!important;display:flex;flex-direction:column;justify-content:safe center;gap:4px}#escape-screen.esc-on #esc-body>div.p-5>*{margin:0!important;padding:0!important}#escape-screen.esc-on #esc-q-badge{padding:2px 10px!important}#escape-screen.esc-on #esc-q-display .arabic-text{font-size:var(--eq,27px)!important;line-height:1.7!important}
+      #escape-screen.esc-on #esc-options-grid{grid-template-columns:1fr;gap:6px;height:30dvh;grid-auto-rows:minmax(0,1fr)}
+      #escape-screen.esc-on #esc-options-grid .option-btn>span:last-child{font-size:calc(13px*var(--ok,1))!important;line-height:1.22!important}
+      #escape-screen.esc-on #esc-options-grid .option-btn{padding:3px 10px!important;gap:8px;font-size:13px;line-height:1.25;min-height:0}#escape-screen.esc-on #esc-options-grid .option-btn .arabic-text{font-size:calc(21px*var(--ok,1))!important;line-height:1.6!important;padding:0 6px!important}#escape-screen.esc-on #esc-options-grid .esc-letter{width:24px;height:24px}#escape-screen.esc-on .esc-mission{padding:3px 8px;font-size:11.5px;line-height:1.3}
       #escape-screen.esc-on #esc-feedback{height:30px;min-height:30px!important;overflow:hidden;line-height:1.2}
+    }
+    @media (max-width:359px){
+      #escape-screen.esc-on #esc-body>div:first-child{font-size:10px;gap:3px;justify-content:space-between}#escape-screen.esc-on #esc-body>div:first-child>span{padding:4px 5px;letter-spacing:-.02em}
+      #escape-screen.esc-on .esc-boost{gap:6px;padding:4px 8px}#escape-screen.esc-on .esc-boost-segs{min-width:0}#escape-screen.esc-on #esc-boost-btn{font-size:10.5px;padding:6px 8px}#escape-screen.esc-on .esc-boost-lbl{font-size:10px}
     }
 </style>
 <style id="fix71-css">
@@ -2521,7 +2534,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const SABIT = { rakibe: 'binil', katebe: 'yazışıl', katele: 'savaşıl' }; // şahıs zamire yüklenir, fiil değişmez
       const g = G[id] || SABIT[id] || (VERBS[id].tr.meful[0] + ' ol');
       const vw = g.match(/[aeıioöuü]/g).pop(), back = 'aıou'.includes(vw), I = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[vw], lar = back ? 'lar' : 'ler', A = back ? 'a' : 'e';
-      const past = b => [b, b + lar, b + 'n', b + 'n' + I + 'z', b + 'm', b + 'k'];
+      const past = b => { const J = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[b.match(/[aeıioöuü]/g).pop()]; return [b, b + lar, b + 'n', b + 'n' + J + 'z', b + 'm', b + 'k']; }; // ek, son ünlüye uyar (öldürülmediniz)
       const pres = b => [b, b + lar, b + 's' + I + 'n', b + 's' + I + 'n' + I + 'z', b + I + 'm', b + I + 'z'];
       const cont = (() => { const b = g + I + 'yor'; return [b, b + 'lar', b + 'sun', b + 'sunuz', b + 'um', b + 'uz']; })();
       const t = {
@@ -5391,7 +5404,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (!vs.length) return '';
         const isMez = typeof bg.bab !== 'number';
         const cards = vs.map(v => `
-          <div class="p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-400 transition flex items-center justify-between gap-3">
+          <div class="tb-row p-3 rounded-2xl border-2 border-stone-200 bg-white hover:border-emerald-400 transition flex items-center justify-between gap-3">
             <button type="button" onclick="openTablePdf('${v.id}')" class="flex-1 min-w-0 text-left flex items-center gap-3">
               <span dir="rtl" class="arabic-text text-2xl leading-relaxed text-emerald-900 shrink-0">${v.arRoot}</span>
               <span class="min-w-0">
@@ -5399,7 +5412,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
                 <span class="block text-xs text-stone-500 truncate">${escapeHtml(v.sub || '')} • ${isMez ? '24' : '34'} tablo</span>
               </span>
             </button>
-            <span class="flex items-center gap-1.5 shrink-0">
+            <span class="tb-act flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="openTablePdf('${v.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">📄 Aç</button>
               <button type="button" onclick="downloadTablePdf('${v.id}')" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 font-extrabold text-xs" aria-label="${escapeHtml(v.name)} PDF indir">⬇️ İndir</button>
             </span>
@@ -7183,17 +7196,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (pRaw) {
           const parsed = JSON.parse(pRaw);
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            const defaults = getDefaultProfile(null);
-            userProfile = {
-              ...defaults,
-              ...parsed,
-              verbStats: {
-                ...defaults.verbStats,
-                ...(parsed.verbStats && typeof parsed.verbStats === 'object' ? parsed.verbStats : {})
-              },
-              sigaStats: parsed.sigaStats && typeof parsed.sigaStats === 'object' ? { ...parsed.sigaStats } : {},
-              modeStats: parsed.modeStats && typeof parsed.modeStats === 'object' ? { ...parsed.modeStats } : {}
-            };
+            userProfile = mergeProfile(parsed);
           }
         }
       } catch (e) {}
@@ -7202,7 +7205,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         const hRaw = localStorage.getItem(LOCAL_HISTORY_KEY);
         if (hRaw) {
           const parsedHist = JSON.parse(hRaw);
-          if (Array.isArray(parsedHist)) quizHistory = parsedHist;
+          if (Array.isArray(parsedHist)) quizHistory = parsedHist.filter(x => x && typeof x === 'object');
         }
       } catch (e) {}
     }
@@ -7217,6 +7220,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       }
     }
 
+    // Kayıttan / yedekten / buluttan gelen profil: bozuk alan varsayılana döner, sağlam alanlar aynen kalır
+    function mergeProfile(p) {
+      const d = getDefaultProfile(null), o = Object.assign({}, d, p && typeof p === 'object' && !Array.isArray(p) ? p : {}), obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+      ['totalQuizzes', 'totalQuestions', 'totalCorrect', 'totalScore', 'bestPercent'].forEach(k => { const n = Number(o[k]); o[k] = Number.isFinite(n) && n > 0 ? n : 0; });
+      ['verbStats', 'sigaStats', 'modeStats'].forEach(k => { o[k] = Object.fromEntries(Object.entries(obj(o[k]) ? o[k] : {}).filter(x => obj(x[1]))); });
+      o.verbStats = Object.assign(d.verbStats, o.verbStats); if (o.dailyLog != null && !obj(o.dailyLog)) delete o.dailyLog;
+      return o;
+    }
     function getDefaultProfile(user) {
       const defaultVerbStats = {};
       Object.keys(window.VERBS || {}).forEach(id => {
@@ -7727,7 +7738,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const CODE_KEY = 'siga_avi_ogrenci_kodu', MAP_KEY = 'siga_avi_profiller_v1', GUEST = '__misafir';
     const W1 = ['KALEM','NUR','BAHAR','DENIZ','YILDIZ','IRMAK','CINAR','LALE','GUL','AY','GUNES','BULUT','RUZGAR','TAS','DAG','KUS','ARI','ZEYTIN','INCIR','NAR','ELMA','KIRAZ','SUS','DEFNE','MERVE','HILAL','SERIN','ATLAS','KERVAN','MINARE'];
     const W2 = ['ILIM','AKIL','GAYRET','SABIR','NIYET','SEVGI','UMUT','HIKMET','NEFES','HAYAL','AZIM','CESUR','DOGRU','FECR','HUZUR','KALP','LUTUF','MARIFET','NUKTE','OZEN','RAHLE','SEBAT','TEVEKKUL','USTA','VAHA','YOL','ZIKIR','SAFAK','ADIM','AMEL'];
-    const rd = (k, f) => { try { const v = localStorage.getItem(k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } };
+    // bozulmuş kayıt (null, yanlış tür) varsayılana döner; yoksa ilerleme kaydedilemez
+    const rd = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null || typeof v !== typeof f || Array.isArray(v) !== Array.isArray(f) ? f : v; } catch (e) { return f; } };
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const norm = v => String(v || '').toUpperCase().replace(/İ/g,'I').replace(/[^A-Z0-9-]/g, '').slice(0, 40);
@@ -7738,8 +7750,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     function store() { const m = rd(MAP_KEY, {}); m[code || GUEST] = { profile: userProfile, history: quizHistory.slice(0, 50) }; wr(MAP_KEY, m); }
     function load(key) {
       const m = rd(MAP_KEY, {}), e = m[key];
-      userProfile = e && e.profile ? Object.assign(getDefaultProfile(null), e.profile) : getDefaultProfile(null);
-      quizHistory = e && Array.isArray(e.history) ? e.history : [];
+      userProfile = mergeProfile(e && e.profile);
+      quizHistory = e && Array.isArray(e.history) ? e.history.filter(x => x && typeof x === 'object') : [];
       saveLocalCache(); renderProgressUI();
     }
     window.__siga_store_now = () => store();
@@ -8945,11 +8957,19 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     hideAllScreens(); const s = $('live-screen'); s.classList.remove('hidden'); body = $('live-body');
   }
   // Oyuncu telefonda oynarken ekran sabit durur: soru uzunluğu değişse de sayfa kaymaz (rr-play), joystick/roket/dalışta parmak sayfayı oynatmaz (rr-hold)
+  // Şık kutuları sabit yükseklikte: iki satıra taşan şık kutuyu büyütmez, yazısı kutuya sığana kadar küçülür
+  function fitOpts() {
+    const o = $('rr-opts'); if (!o || !matchMedia('(max-width:767px)').matches) return;
+    o.querySelectorAll('button').forEach(b => { b.style.removeProperty('--ok'); const t = b.lastElementChild; for (let k = .94; k >= .52 && t.offsetHeight > b.clientHeight - 4; k -= .06) b.style.setProperty('--ok', k.toFixed(2)); });
+    const q = o.parentElement.querySelector('.p-4.rounded-3xl'), zm = k => [...q.children].forEach((e, i) => { e.style.zoom = k === 1 ? '' : (i ? k : Math.max(k, .85)).toFixed(2); });
+    if (q) { zm(1); for (let k = .92; k >= .5 && q.scrollHeight > q.clientHeight + 1; k -= .07) zm(k); } // uzun soru da kutusuna sığar
+  }
+  window.addEventListener('resize', fitOpts);
   function set(html) {
     body.innerHTML = html; const R = document.documentElement, hold = !!body.querySelector('#joy,#rr-fire,#dv-cv'), on = hold || !!body.querySelector('#rr-opts');
     if (on) R.style.setProperty('--strip-h', ((document.getElementById('app-strip') || {}).offsetHeight || 0) + 'px');
     if (on && !R.classList.contains('rr-play')) window.scrollTo(0, 0);
-    R.classList.toggle('rr-play', on); R.classList.toggle('rr-hold', hold);
+    R.classList.toggle('rr-play', on); R.classList.toggle('rr-hold', hold); if (on) fitOpts();
   }
   const btn = (id, label, cls) => `<button type="button" id="${id}" class="${cls || 'px-5 py-3 rounded-2xl bg-emerald-700 text-white font-extrabold text-sm sm:text-base'}">${label}</button>`;
 
@@ -9110,9 +9130,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   function bcast(m) { players.forEach(p => send(p.conn, m)); }
 
   function onHostMsg(c, m) {
-    if (!m || typeof m !== 'object') return;
+    if (!H || !m || typeof m !== 'object') return; // oda kapanırken gelen son mesajlar yok sayılır
     if (m.t === 'hello') {
-      const key = String(m.key || '').slice(0, 40); if (!key) return;
+      const key = String(m.key || '').slice(0, 40); if (!key || key in {}) return; // "__proto__" gibi adlar bitiş ekranını bozar
       let p = players.get(key);
       if (!p && H.kicked && H.kicked.has(key)) return send(c, { t: 'kicked' });
       if (p && p.out) return send(c, { t: 'kicked' });
@@ -9163,7 +9183,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
   }
   function onHostClose(c) {
-    const p = players.get(c.__key); if (p && p.conn === c) { p.conn = null; if (H.phase === 'lobby') renderLobbyList(); else { drawTracks(); rrSync(); } }
+    const p = players.get(c.__key); if (H && p && p.conn === c) { p.conn = null; if (H.phase === 'lobby') renderLobbyList(); else { drawTracks(); rrSync(); } }
   }
 
   const chase = () => H && H.game === 'chase';
@@ -10399,16 +10419,25 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     if (kind === 'end' && P) P.over = true;
     if (kind === 'end') { try { if (P && !P.histDone) { P.histDone = 1; histAdd(d); } } catch (e) {} try { const o = $('lp-out'), h = myReviewHtml(); if (o && h && !$('my-review')) o.insertAdjacentHTML('beforebegin', h); } catch (e) {} }
   };
+  // Oda sahibinden gelen mesaj güvenilmez sayılır: sayı olması gereken alanlar sayıya çevrilir (yazı olarak ekrana kod basılamaz), şıklar gerçek şık olmalı
+  const MSG_N = ['qi', 'total', 'dur', 'gain', 'streak', 'gap', 'caughtAt', 'rank', 'questions', 'pct', 'stage', 'boosts', 'players', 'stamp', 'left', 'sec', 'n', 'lock', 'pen', 'rest'];
+  const optsOk = o => Array.isArray(o) && o.length >= 2 && o.length <= 4 && o.every(x => x && typeof x === 'object');
+  function tidyMsg(m) {
+    MSG_N.concat(m.t === 'end' ? ['correct'] : []).forEach(k => { if (m[k] != null && !(typeof m[k] === 'number' && Number.isFinite(m[k])) && !(k === 'questions' && Array.isArray(m[k]))) m[k] = Number(m[k]) || 0; });
+    ['tro', 'prog', 'need'].forEach(k => { if (!Array.isArray(m[k])) delete m[k]; });
+    if (m.t === 'end') { ['total', 'correct', 'rank'].forEach(k => { m[k] = m[k] || 0; }); if (!Array.isArray(m.awards)) m.awards = []; if (m.tw && typeof m.tw === 'object') { m.tw.h = +m.tw.h || 0; if (!Array.isArray(m.tw.teams)) m.tw.teams = []; m.tw.teams = m.tw.teams.filter(x => x && typeof x === 'object'); } }
+    return m;
+  }
   function onPlayerMsg(m) {
-    if (!m || typeof m !== 'object') return;
+    if (!m || typeof m !== 'object') return; tidyMsg(m);
     if (m.t === 'welcome') { P = { name: String(m.name || ''), color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#ddd', answered: false, game: m.game === 'rr' ? 'rr' : '', av: Number.isInteger(m.av) && m.av >= 0 && m.av < 6 ? m.av : 0, streak: 0, queue: [], pool: null, team: null }; try { body.classList.add('pl-lock'); history.pushState({ lv: 1 }, ''); } catch (e) {} pView('wait'); }
-    else if (m.t === 'q' && P && Array.isArray(m.options)) { P.qSeen = 1; P.over = false; pView('q', m); }
+    else if (m.t === 'q' && P && optsOk(m.options)) { m.dur = m.dur > 0 ? m.dur : 20000; P.qSeen = 1; P.over = false; pView('q', m); }
     else if (m.t === 'reveal' && P) pView('reveal', m);
     else if (m.t === 'rr_res' && P) rrResolve(m);
     else if (m.t === 'rr_hint_res' && P && m.qi === P.cur && !P.locked) { const bt = document.querySelector('#rr-opts [data-i="' + (+m.k) + '"]'); if (bt) bt.style.display = 'none'; const nt = $('rr-note'); if (nt) nt.textContent = '🤝 Sana yardım: bir yanlış şık elendi'; }
     else if (m.t === 'end' && P) pView('end', m);
     else if (m.t === 'lobby' && P) { P.team = null; P.over = false; P.qSeen = 0; P.leaves = 0; const ao = $('p-away'); if (ao) ao.remove(); P.histDone = 0; P.my = null; P.wrongRun = 0; P.paused = false; const po = $('p-pause'); if (po) po.remove(); P.tw = null; P.ck = null; P.tt = null; P.diveOn = false; P.flagOn = false; clearTimeout(rrNextT); clearInterval(holdT); P.pool = null; P.streak = 0; pView('wait'); }
-    else if (m.t === 'rr_pool' && P && Array.isArray(m.questions)) { P.team = null; P.over = false; P.leaves = 0; P.histDone = 0; P.my = null; P.wrongRun = 0; P.pool = m.questions.map(q => (q && Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 4) ? q : null); P.validIdx = P.pool.map((q, i) => q ? i : -1).filter(i => i >= 0); P.queue = shuf(P.validIdx.slice()); P.streak = 0; }
+    else if (m.t === 'rr_pool' && P && Array.isArray(m.questions)) { P.team = null; P.over = false; P.leaves = 0; P.histDone = 0; P.my = null; P.wrongRun = 0; P.pool = m.questions.map(q => (q && optsOk(q.options)) ? q : null); P.validIdx = P.pool.map((q, i) => q ? i : -1).filter(i => i >= 0); P.queue = shuf(P.validIdx.slice()); P.streak = 0; }
     else if (m.t === 'rr_wait' && P) { P.team = null; rrReady(); }
     else if (m.t === 'rr_phase' && P && P.pool) { if (m.phase === 'minigame') rrMiniView(Math.max(1, +m.sec || 14), Array.isArray(m.zones) ? m.zones.map(n => +n || 0).slice(0, 3) : []); else if (m.phase === 'run') { stopJoy(); P.mg = null; rrNext(); } }
     else if (m.t === 'rr_toast' && P) rrToastShow(m);
@@ -10644,7 +10673,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
   const SCREENS = ['welcome-screen', 'start-screen', 'quiz-screen', 'result-screen', 'muhtelife-screen', 'tables-screen', 'progress-screen', 'search-screen', 'grammar-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen'];
   const KEY = { 'welcome-screen': 'home', 'start-screen': 'quiz', 'progress-screen': 'prog', 'search-screen': 'find', 'live-screen': 'live' };
   const HIDE_NAV = ['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen'];
-  let cur = 'welcome-screen', pushed = false, ignorePop = false;
+  let cur = 'welcome-screen', pushed = 0, ignorePop = 0;
+  // Geçmişe eklenen her kayıt işaretlidir (aa ekran, yol yolculuk, mk market, lv canlı oyun). Yalnızca işaretli kayıttan geri dönülür; böylece "Ana Menü" hiçbir zaman uygulamadan çıkarmaz.
+  const ours = () => { const h = history.state; return !!(h && (h.aa || h.yol || h.mk || h.lv)); }, push = () => { pushed = Date.now() + Math.random(); safe(() => history.pushState({ aa: pushed }, '', location.href)); }, back = () => { ignorePop = Date.now(); safe(() => history.back()); };
+  const covered = () => !!document.querySelector('#yol-ov.on,#mkt-ov');
   function current() { return SCREENS.find(id => { const e = $(id); return e && !e.classList.contains('hidden'); }) || 'welcome-screen'; }
   function sync() {
     const v = current();
@@ -10653,22 +10685,23 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const hide = HIDE_NAV.includes(v);
     nav.classList.toggle('off', hide); document.body.classList.toggle('aa-nav-on', !hide);
     // Android geri tuşu: ana sayfadan çıkınca bir geçmiş girdisi ekle
-    if (v !== 'welcome-screen' && cur === 'welcome-screen' && !pushed) { safe(() => history.pushState({ aa: 1 }, '', location.href)); pushed = true; }
-    if (v === 'welcome-screen' && cur !== 'welcome-screen' && pushed) { pushed = false; ignorePop = true; safe(() => history.back()); }
+    if (v !== 'welcome-screen' && cur === 'welcome-screen' && !pushed) push();
+    if (v === 'welcome-screen' && cur !== 'welcome-screen' && pushed) { pushed = 0; if (ours()) back(); }
     cur = v;
   }
   const mo = new MutationObserver(sync);
   SCREENS.forEach(id => { const e = $(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); });
   sync();
   addEventListener('popstate', () => {
-    if (ignorePop) { ignorePop = false; return; }
+    if (ignorePop && Date.now() - ignorePop < 1500) { ignorePop = 0; if (current() === 'welcome-screen') { if (!pushed && ours() && !covered()) back(); } else if (pushed && !ours()) push(); return; } // geride kalan eski kayıtlar da temizlenir
+    ignorePop = 0; if (pushed && history.state && history.state.aa === pushed) return; // üstteki yolculuk/market kapandı, ekran yerinde kalır
     if (window.__livePlayerActive && window.__livePlayerActive()) return;
     // Oda sahibi oyundayken geri hareketi oyunu kapatıp herkesi düşürmesin (uygulama olarak yüklüyken yanlışlıkla çok kolay tetikleniyor)
-    if (window.__liveHostActive && window.__liveHostActive() && !confirm('Oyun kapatılsın mı?\n\nOda sahibi çıkarsa herkes odadan düşer.')) { history.pushState({ aa: 1 }, '', location.href); pushed = true; return; }
-    pushed = false;
+    if (window.__liveHostActive && window.__liveHostActive() && !confirm('Oyun kapatılsın mı?\n\nOda sahibi çıkarsa herkes odadan düşer.')) { push(); return; }
+    pushed = 0;
     const v = current();
     if (v === 'welcome-screen') return;
-    if (['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen'].includes(v) && !confirm('Oyundan çıkıp ana sayfaya dönülsün mü?')) { history.pushState({ aa: 1 }, '', location.href); pushed = true; return; }
+    if (['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen'].includes(v) && !confirm('Oyundan çıkıp ana sayfaya dönülsün mü?')) { push(); return; }
     if (v === 'live-screen' && window.openLiveMenu === undefined) return;
     cur = v; goToHome();
   });
@@ -11275,10 +11308,20 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const fb = $('esc-feedback'); fb.className = 'min-h-[42px] flex items-center justify-center text-center text-xs sm:text-sm font-extrabold px-4 py-2 rounded-2xl'; fb.textContent = '';
     const L = ['A', 'B', 'C', 'D'];
     $('esc-options-grid').innerHTML = q.options.map((o, i) => `<button type="button" id="esc-opt-${i}" onclick="handleEscapeAnswer(${i})" class="option-btn w-full p-3.5 sm:p-4 rounded-2xl bg-white border-2 border-stone-200 hover:border-emerald-500 hover:bg-emerald-50/40 text-left flex items-center gap-3 shadow-2xs"><span class="esc-letter w-9 h-9 shrink-0 rounded-xl bg-stone-100 text-stone-700 font-extrabold text-sm flex items-center justify-center border border-stone-200">${L[i]}</span><span class="text-xs sm:text-base font-bold text-stone-800 leading-snug flex-1">${escapeHtml(o.text)}</span></button>`).join('');
-    { const d = $('esc-q-display'), bx = d.parentElement; d.style.removeProperty('--eq'); for (let z = 25; z >= 17 && bx.scrollHeight > bx.clientHeight + 2 && matchMedia('(max-width:767px)').matches; z -= 2) d.style.setProperty('--eq', z + 'px'); } // uzun ayet kutuya sığsın
+    fitEsc();
     deadline = Date.now() + secs * 1000; tickUI(true);
     timer = setInterval(() => { if (answered) return; const lf = tickUI(); if (lf <= 0) onTimeout(); else if (window.__gfTick) window.__gfTick(lf); }, 100);
   }
+  // Uzun soru ve uzun şık kutusunu büyütmez, yazısı küçülür: şıkların yeri hiç değişmez
+  function fitEsc() {
+    const d = $('esc-q-display'), g = $('esc-options-grid'), bx = d && d.parentElement; if (!bx || !g) return;
+    d.style.removeProperty('--eq'); [...bx.children].forEach(e => { e.style.zoom = ''; }); if (!matchMedia('(max-width:767px)').matches || !bx.clientHeight) return;
+    const over = () => bx.scrollHeight > bx.clientHeight + 1;
+    for (let z = 25; z >= 17 && over(); z -= 2) d.style.setProperty('--eq', z + 'px');
+    for (let k = .92; k >= .6 && over(); k -= .07) [...bx.children].forEach(e => { e.style.zoom = k.toFixed(2); });
+    g.querySelectorAll('button').forEach(b => { b.style.removeProperty('--ok'); const t = b.lastElementChild; for (let k = .94; k >= .6 && t.offsetHeight > b.clientHeight - 2; k -= .06) b.style.setProperty('--ok', k.toFixed(2)); });
+  }
+  window.addEventListener('resize', fitEsc);
   function tickUI(first) {
     const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000), bar = $('esc-timer-bar'), pill = $('esc-timer-pill');
     if (first && bar) bar.__end = null; if (pill) { setTxt(pill, '⏱ ' + s + 's'); if (pill.classList.contains('esc-hot') !== (s <= 3)) pill.classList.toggle('esc-hot', s <= 3); }
@@ -11504,12 +11547,13 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     $('g-copy').onclick = () => window.__copy(cur()).then(ok => { const b = $('g-copy'); if (b) b.textContent = ok ? '✅ Kopyalandı' : '⚠️ Elle yaz'; });
     $('g-dice').onclick = () => { $('g-code-ed').value = api.newCode(); upd(); };
     const upd = () => {
+      if (!$('g-code-ed')) return; // bu arada "Geri"ye basıldı
       const code = cur(), my = ++chk; free = false;
       if (!WORD_RE.test(code)) { msg(code ? 'Biçim: KELİME-KELİME-1234 (kelimeler 3-10 harf, sonda 4 rakam)' : '', false); return fin(); }
       if (api.exists(code)) { msg('Bu kod bu cihazda zaten kayıtlı. Giriş için “Üye girişi”ni kullan.', false); return fin(); }
       msg('Müsaitlik kontrol ediliyor…', true); fin();
       const bk = window.__backup;
-      const done = taken => { if (my !== chk) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
+      const done = taken => { if (my !== chk || !$('g-code-ed')) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
       if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && (r.o || r.gone || r.taken))); }, () => { clearTimeout(t); done(false); }); } else done(false);
     };
     function fin() { const er = window.__nameErr($('g-name').value), on = free && $('g-ok').checked && !er; $('g-name-msg').textContent = er && $('g-name').value.trim().length > 2 && document.activeElement !== $('g-name') || ($('g-ok').checked && er) ? er : ''; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
@@ -11535,7 +11579,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       if (!api.exists(c)) {
         const bk = window.__backup; $('g-err').textContent = '☁️ Buluttaki ilerleme aranıyor…';
         (window.__own ? window.__own.gate(c) : Promise.resolve(true)).then(ok => ok ? (bk && bk.cloudPeek ? bk.cloudPeek(c) : null) : 0).then(r => {
-          $('g-err').textContent = ''; if (r === 0) return; if (r && r.gone) { $('g-err').textContent = 'Bu kod öğretmenin tarafından silindi. Yeni üye kaydı yap.'; return; } const p = r && r.o && r.o.userProfile;
+          if (!$('g-err')) return; /* bu arada "Geri"ye basıldı */ $('g-err').textContent = ''; if (r === 0) return; if (r && r.gone) { $('g-err').textContent = 'Bu kod öğretmenin tarafından silindi. Yeni üye kaydı yap.'; return; } const p = r && r.o && r.o.userProfile;
           if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { api.set(c); bk.cloudAdopt(c, r); memberEnter(); return; }
           if (!confirm((bk && bk.peekWhy ? bk.peekWhy(r) : '') + 'Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?')) return;
           api.set(c); memberEnter();
@@ -12151,9 +12195,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-14';
+    const APP_VERSION = '2026.12.23-15';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-15', d: '2026-12-23', t: 'Büyük bakım: baştan sona tarandı', items: ['Canlı oyunlarda ve Büyük Kaçış oyununda şıklar artık hiç yerinden oynamıyor; uzun yazılar kutusuna sığıyor', 'Geri tuşu düzeldi: Ana Menü uygulamadan çıkarmıyor, market kapanınca altındaki ekran yerinde kalıyor', 'Tablolar listesinde fiil adları telefonda tam görünüyor', 'Kervan arayüzünde oyun başlıkları okunuyor', 'Meçhul anlamlarda yazım düzeltildi (öldürülmediniz)', 'Bozulan kayıtlar ilerlemeyi engellemiyor; güvenlik güçlendirildi'] },
       { v: '2026.12.23-14', d: '2026-12-23', t: 'Oyunlarda ekran artık kaymıyor', items: ['🤖 Robot Run ve diğer canlı oyunlarda soru değişince ekran yukarı aşağı oynamıyor', '🚀 Büyük Kaçış telefonda tek ekrana sığıyor, şıklar hep aynı yerde', '🎨 Sîga Arenası ve Şampiyonlar Sahası’nda bölüm başlıkları okunaklı oldu'] },
       { v: '2026.12.23-13', d: '2026-12-23', t: 'Fikir sahipleri herkese duyurulur', items: ['💡 Fikri uygulamaya eklenen arkadaşının adı herkese duyurulur', '🗞️ Bu pencerede “Sizin fikirlerinizle eklenenler” bölümü var'] },
       { v: '2026.12.23-12', d: '2026-12-23', t: 'Fikrin eklenince haberin olsun', items: ['🚀 Geri bildirimin uygulamaya eklenince sana bildirim gelir', '💡 Yeni liste: En çok katkıda bulunanlar (Sıralama ve Geri bildirim içinde)', '💻 Bilgisayarda “Ana Menü” tuşunun taşan yazısı düzeltildi'] },
@@ -12244,7 +12289,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.SIGA_APP_VERSION = APP_VERSION;
     const $ = id => document.getElementById(id);
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const rd = (k, f) => { try { const v = localStorage.getItem(k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } };
+    const rd = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null || (f != null && (typeof v !== typeof f || Array.isArray(v) !== Array.isArray(f))) ? f : v; } catch (e) { return f; } };
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const RMQ = { get matches() { return document.documentElement.classList.contains('anim-calm'); } };
     const codeNow = () => (window.__sigaCode && window.__sigaCode.get()) || '';
@@ -12540,7 +12585,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         for (let i = 0; i < 5; i++) {
           const r = await fetch(lbUrl('') + '?pageSize=300&key=' + f.apiKey + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { cache: 'no-store', signal: ac ? ac.signal : undefined });
           if (!r.ok) throw new Error(r.status === 403 ? 'Sıralama henüz açılmadı (öğretmenin Firestore kuralını güncellemesi gerekiyor).' : 'Sunucu yanıtı: ' + r.status);
-          const j = await r.json(); (j.documents || []).forEach(dc => { const F = dc.fields || {}, g = k => F[k] ? (F[k].integerValue != null ? +F[k].integerValue : F[k].stringValue) : null; out.push({ id: dc.name.split('/').pop(), lbl: /-••\d{0,2}$/.test(g('lbl') || '') ? 'İsimsiz oyuncu' : (g('lbl') || 'İsimsiz oyuncu'), av: g('av') || '', x: g('x') || '', w: g('w') || 0, wk: g('wk') || '', m: g('m') || 0, mo: g('mo') || '', pw: g('pw') || 0, best: g('best') || 0, ds: g('ds') || 0, tot: g('tot') || 0, rk: g('rk') || '', t: g('t') || 0 }); });
+          const j = await r.json() || {}; (j.documents || []).forEach(dc => { const F = dc.fields || {}, NUMS = ['w', 'm', 'pw', 'best', 'ds', 'tot', 't'], g = k => F[k] ? (NUMS.includes(k) ? +F[k].integerValue || 0 : String(F[k].stringValue || '')) : null; out.push({ id: dc.name.split('/').pop(), lbl: /-••\d{0,2}$/.test(g('lbl') || '') ? 'İsimsiz oyuncu' : (g('lbl') || 'İsimsiz oyuncu'), av: g('av') || '', x: g('x') || '', w: g('w') || 0, wk: g('wk') || '', m: g('m') || 0, mo: g('mo') || '', pw: g('pw') || 0, best: g('best') || 0, ds: g('ds') || 0, tot: g('tot') || 0, rk: g('rk') || '', t: g('t') || 0 }); });
           tok = j.nextPageToken || ''; if (!tok) break;
         }
       } finally { clearTimeout(tm); }
@@ -12812,7 +12857,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     'use strict';
     const $ = id => document.getElementById(id);
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const rd = (k, f) => { try { const v = localStorage.getItem(k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } };
+    const rd = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null || (f != null && (typeof v !== typeof f || Array.isArray(v) !== Array.isArray(f))) ? f : v; } catch (e) { return f; } };
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const FB = () => window.__sigaFB || null;
     const BASE = () => 'https://firestore.googleapis.com/v1/projects/' + FB().projectId + '/databases/(default)/documents';
@@ -12914,12 +12959,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       return l;
     }
     let flushing = false, sumT = null;
+    const qRead = () => { const q = rd(Q_KEY, []); return Array.isArray(q) ? q.filter(x => x && typeof x === 'object' && x.sid) : []; };
     window.__sumPush = () => pushSummary();
     async function flush() {
       if (flushing || !navigator.onLine) return; const f = FB(); if (!f || !f.apiKey) return;
       flushing = true;
       try {
-        let q = rd(Q_KEY, []);
+        let q = qRead();
         let skip = 0; // onay bekleyen kodun sonuçları kuyrukta kalır
         while (q.length > skip) {
           const it = q[skip];
@@ -12927,7 +12973,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           let ok = false;
           try { const r = await fetch(BASE() + '/results?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; if (r.status === 403 && window.__own && window.__own.waiting(it.code)) { skip++; continue; } if (r.status === 403 || r.status === 400) { q.splice(skip, 1); wr(Q_KEY, q); continue; } } catch (e) { ok = false; }
           if (!ok) break;
-          q = rd(Q_KEY, []); q.splice(skip, 1); wr(Q_KEY, q);
+          q = qRead(); q.splice(skip, 1); wr(Q_KEY, q);
         }
       } finally { flushing = false; }
     }
@@ -12948,7 +12994,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function enqueue(r) {
       const c = codeNow(); if (!c || role() === 'admin' || !r) return;
       const it = { sid: await sha(c), code: c, name: window.__sigaName.get(c), mode: (r.mode || r.modeId || '') + (r.partial && !r.full ? ' (yarım)' : ''), modeId: r.modeId || '', verb: r.verb || 'all', score: r.score || 0, correct: r.correct || 0, total: r.total || 0, pct: r.percent != null ? r.percent : (r.total ? Math.round((r.correct || 0) / r.total * 100) : 0), t: Date.now() };
-      const q = rd(Q_KEY, []); q.push(it); wr(Q_KEY, q.slice(-200));
+      const q = qRead(); q.push(it); wr(Q_KEY, q.slice(-200));
       flush(); pushSummary();
     }
     (function hook() {
@@ -12980,6 +13026,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
 
     // ---------- YÖNETİCİ: Öğrenci Sonuçları ----------
     const val = F => { const o = {}; Object.entries(F || {}).forEach(([k, x]) => { o[k] = x.integerValue != null ? +x.integerValue : x.doubleValue != null ? +x.doubleValue : x.stringValue != null ? x.stringValue : x.booleanValue != null ? x.booleanValue : null; }); return o; };
+    // Sunucudan gelen kayıt panele girmeden süzülür: metin metin, sayı sayı kalır; tek bozuk kayıt paneli kapatamaz, içindeki kod çalışamaz
+    const num = x => { const n = Number(x); return Number.isFinite(n) ? n : 0; }, txt = x => x == null || typeof x === 'object' ? '' : String(x);
+    const tidy = (o, T, N) => { T.forEach(k => { o[k] = txt(o[k]); }); N.forEach(k => { o[k] = num(o[k]); }); return o; };
+    const listOf = j => { let a = []; try { a = JSON.parse(j || '[]'); } catch (e) {} return (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object'); };
+    const scoreL = a => a.map(w => ({ v: txt(w.v), s: txt(w.s), ar: txt(w.ar), c: num(w.c), t: num(w.t) })).filter(w => w.v && w.t > 0);
+    const readStu = d => {
+      const o = tidy(val(d.fields), ['name', 'code', 'rk'], ['tot', 'n', 'q', 'acc', 'last', 't']); o.id = d.name.split('/').pop(); o.acc = Math.max(0, Math.min(100, o.acc));
+      const vs = listOf(o.vs); o.tm = window.__time.read(vs.find(x => x.v === '_t')); o.weakL = scoreL(listOf(o.weak)).filter(w => w.s); o.vsL = scoreL(vs.filter(x => x.v !== '_t')); return o;
+    };
+    const readRes = x => tidy(Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }), ['sid', 'code', 'name', 'mode', 'modeId', 'verb'], ['score', 'correct', 'total', 'pct', 't']);
+    const readFb = x => { const o = tidy(Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }), ['sid', 'name', 'm'], ['t']); if (o.r != null) o.r = num(o.r); if (o.u != null) o.u = num(o.u); return o; };
     async function authFetch(url, opt) {
       const tk = window.__adminToken ? await window.__adminToken() : null; if (!tk) throw new Error('Yönetici oturumu bulunamadı. Çıkış yapıp tekrar giriş yap.');
       const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 15000);
@@ -12994,11 +13051,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const f = FB(); const students = []; let tok = '';
       for (let i = 0; i < 10; i++) {
         const j = await authFetch(BASE() + '/students?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
-        (j.documents || []).forEach(d => { const o = val(d.fields); o.id = d.name.split('/').pop(); try { o.weakL = JSON.parse(o.weak || '[]'); } catch (e) { o.weakL = []; } try { o.vsL = JSON.parse(o.vs || '[]'); } catch (e) { o.vsL = []; } o.tm = window.__time.read(o.vsL.find(x => x.v === '_t')); o.vsL = o.vsL.filter(x => x.v !== '_t'); students.push(o); });
-        tok = j.nextPageToken || ''; if (!tok) break;
+        ((j && j.documents) || []).forEach(d => students.push(readStu(d)));
+        tok = (j && j.nextPageToken) || ''; if (!tok) break;
       }
       const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'results' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 2000 } }) });
-      const results = (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }));
+      const results = (Array.isArray(rq) ? rq : []).filter(x => x.document).map(readRes);
       return { students, results };
     }
     const vName = v => (window.VERBS && VERBS[v] ? VERBS[v].name : v === 'all' ? 'Tüm fiiller' : v === 'all_mucerred' ? 'Mücerred' : v === 'all_mezid' ? 'Mezîd' : (v || '—'));
@@ -13027,7 +13084,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let DATA = null, sortBy = 'tot', query = '', ERRS = null;
     async function loadErrors() {
       const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'errors' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 200 } }) });
-      return (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => val(x.document.fields));
+      return (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => tidy(val(x.document.fields), ['m', 's', 'v', 'ua', 'scr'], ['t']));
     }
     function shell(inner) {
       let ov = $('rs-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rs-ov'; document.body.appendChild(ov); if (!$('rs-css')) { const st = document.createElement('style'); st.id = 'rs-css'; st.textContent = CSS; document.head.appendChild(st); } }
@@ -13117,13 +13174,13 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const twins = s => { const k = plain(nameTidy(s.name || '')); return k ? DATA.students.filter(x => plain(nameTidy(x.name || '')) === k).length : 0; };
     const nmTag = s => { const f = (P.fl || {})[s.id]; if (f && f.k === 'name') return plain(f.nm) === plain(s.name || '') ? ['amb', 'Düzeltme bekleniyor'] : null; return nameErr(s.name) ? ['red', 'Ad uygun değil'] : twins(s) > 1 ? ['red', 'Aynı ad'] : null; };
     const RULES = 'Bu işlem için Firestore kurallarını güncellemen gerekiyor (2026.12.22-11 kural dosyası).', whyNot = e => e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : /reddedildi/.test(e.message) ? RULES : e.message;
-    async function loadFlags() { const o = {}; let tok = ''; for (let i = 0; i < 10; i++) { const j = await authFetch(BASE() + '/flags?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); (j.documents || []).forEach(d => { o[d.name.split('/').pop()] = val(d.fields); }); tok = j.nextPageToken || ''; if (!tok) break; } return o; }
+    async function loadFlags() { const o = {}; let tok = ''; for (let i = 0; i < 10; i++) { const j = await authFetch(BASE() + '/flags?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); ((j && j.documents) || []).forEach(d => { o[d.name.split('/').pop()] = tidy(val(d.fields), ['k', 'nm'], ['t']); }); tok = (j && j.nextPageToken) || ''; if (!tok) break; } return o; }
     const docN = p => BASE().split('/v1/')[1] + '/' + p, commitA = writes => authFetch(BASE() + ':commit', { method: 'POST', body: JSON.stringify({ writes }) });
     const flagW = (id, k, nm) => ({ update: { name: docN('flags/' + id), fields: { k: S(k), nm: S(nm, 40), t: TS(Date.now()) } } });
     // ---------- cihaz onayı ----------
     async function loadJoins() {
       const j = await authFetch(BASE() + '/joins?pageSize=100'), out = [];
-      for (const d of j.documents || []) { const o = val(d.fields); o.uid = d.name.split('/').pop(); [o.sid, o.bid] = await window.__own.ids(o.c || ''); out.push(o); }
+      for (const d of (j && j.documents) || []) { const o = tidy(val(d.fields), ['c', 'dev'], ['t']); o.uid = d.name.split('/').pop(); if (!o.c) continue; [o.sid, o.bid] = await window.__own.ids(o.c); out.push(o); }
       return out.sort((a, b) => (b.t || 0) - (a.t || 0));
     }
     const joinHtml = () => (P.joins || []).length ? '<h3>Cihaz onayı bekleyenler</h3><div class="cd l">' + P.joins.map(q => { const s = DATA.students.find(x => x.id === q.sid); return `<div class="r" style="flex-wrap:wrap"><span class="g">${esc(s ? s.name || '(adsız)' : 'Listede olmayan kod')}<small>İstek no ${window.__own.num(q.uid)} • ${esc(q.dev || '')} • ${ago(q.t)}<br>${esc(q.c || '')}</small></span><button type="button" class="btn" data-jok="${esc(q.uid)}">Onayla</button><button type="button" class="btn w" data-jno="${esc(q.uid)}">Reddet</button></div>`; }).join('') + '</div><p style="font-size:12px;font-weight:700;margin:6px 2px">Onaylamadan önce öğrencinin ekranındaki istek numarasının aynı olduğunu kontrol et.</p>' : '';
@@ -13241,7 +13298,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       P.fbErr = '';
       try {
         const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 100 } }) });
-        FBK = (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }));
+        FBK = (Array.isArray(rq) ? rq : []).filter(x => x.document).map(readFb);
         katkiFill();
       } catch (e) { P.fbErr = fbErr(e); }
       if (P.tab === 'fb') draw(); else foot();
@@ -13370,7 +13427,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.openAdminPanel = openPanel;
     window.openStudentResults = () => openPanel('stu');
     function csv(rows) {
-      const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const q = v => '"' + String(v == null ? '' : v).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"'; // "=" ile başlayan ad Excel'de formül sayılmasın
       const lines = [['Ad', 'Kod', 'Rütbe', 'Puan', 'Test sayısı', 'Başarı %', 'Son giriş', 'Süre son 7 gün (dk)', 'Süre toplam (dk)'].map(q).join(';')].concat(rows.map(s => [s.name, s.code, s.rk, s.tot || 0, s.n || 0, s.acc || 0, s.last ? new Date(s.last).toLocaleString('tr-TR') : '', s.tm ? Math.round(s.tm.week / 60) : '', s.tm ? Math.round(s.tm.total / 60) : ''].map(q).join(';')));
       const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'siga-avi-ogrenciler-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -14063,9 +14120,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function applyBackup(o) {
       const code = codeNow();
-      userProfile = Object.assign(getDefaultProfile(null), o.userProfile);
+      userProfile = mergeProfile(o.userProfile);
       if (o.daily) { userProfile.dailyLog = o.daily.dailyLog || userProfile.dailyLog || {}; userProfile.dailyGoal = o.daily.dailyGoal || userProfile.dailyGoal || 15; userProfile.dailyLogSeeded = true; }
-      quizHistory = Array.isArray(o.quizHistory) ? o.quizHistory : [];
+      quizHistory = Array.isArray(o.quizHistory) ? o.quizHistory.filter(x => x && typeof x === 'object') : [];
       if (o.leitner && window.__leitner) window.__leitner.importData(o.leitner);
       const ex = EXTRA(code);
       Object.entries(o.extra || {}).forEach(([k, v]) => { if (ex[k] && typeof v === 'string') try { localStorage.setItem(ex[k], k === 'mkt' && window.__mkt ? window.__mkt.merge(v, localStorage.getItem(ex[k])) : k === 'time' && window.__time ? window.__time.merge(v, localStorage.getItem(ex[k])) : k === 'prof' && window.__prof ? window.__prof.merge(v, localStorage.getItem(ex[k])) : v); } catch (e) {} });
@@ -14793,10 +14850,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
 
     // ---- gelen mesajlar
+    const listOk = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && x.k).slice(0, 40).map(x => ({ k: String(x.k), n: String(x.n || 'Oyuncu').slice(0, 24) }));
     function handle(m) {
       if (m.t === 'you') { myKey = m.k; }
       else if (m.t === 'full') { say('Oda dolu (en fazla ' + MAXM + ' kişi).'); }
-      else if (m.t === 'roster') { members = m.list || []; bossKey = m.boss || ''; if (!isHost && !ov) return; build(); }
+      else if (m.t === 'roster') { members = listOk(m.list); bossKey = m.boss || ''; if (!isHost && !ov) return; build(); }
       else if (m.t === 'spin') { spin(m); }
       else if (m.t === 'boss') { bossKey = m.k; paint(); if (m.k === myKey) toast('👑 Başkan sensin! Oyunu sen kuracaksın.'); }
       else if (m.t === 'pin') { gamePin = String(m.pin); paint(); if (bossKey !== myKey) toast('🎮 Oyun hazır! PIN: ' + gamePin); }
@@ -14814,7 +14872,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       return `<svg id="wh-wheel" viewBox="0 0 200 200" style="transform:rotate(${rot}deg)">${s}</svg>`;
     }
     function spin(m) {
-      if (spinning) return; members = m.list || members; spinning = true; paintWheel(true);
+      if (spinning) return; if (m.list) members = listOk(m.list); if (!members.length) return; spinning = true; paintWheel(true);
       const n = members.length, wi = Math.max(0, members.findIndex(x => x.k === m.win)), center = (wi + .5) * 360 / n;
       const target = rot + 360 * 5 + ((360 - center) - (rot % 360) + 360) % 360, w = $('wh-wheel');
       const status = $('wh-status'); if (status) status.textContent = '🎡 Çark dönüyor…';
@@ -14964,7 +15022,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       { k: 'final', lbl: 'Final', ic: '🏆', mode: 'ar_to_meaning', tense: 'all', n: 10, pass: 80, boss: true }
     ];
     let prog = {}, cur = null, lastQ = null, ownPush = false;
-    function load() { try { prog = JSON.parse(localStorage.getItem(KEY()) || '{}') || {}; } catch (e) { prog = {}; } }
+    function load() { try { prog = JSON.parse(localStorage.getItem(KEY()) || '{}') || {}; } catch (e) { prog = {}; } if (typeof prog !== 'object' || Array.isArray(prog)) prog = {}; }
     function save() { try { localStorage.setItem(KEY(), JSON.stringify(prog)); } catch (e) {} try { if (window.__lbPush) window.__lbPush(); } catch (e) {} }
     const verbIds = () => Object.keys(window.VERBS || {});
     const nodes = () => { const out = []; verbIds().forEach(v => ST.forEach(s => out.push({ id: v + ':' + s.k, v, s }))); return out; };
@@ -15031,7 +15089,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function close(silent) {
       const ov = $('yol-ov'); if (ov) ov.classList.remove('on'); const sh = $('yol-sheet'); if (sh) sh.classList.remove('on');
       document.documentElement.style.overflow = '';
-      if (ownPush) { ownPush = false; if (!silent) { try { history.back(); } catch (e) {} } }
+      if (ownPush) { ownPush = false; if (!silent) { try { if (history.state && history.state.yol) history.back(); } catch (e) {} } }
     }
     window.addEventListener('popstate', () => { if (ownPush && $('yol-ov') && $('yol-ov').classList.contains('on')) { ownPush = false; close(true); } });
     document.addEventListener('siga:screen', () => { const ov = $('yol-ov'); if (ov && ov.classList.contains('on')) close(true); });
@@ -15968,7 +16026,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (!pushed) try { history.pushState({ mk: 1 }, '', location.href); pushed = true; } catch (e) {} }
       tryUi(); draw(true);
     }
-    function close(pop) { const ov = $('mkt-ov'); if (ov) ov.remove(); sel = ''; tryUi(); document.documentElement.style.overflow = ''; if (pushed) { pushed = false; if (!pop) try { history.back(); } catch (e) {} } }
+    function close(pop) { const ov = $('mkt-ov'); if (ov) ov.remove(); sel = ''; tryUi(); document.documentElement.style.overflow = ''; if (pushed) { pushed = false; if (!pop) try { if (history.state && history.state.mk) history.back(); } catch (e) {} } }
     window.addEventListener('popstate', () => { if (pushed && $('mkt-ov')) close(true); });
     function chip() {
       let c = $('mkt-chip'); if (!isMember()) { if (c) c.remove(); return; }

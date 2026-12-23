@@ -31,6 +31,7 @@ const storable = res => res && (res.ok || res.type === 'opaque');
 function networkFirst(r, cacheName) {
   const key = keyFor(r);
   return fetch(r).then(res => {
+    if (r.mode === 'navigate' && res.status >= 500) throw new Error('sunucu ' + res.status); // site geçici arızalıysa son görülen sürüm açılır
     if (storable(res)) { const c = res.clone(); caches.open(cacheName).then(ch => ch.put(key, c)).catch(() => {}); }
     return res;
   }).catch(async () => {
