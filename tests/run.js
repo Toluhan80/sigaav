@@ -441,6 +441,44 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     const L = []; for (const d of [-160, -160, -160, -160, 160, 160, 160, 160, 160, -30]) { L.push(await sw(d)); await q.waitForTimeout(350); }
     ok('kaydırma: sayfalar ve diğer mod sırayla gezilir', JSON.stringify(L) === JSON.stringify(['start-screen:study', 'progress-screen:study', 'search-screen:study', 'welcome-screen:game', 'search-screen:study', 'progress-screen:study', 'start-screen:study', 'welcome-screen:study', 'welcome-screen:study', 'welcome-screen:study']), JSON.stringify(L));
     ok('bildirim menüde, hata yok', await q.evaluate(() => !!document.getElementById('app-menu-push')) && !er.length, er.join('|')); await c.close(); }
+  console.log('Cihaz onayı');
+  { const own = {}, joins = {}, docs = {}; let rules = 'old', n = 0, anon = 0;
+    const serve = async c => { await c.route(/^https?:/, r => { const q = r.request(), u = new URL(q.url()), m = q.method(), j = (o, st) => r.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(o), headers: { 'access-control-allow-origin': '*' } });
+      if (q.url().split('#')[0] === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+      if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+      if (/accounts:signUp/.test(u.href)) { anon++; const id = 'uid' + (++n); return j({ idToken: id, refreshToken: 'r-' + id, localId: id, expiresIn: '3600' }); }
+      if (u.host !== 'firestore.googleapis.com') return r.fulfill({ status: 404, body: '' });
+      const uid = (q.headers().authorization || '').replace('Bearer ', ''), path = u.pathname.split('/documents')[1] || '', [, col, id] = path.split('/'), body = m !== 'GET' && q.postData() ? JSON.parse(q.postData()) : null;
+      const mine = k => !own[k] || own[k].includes(uid);
+      if (col === 'owners') { if (rules === 'old') return j({}, 403); const k = id || u.searchParams.get('documentId'); if (m === 'GET') return !own[k] ? j({}, 404) : own[k].includes(uid) ? j({}) : j({}, 403); if (own[k]) return j({}, 409); own[k] = [uid]; return j({}); }
+      if (col === 'joins') { if (rules === 'old') return j({}, 403); joins[id] = body.fields.c.stringValue; return j({}); }
+      if (['backups', 'students', 'leaderboard', 'presence'].includes(col) && id) { if (rules === 'new' && !mine(id)) return j({}, 403); if (m === 'GET') return docs[col + id] ? j(docs[col + id]) : j({}, 404); docs[col + id] = { fields: body.fields, updateTime: '2026-01-01T00:00:00Z', by: uid }; return j({}); }
+      return j({}, 404); }); };
+    const mk = async code => { const c = await b.newContext({ viewport: { width: 390, height: 800 } }); await serve(c); await c.addInitScript(k => { sessionStorage.setItem('siga_role', 'member'); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); if (k && !localStorage.getItem('t_seed')) { localStorage.setItem('t_seed', '1'); localStorage.setItem('siga_avi_ogrenci_kodu', JSON.stringify(k)); localStorage.setItem('siga_lb_name_ok_' + k, '1'); localStorage.setItem('siga_name_v1', JSON.stringify({ [k]: 'Örnek Öğrenci' })); } }, code); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept()); await p.goto('https://app.test/'); await p.waitForTimeout(1500); return p; };
+    const C = 'NUR-SABIR-1234';
+    const a = await mk(C); await a.evaluate(() => { window.__lbPush(); window.__sumPush(); }); await a.waitForTimeout(3000);
+    ok('eski kurallarda: uyarı yok, yazmalar sürer', Object.keys(docs).some(k => k.startsWith('students')) && await a.evaluate(() => !document.getElementById('own-bar')), JSON.stringify(Object.keys(docs)));
+    rules = 'new'; const a2 = await mk(C); await a2.waitForTimeout(5000);
+    const sid = await a2.evaluate(c => __own.ids(c), C);
+    ok('yeni kurallarda ilk telefon kodu sahiplenir', own[sid[0]] && own[sid[1]] && own[sid[0]][0] === own[sid[1]][0], JSON.stringify(own));
+    await a2.evaluate(() => { userProfile.totalScore = 700; userProfile.totalQuizzes = 5; saveLocalCache(); __siga_store_now(); return __backup.cloudSync(false); }); await a2.waitForTimeout(500);
+    ok('sahibin yedeği yazılır (kimlikle)', docs['backups' + sid[1]] && docs['backups' + sid[1]].by === own[sid[1]][0]);
+    const nw = await mk(''); await nw.evaluate(c => { document.getElementById('home-login-input').value = c; [...document.querySelectorAll('#home-login-row button')][0].click(); }, C); await nw.waitForTimeout(1500);
+    ok('yeni telefon onay ekranında bekler, kod açılmaz', await nw.evaluate(() => !!document.getElementById('own-wait') && !__sigaCode.get()) && Object.values(joins).includes(C));
+    const num = await nw.evaluate(() => document.querySelector('#own-wait div[style*=monospace]').textContent), nid = Object.keys(joins)[0];
+    ok('istek numarası yöneticininkiyle aynı', await nw.evaluate(u => String(__own.num(u)), nid) === num, num + ' ' + nid);
+    own[sid[0]].push(nid); own[sid[1]].push(nid); await nw.waitForTimeout(7000);
+    ok('onaydan sonra giriş olur ve ilerleme gelir', await nw.evaluate(() => !document.getElementById('own-wait') && __sigaCode.get() && userProfile.totalScore === 700), await nw.evaluate(() => __sigaCode.get() + ' ' + userProfile.totalScore));
+    const old = await mk(C); await old.waitForTimeout(5000);
+    ok('kodu zaten kayıtlı ikinci telefon: uyarı görünür', await old.evaluate(() => !!document.getElementById('own-bar')));
+    await old.evaluate(() => { userProfile.totalScore = 900; userProfile.totalQuizzes = 7; saveLocalCache(); __siga_store_now(); return __backup.cloudSync(false); }); await old.waitForTimeout(500);
+    const oid = Object.keys(joins).find(k => k !== nid);
+    ok('onay beklerken yerel ilerleme durur, buluta yazılmaz', oid && await old.evaluate(() => userProfile.totalScore === 900) && docs['backups' + sid[1]].fields.tot.integerValue === '700');
+    own[sid[0]].push(oid); own[sid[1]].push(oid); await old.waitForTimeout(22000);
+    ok('onay gelince bekleyen ilerleme buluta gider', await old.evaluate(() => !document.getElementById('own-bar')) && +docs['backups' + sid[1]].fields.tot.integerValue >= 900, docs['backups' + sid[1]].fields.tot.integerValue);
+    const errs = [a, a2, nw, old].flatMap(p => p.errs); ok('cihaz onayı: hata yok', !errs.length, errs.join('|'));
+    for (const p of [a, a2, nw, old]) await p.context().close();
+  }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });
@@ -450,6 +488,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
     if (/config\/classroom/.test(u)) { if (q.method() === 'PATCH') { pub = JSON.parse(JSON.parse(q.postData()).fields.json.stringValue); return j({}); } return cfgFail ? r.fulfill({ status: 503, body: '' }) : j({ fields: { json: { stringValue: JSON.stringify({ v: 1, verbs: ['nasara', 'ketebe'], feat: { surv: false }, note: '3. hafta' }) } } }); }
     if (/documents\/students/.test(u)) return j({ documents: STU.map(s => ({ name: 'x/students/' + s[0], ...enc({ name: s[1], code: 'KOD-KOD-1234', acc: s[2], tot: s[2] * 10, n: 12, last: NOW - s[3] * 36e5, rk: 'Çırak', weak: JSON.stringify([{ v: 'nasara', s: 'Cahd-ı Mutlak', ar: 'لَمْ يَنْصُرْ', c: 2, t: 6 }, { v: 'ketebe', s: 'Emr-i Gâib', ar: 'لِيَكْتُبْ', c: 3, t: 6 }, { v: 'nasara', s: 'Mâzî', ar: 'نَصَرَ', c: 4, t: 6 }]) }) })) });
+    if (/documents\/joins/.test(u)) return j({ documents: [{ name: 'x/joins/dev9', ...enc({ c: 'KOD-KOD-1234', dev: 'Android • Chrome', t: NOW }) }] });
     if (/documents\/flags/.test(u)) return j({ documents: [{ name: 'x/flags/s1', ...enc({ k: 'name', nm: 'Örnek Bir', t: NOW }) }] });
     if (/documents:commit/.test(u)) { if (cmFail) return r.fulfill({ status: 403, body: '{}' }); cm.push(JSON.parse(q.postData()).writes); return j({}); }
     if (/runQuery/.test(u) && /fieldFilter/.test(q.postData())) return j(cm.some(w => w.some(x => /results\//.test(x.delete || ''))) ? [{}] : [{ document: { name: 'x/results/0' } }]);
@@ -462,6 +501,11 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('takım oyunundan sonra aramadan çalışma bireysel açılır', await X(() => { gameMode = 'team'; startVerbQuizFromSearch(Object.keys(VERBS)[0], 'muttaride'); const r = gameMode === 'single'; goToHome(); return r; }));
   await X(() => openAdminPanel()); await xp.waitForTimeout(700);
   ok('Özet: düşen ve girmeyen öğrenci listelenir', await X(() => { const t = document.getElementById('ap-body').textContent; return /%80’den %55’e/.test(t) && /10 gündür girmedi/.test(t) && !/Örnek Bir/.test(t); }));
+  ok('panelde onay bekleyen telefon görünür', await xp.evaluate(() => /Cihaz onayı bekleyenler/.test(document.getElementById('ap-body').textContent)));
+  await xp.screenshot({ path: '/tmp/rv4/m/onay.png' });
+  await xp.evaluate(() => document.querySelector('[data-jok]').click()); await xp.waitForTimeout(400);
+  ok('onay: iki sahiplik kaydına telefon eklenir, istek silinir', cm.length === 1 && cm[0].filter(w => /owners\//.test((w.update || {}).name || '') && w.updateTransforms).length === 2 && cm[0].some(w => /joins\/dev9/.test(w.delete || '')), JSON.stringify(cm));
+  cm.length = 0;
   await xp.click('[data-st="s2"]'); await xp.waitForTimeout(250);
   ok('öğrenciye dokununca kartı açılır', await X(() => /Zayıf: Cahd/.test(document.querySelector('.st.on').textContent)));
   await xp.click('[data-hw="s2"]'); await xp.waitForTimeout(500);
@@ -477,7 +521,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   if (!await X(() => !!document.querySelector('[data-fix="s2"]'))) await xp.click('[data-tg="s2"]');
   cmFail = true; await xp.click('[data-fix="s2"]'); await xp.waitForTimeout(300); ok('kurallar eskiyse açıkça söyler, işaret koymaz', await X(() => /kurallarını güncellemen/.test(document.querySelector('.st.on').textContent) && !/bekleniyor/.test(document.querySelector('.st.on').textContent)));
   await xp.click('[data-dask="s2"]'); await xp.click('[data-dyes="s2"]'); await xp.waitForTimeout(300); ok('silme reddedilirse öğrenci listede kalır', await X(() => document.querySelectorAll('#ap-list .st').length === 3));
-  cmFail = false; await xp.click('[data-fix="s2"]'); await xp.waitForTimeout(300); ok('ad düzeltme isteği gönderilir', cm.length === 1 && /flags\/s2$/.test(cm[0][0].update.name) && cm[0][0].update.fields.k.stringValue === 'name' && await X(() => /bekleniyor/.test(document.querySelector('.st.on').textContent)));
+  cmFail = false; await xp.click('[data-fix="s2"]'); await xp.waitForTimeout(300); ok('ad düzeltme isteği gönderilir', cm.length === 1 && /flags\/s2$/.test(cm[0][0].update.name) && cm[0][0].update.fields.k.stringValue === 'name' && await X(() => /bekleniyor/.test(document.querySelector('.st.on').textContent)), JSON.stringify(cm));
   await xp.click('[data-dask="s2"]'); await xp.click('[data-dno]'); ok('silme onay ister, Vazgeç bir şey silmez', cm.length === 1 && await X(() => !document.querySelector('[data-dyes]')));
   await xp.click('[data-dask="s2"]'); await xp.click('[data-dyes="s2"]'); await xp.waitForTimeout(500);
   ok('silince bütün kayıtlar gider', (() => { const w = cm[1].map(x => x.delete ? x.delete.split('/documents/')[1].replace(/backups\/.*/, 'backups/#') : x.update.fields.k.stringValue).sort().join(); return w === 'backups/#,del,del,duels/s2,leaderboard/s2,presence/s2,students/s2' && /results\/0/.test(cm[2][0].delete); })(), JSON.stringify(cm[1]));

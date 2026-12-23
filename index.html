@@ -7757,7 +7757,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const m = rd(MAP_KEY, {});
       if (!m[c]) {
         const bk = window.__backup;
-        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); bk.cloudPeek(c).then(r => { if (r && r.gone) { toast('Bu kod öğretmenin tarafından silindi.'); return; } const p = r && r.o && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm(bk.peekWhy(r) + 'Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } }); return; }
+        if (bk && bk.cloudPeek) { toast('☁️ Buluttaki ilerleme aranıyor…'); (window.__own ? window.__own.gate(c) : Promise.resolve(true)).then(ok => ok && bk.cloudPeek(c).then(r => { if (r && r.gone) { toast('Bu kod öğretmenin tarafından silindi.'); return; } const p = r && r.o && r.o.userProfile; if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { switchTo(c); bk.cloudAdopt(c, r); loginRow(false); toast('✅ Giriş yapıldı, ilerlemen yüklendi: ' + c); } else if (confirm(bk.peekWhy(r) + 'Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) { switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c); } })); return; }
         if (!confirm('Bu cihazda "' + c + '" koduyla kayıt yok. Yeni (boş) profil olarak açılsın mı?')) return;
       }
       switchTo(c); loginRow(false); toast('✅ Giriş yapıldı: ' + c);
@@ -11473,7 +11473,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       msg('Müsaitlik kontrol ediliyor…', true); fin();
       const bk = window.__backup;
       const done = taken => { if (my !== chk) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
-      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && (r.o || r.gone))); }, () => { clearTimeout(t); done(false); }); } else done(false);
+      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && (r.o || r.gone || r.taken))); }, () => { clearTimeout(t); done(false); }); } else done(false);
     };
     function fin() { const er = window.__nameErr($('g-name').value), on = free && $('g-ok').checked && !er; $('g-name-msg').textContent = er && $('g-name').value.trim().length > 2 && document.activeElement !== $('g-name') || ($('g-ok').checked && er) ? er : ''; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
     let tm = 0; $('g-code-ed').oninput = () => { free = false; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
@@ -11497,8 +11497,8 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       if (!CODE_RE.test(c)) { $('g-err').textContent = 'Kod biçimi: KELİME-KELİME-1234'; return; }
       if (!api.exists(c)) {
         const bk = window.__backup; $('g-err').textContent = '☁️ Buluttaki ilerleme aranıyor…';
-        (bk && bk.cloudPeek ? bk.cloudPeek(c) : Promise.resolve(null)).then(r => {
-          $('g-err').textContent = ''; if (r && r.gone) { $('g-err').textContent = 'Bu kod öğretmenin tarafından silindi. Yeni üye kaydı yap.'; return; } const p = r && r.o && r.o.userProfile;
+        (window.__own ? window.__own.gate(c) : Promise.resolve(true)).then(ok => ok ? (bk && bk.cloudPeek ? bk.cloudPeek(c) : null) : 0).then(r => {
+          $('g-err').textContent = ''; if (r === 0) return; if (r && r.gone) { $('g-err').textContent = 'Bu kod öğretmenin tarafından silindi. Yeni üye kaydı yap.'; return; } const p = r && r.o && r.o.userProfile;
           if (p && confirm('Bu kodun bulutta ilerlemesi var (' + (p.totalScore || 0) + ' puan, ' + (p.totalQuizzes || 0) + ' test).\n\nBu cihaza yüklensin mi?')) { api.set(c); bk.cloudAdopt(c, r); memberEnter(); return; }
           if (!confirm((bk && bk.peekWhy ? bk.peekWhy(r) : '') + 'Bu cihazda "' + c + '" koduyla kayıt yok. Bu kodla yeni (boş) profil açılsın mı?')) return;
           api.set(c); memberEnter();
@@ -11603,6 +11603,134 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   }
   if (document.readyState !== 'loading') setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
 })();
+  </script>
+
+  <script>
+  // ===== CİHAZ ONAYI: her telefonun görünmez bir kimliği var; bir koda yeni telefon ancak öğretmen onayıyla yazabilir =====
+  (function () {
+    const F = window.SIGA_FB_PUBLIC; if (!F || !F.apiKey || !F.projectId) return;
+    const ROOT = 'https://firestore.googleapis.com/v1/projects/' + F.projectId + '/', BASE = ROOT + 'databases/(default)/documents';
+    const raw = window.fetch.bind(window), KEY = 'siga_dev_auth';
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+    let A = read(), inflight = null, offUntil = 0;
+    function keep(i, r, u, sec) { A = { i, r, u, e: Date.now() + (+sec || 3600) * 1000 }; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} return i; }
+    function token() {
+      A = read() || A;
+      if (A && A.i && A.e > Date.now() + 60000) return Promise.resolve(A.i);
+      if (inflight) return inflight;
+      if (Date.now() < offUntil || !navigator.onLine) return Promise.resolve('');
+      return inflight = (async () => {
+        try {
+          if (A && A.r) {
+            const r = await raw('https://securetoken.googleapis.com/v1/token?key=' + F.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(A.r) });
+            if (r.ok) { const j = await r.json(); return keep(j.id_token, j.refresh_token, j.user_id, j.expires_in); }
+            const why = await r.text(); if (!/TOKEN_EXPIRED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|USER_DISABLED/.test(why)) throw 0;
+            A = null;
+          }
+          const r = await raw('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + F.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"returnSecureToken":true}' });
+          if (!r.ok) { offUntil = Date.now() + 10 * 60e3; return ''; } // sunucuda henüz açılmadıysa uygulama eskisi gibi çalışır
+          const j = await r.json(); return j.idToken ? keep(j.idToken, j.refreshToken, j.localId, j.expiresIn) : '';
+        } catch (e) { offUntil = Date.now() + 30e3; return ''; } finally { inflight = null; }
+      })();
+    }
+    const role = () => { try { return sessionStorage.getItem('siga_role') || ''; } catch (e) { return ''; } };
+    const codeNow = () => (window.__sigaCode && window.__sigaCode.get()) || '';
+    async function hex(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } }
+    const ids = async c => [await hex('siga:' + c), await hex('siga-bk:' + c)];
+    const num = u => { let h = 7; for (const ch of String(u)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 1000 + h % 9000; };
+    const call = async (path, opt) => { const t = await token(); const o = Object.assign({ cache: 'no-store' }, opt || {}); o.headers = Object.assign({ 'Content-Type': 'application/json' }, t ? { Authorization: 'Bearer ' + t } : {}); return raw(BASE + path + (path.includes('?') ? '&' : '?') + 'key=' + F.apiKey, o); };
+    // yeni kurallar yayında mı? (eski kurallarda "owners" tamamen kapalıdır)
+    const live = async () => (await call('/owners/_probe')).status === 404;
+    // mine: bu kod artık bu cihazın mı; sahipsizse sahiplen (take). Sonuç: ok | wait | off
+    async function ask(code, take) {
+      try {
+        if (!await token()) return 'off';
+        for (const id of await ids(code)) {
+          if (!id) return 'off';
+          let r = await call('/owners/' + id);
+          if (r.status === 404) {
+            if (!take) continue;
+            r = await call('/owners?documentId=' + id, { method: 'POST', body: JSON.stringify({ fields: { u: { arrayValue: { values: [{ stringValue: A.u }] } }, t: { integerValue: String(Date.now()) } } }) });
+            if (r.ok) continue;
+            r = await call('/owners/' + id); if (r.status === 404) return 'off';
+          }
+          if (r.ok) continue;
+          return r.status === 403 && await live() ? 'wait' : 'off';
+        }
+        return 'ok';
+      } catch (e) { return 'off'; }
+    }
+    const ST = {}; // kod -> {s, at, p}
+    function claim(code, force) {
+      const x = ST[code] || (ST[code] = { s: '', at: 0, p: null });
+      if (x.p) return x.p;
+      const age = Date.now() - x.at;
+      if (!force && x.s && age < (x.s === 'ok' ? 30 * 60e3 : x.s === 'wait' ? 15e3 : 5 * 60e3)) return Promise.resolve(x.s);
+      return x.p = (async () => {
+        const was = x.s, s = await ask(code, true); x.s = s; x.at = Date.now(); x.p = null;
+        if (s === 'wait') request(code);
+        if (s === 'ok' && was === 'wait') approved(code);
+        banner(); return s;
+      })();
+    }
+    let sent = '';
+    async function request(code) {
+      if (sent === code || !A) return; sent = code;
+      const ua = navigator.userAgent, dev = (/Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Diğer') + ' • ' + ((ua.match(/(MiuiBrowser|SamsungBrowser|Edg|OPR|Firefox|CriOS|Chrome|Safari)/) || [''])[0]);
+      try { const r = await call('/joins/' + A.u, { method: 'PATCH', body: JSON.stringify({ fields: { c: { stringValue: code }, dev: { stringValue: dev.slice(0, 60) }, t: { integerValue: String(Date.now()) } } }) }); if (!r.ok) sent = ''; } catch (e) { sent = ''; }
+    }
+    function approved(code) {
+      sent = ''; if (window.showToast) window.showToast('✅ Öğretmenin bu telefonu onayladı.');
+      if (codeNow() !== code) return;
+      setTimeout(() => { try { window.__backup && window.__backup.cloudSync(false); } catch (e) {} try { window.__lbPush && window.__lbPush(); } catch (e) {} window.dispatchEvent(new Event('online')); }, 500);
+    }
+    // Uygulamada kayıtlı koda ait telefon onay bekliyorsa üstte ince uyarı
+    let hidden = '';
+    function banner() {
+      const c = codeNow(), on = c && c !== hidden && ST[c] && ST[c].s === 'wait' && !document.getElementById('own-wait');
+      let b = document.getElementById('own-bar');
+      if (!on) { if (b) b.remove(); return; }
+      if (b) return;
+      b = document.createElement('div'); b.id = 'own-bar'; b.setAttribute('role', 'status');
+      b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:320;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:#fef3c7;color:#78350f;border:2px solid #f59e0b;font-weight:700;font-size:13px;line-height:1.4';
+      b.innerHTML = '<span style="flex:1">⏳ Bu telefon için öğretmen onayı bekleniyor. İstek no: <b>' + num(A && A.u) + '</b>. İlerlemen bu telefonda saklanıyor.</span><button type="button" aria-label="Kapat" style="font-size:18px;font-weight:900;padding:4px 8px">✕</button>';
+      b.querySelector('button').onclick = () => { hidden = c; b.remove(); };
+      document.body.appendChild(b);
+    }
+    // Başka telefondan kodla giriş: onay gelene kadar beklet. true: devam, false: vazgeçildi
+    async function gate(code) {
+      if (role() === 'admin' || await ask(code, false) !== 'wait') return true;
+      await request(code);
+      return new Promise(done => {
+        const d = document.createElement('div'); d.id = 'own-wait'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+        d.style.cssText = 'position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,30,24,.82)';
+        d.innerHTML = '<div style="max-width:340px;width:100%;background:#fff;color:#1c1917;border-radius:20px;padding:22px;text-align:center"><div style="font-size:40px">⏳</div><h2 style="font-size:19px;font-weight:800;margin:6px 0">Öğretmen onayı bekleniyor</h2><p style="font-size:14px;line-height:1.5;margin:0 0 10px">Bu kod başka bir telefonda kayıtlı. Öğretmenine şu numarayı söyle:</p><div style="font-family:monospace;font-size:34px;font-weight:900;letter-spacing:.12em;color:#047857">' + num(A && A.u) + '</div><button type="button" style="display:block;width:100%;margin-top:16px;padding:12px;border-radius:14px;background:#f5f5f4;font-weight:700">Vazgeç</button></div>';
+        document.body.appendChild(d); banner();
+        let dead = false;
+        const end = ok => { if (dead) return; dead = true; clearInterval(t); d.remove(); sent = ''; done(ok); };
+        const t = setInterval(async () => { if (document.visibilityState !== 'visible') return; if (await ask(code, false) === 'ok') { delete ST[code]; if (window.showToast) window.showToast('✅ Onaylandı.'); end(true); } }, 5000);
+        d.querySelector('button').onclick = () => end(false);
+      });
+    }
+    window.__own = {
+      gate, num, ids,
+      taken: async c => role() !== 'admin' && await ask(c, false) === 'wait',
+      waiting: c => !!(ST[c || codeNow()] && ST[c || codeNow()].s === 'wait')
+    };
+    // Sunucu isteklerine cihaz kimliğini ekle (yönetici istekleri kendi kimliğiyle gider)
+    window.fetch = async function (url, opt) {
+      if (typeof url !== 'string' || url.indexOf(ROOT) !== 0 || (opt && opt.headers && opt.headers.Authorization)) return raw(url, opt);
+      const c = codeNow(); if (!c && !read()) return raw(url, opt); // girişten önce de cihaz kimliği gerekir (onaylı yedeği okumak için)
+      const wr = opt && opt.method && opt.method !== 'GET' && !/:runQuery/.test(url);
+      if (c && role() !== 'admin' && (wr || /\/backups\//.test(url))) await claim(c);
+      const t = await token(); if (!t) return raw(url, opt);
+      const r = await raw(url, Object.assign({}, opt, { headers: Object.assign({}, (opt || {}).headers, { Authorization: 'Bearer ' + t }) }));
+      if (r.status !== 401) return r;
+      if (A) { A.e = 0; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} }
+      return raw(url, opt);
+    };
+    setInterval(() => { const c = codeNow(); if (c && role() !== 'admin' && document.visibilityState === 'visible' && navigator.onLine) claim(c); else banner(); }, 4000);
+  })();
   </script>
   <script>
 (function(){function fix(){try{var n=Object.keys(VERBS).length;document.querySelectorAll('option,#welcome-bab-verb-badge').forEach(function(e){if(/\b(18|21) Fiil/.test(e.textContent))e.textContent=e.textContent.replace(/\b(18|21) Fiil/g,n+' Fiil')})}catch(e){}}
@@ -11986,9 +12114,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-9';
+    const APP_VERSION = '2026.12.23-10';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-10', d: '2026-12-23', t: 'Cihaz onayı', items: ['Öğrenci kodu artık telefonla eşleşiyor: başka bir telefondan girmek için öğretmen onayı gerekir', 'Kendi telefonunda hiçbir şey değişmez, şifre yok'] },
       { v: '2026.12.23-9', d: '2026-12-23', t: 'Kaydırarak geçiş ve güncelleme bildirimi', items: ['👈👉 Alt menüdeki sayfalar arasında sağa sola kaydırarak geçiş', '🔔 İstersen yeni sürüm gelince telefona bildirim (⋮ menüsünden açılır)'] },
       { v: '2026.12.23-8', d: '2026-12-23', t: 'Tam ekran arka plan', items: ['🖼️ Ana sayfada arka plan artık tüm ekranı kaplıyor (beş arayüzde de)', 'Kaydırınca arka plan yerinde durur'] },
       { v: '2026.12.23-7', d: '2026-12-23', t: 'Seri coşkusu ve yürüyen kervan', items: ['🔥 3, 5 ve 10 doğruda arayüzüne özel kutlama', '🐪 İstasyon bitince haritada sıradakine yürürsün, kilit açılır', '⚡ Animasyonlar daha hafif: telefon yavaşlarsa her ekranda kendiliğinden sadeleşir'] },
@@ -12723,13 +12852,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       flushing = true;
       try {
         let q = rd(Q_KEY, []);
-        while (q.length) {
-          const it = q[0];
+        let skip = 0; // onay bekleyen kodun sonuçları kuyrukta kalır
+        while (q.length > skip) {
+          const it = q[skip];
           const body = { fields: { sid: S(it.sid, 40), code: S(it.code, 40), name: S(it.name, 40), mode: S(it.mode, 50), modeId: S(it.modeId, 40), verb: S(it.verb, 40), score: I(it.score), correct: I(it.correct), total: I(it.total), pct: I(it.pct), t: TS(it.t) } };
           let ok = false;
-          try { const r = await fetch(BASE() + '/results?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; if (r.status === 403 || r.status === 400) { q.shift(); wr(Q_KEY, q); continue; } } catch (e) { ok = false; }
+          try { const r = await fetch(BASE() + '/results?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); ok = r.ok; if (r.status === 403 && window.__own && window.__own.waiting(it.code)) { skip++; continue; } if (r.status === 403 || r.status === 400) { q.splice(skip, 1); wr(Q_KEY, q); continue; } } catch (e) { ok = false; }
           if (!ok) break;
-          q = rd(Q_KEY, []); q.shift(); wr(Q_KEY, q);
+          q = rd(Q_KEY, []); q.splice(skip, 1); wr(Q_KEY, q);
         }
       } finally { flushing = false; }
     }
@@ -12922,6 +13052,27 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function loadFlags() { const o = {}; let tok = ''; for (let i = 0; i < 10; i++) { const j = await authFetch(BASE() + '/flags?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); (j.documents || []).forEach(d => { o[d.name.split('/').pop()] = val(d.fields); }); tok = j.nextPageToken || ''; if (!tok) break; } return o; }
     const docN = p => BASE().split('/v1/')[1] + '/' + p, commitA = writes => authFetch(BASE() + ':commit', { method: 'POST', body: JSON.stringify({ writes }) });
     const flagW = (id, k, nm) => ({ update: { name: docN('flags/' + id), fields: { k: S(k), nm: S(nm, 40), t: TS(Date.now()) } } });
+    // ---------- cihaz onayı ----------
+    async function loadJoins() {
+      const j = await authFetch(BASE() + '/joins?pageSize=100'), out = [];
+      for (const d of j.documents || []) { const o = val(d.fields); o.uid = d.name.split('/').pop(); [o.sid, o.bid] = await window.__own.ids(o.c || ''); out.push(o); }
+      return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+    }
+    const joinHtml = () => (P.joins || []).length ? '<h3>Cihaz onayı bekleyenler</h3><div class="cd l">' + P.joins.map(q => { const s = DATA.students.find(x => x.id === q.sid); return `<div class="r" style="flex-wrap:wrap"><span class="g">${esc(s ? s.name || '(adsız)' : 'Listede olmayan kod')}<small>İstek no ${window.__own.num(q.uid)} • ${esc(q.dev || '')} • ${ago(q.t)}<br>${esc(q.c || '')}</small></span><button type="button" class="btn" data-jok="${esc(q.uid)}">Onayla</button><button type="button" class="btn w" data-jno="${esc(q.uid)}">Reddet</button></div>`; }).join('') + '</div><p style="font-size:12px;font-weight:700;margin:6px 2px">Onaylamadan önce öğrencinin ekranındaki istek numarasının aynı olduğunu kontrol et.</p>' : '';
+    const joinW = (id, uid) => ({ update: { name: docN('owners/' + id), fields: { t: TS(Date.now()) } }, updateMask: { fieldPaths: ['t'] }, updateTransforms: [{ fieldPath: 'u', appendMissingElements: { values: [{ stringValue: uid }] } }] });
+    async function joinAct(uid, ok) {
+      const q = (P.joins || []).find(x => x.uid === uid); if (!q || P.act) return; P.act = 'join';
+      try { await commitA([...(ok ? [joinW(q.sid, uid), joinW(q.bid, uid)] : []), { delete: docN('joins/' + uid) }]); P.joins = P.joins.filter(x => x !== q); if (window.showToast) window.showToast(ok ? '✅ Telefon onaylandı.' : 'İstek reddedildi.'); }
+      catch (e) { if (window.showToast) window.showToast('⚠️ ' + whyNot(e)); }
+      P.act = ''; draw();
+    }
+    async function resetDev(id) {
+      const s = DATA && DATA.students.find(x => x.id === id); if (!s || P.act || !s.code) return;
+      if (!confirm((s.name || s.code) + ': kayıtlı telefonlar sıfırlansın mı?\n\nUygulamayı ilk açan telefon bu kodun sahibi olur; öğrenci hemen kendi telefonundan açmalı.')) return;
+      const [sid, bid] = await window.__own.ids(s.code);
+      try { await commitA([{ delete: docN('owners/' + sid) }, { delete: docN('owners/' + bid) }]); if (window.showToast) window.showToast('📱 Telefonlar sıfırlandı.'); }
+      catch (e) { if (window.showToast) window.showToast('⚠️ ' + whyNot(e)); }
+    }
     async function askFix(s) { await commitA([flagW(s.id, 'name', s.name || '')]); P.fl = Object.assign({}, P.fl, { [s.id]: { k: 'name', nm: s.name || '', t: Date.now() } }); }
     async function delStu(s) {
       const bid = s.code ? await window.__backup.cloudId(s.code) : '', del = p => ({ delete: docN(p) });
@@ -12936,6 +13087,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'feedback' }], where: { fieldFilter: { field: { fieldPath: 'sid' }, op: 'EQUAL', value: { stringValue: s.id } } }, limit: 200 } }) });
         await commitA([del('rewards/' + s.id), ...(Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => ({ delete: x.document.name }))]); FBK = null;
       } catch (e) { console.warn(e); }
+      try { await commitA([del('owners/' + s.id), ...(bid ? [del('owners/' + bid)] : [])]); } catch (e) { console.warn(e); }
     }
     async function stAct(id, k) {
       const s = DATA && DATA.students.find(x => x.id === id); if (!s || P.act) return; P.act = k; P.ask = ''; const ls = () => { const e = $('ap-list'); if (e) e.innerHTML = stHtml(); };
@@ -12946,7 +13098,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     async function pLoadData(force) {
       if (P.busy || (DATA && !force)) return; P.busy = true; P.dataErr = ''; if (P.tab === 'home' || P.tab === 'stu') draw();
-      try { [DATA, P.fl] = await Promise.all([loadAll(), loadFlags().catch(() => ({}))]); } catch (e) { P.dataErr = e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message; }
+      try { [DATA, P.fl, P.joins] = await Promise.all([loadAll(), loadFlags().catch(() => ({})), loadJoins().catch(() => [])]); } catch (e) { P.dataErr = e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message; }
       P.busy = false; if (P.tab === 'home' || P.tab === 'stu') draw();
     }
     async function pLoadErrs() {
@@ -12964,7 +13116,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const avg = wr7.length ? Math.round(wr7.reduce((a, r) => a + (r.pct || 0), 0) / wr7.length) : null;
       const need = students.map(s => ({ s, d: drop(s.id), i: idle(s) })).filter(x => x.d || x.i), cw = classWeak();
       const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i)); const e = new Date(d); e.setDate(e.getDate() + 1); return { l: d.toLocaleDateString('tr-TR', { weekday: 'short' }), n: results.filter(r => r.t >= +d && r.t < +e).length }; }), mx = Math.max(1, ...days.map(d => d.n));
-      return hd + `<div class="k"><div><b>${act}/${students.length}</b><span>Test çözen</span></div><div><b>${wr7.length}</b><span>Çözülen test</span></div><div><b${avg == null ? '' : ` style="color:${pc(avg)}"`}>${avg == null ? '—' : '%' + avg}</b><span>Ortalama</span></div></div>` + tools +
+      return hd + `<div class="k"><div><b>${act}/${students.length}</b><span>Test çözen</span></div><div><b>${wr7.length}</b><span>Çözülen test</span></div><div><b${avg == null ? '' : ` style="color:${pc(avg)}"`}>${avg == null ? '—' : '%' + avg}</b><span>Ortalama</span></div></div>` + joinHtml() + tools +
         `<h3>İlgilenmen gerekenler${need.length > 4 ? `<button type="button" class="lnk" data-a="need">Hepsi (${need.length}) ›</button>` : ''}</h3><div class="cd l">` + (need.slice(0, 4).map(x => `<button type="button" class="r" data-st="${esc(x.s.id)}"><span class="g">${esc(x.s.name || '(adsız)')}<small>${x.d ? `Başarı %${x.d.o}’den %${x.d.n}’e indi` : idleTxt(x.s)}</small></span><span class="tag ${x.d ? 'amb' : 'red'}">${x.d ? 'Düşüşte' : 'Girmiyor'}</span></button>`).join('') || '<p style="padding:12px 0;font-weight:700;font-size:14px">Şu an takip gerektiren öğrenci yok 🎉</p>') + '</div>' +
         `<h3>En çok zorlanılan sîgalar${cw.length ? '<button type="button" class="lnk" data-a="cweak">Görev yap ›</button>' : ''}</h3><div class="cd l">` + (cw.slice(0, 5).map(w => `<div class="r"><span class="g">${esc(w.s)}<small>${esc(vName(w.v))}</small></span><span dir="rtl" class="arabic-text" style="font-size:20px">${esc(w.ar || '')}</span>${pcTag(Math.round(w.c / w.t * 100))}</div>`).join('') || '<p style="padding:12px 0;font-weight:700;font-size:14px">Öğrenciler test çözdükçe burada görünür.</p>') + '</div>' +
         `<h3>Son 7 gün</h3><div class="cd"><div class="d7">${days.map(d => `<div>${d.n || ''}<i style="height:${Math.round(d.n / mx * 58)}px"></i>${d.l}</div>`).join('')}</div></div>`;
@@ -12981,7 +13133,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         return `<div class="st${on ? ' on' : ''}"><button type="button" data-tg="${esc(s.id)}" aria-expanded="${on}"><span class="t"><span style="overflow-wrap:anywhere;min-width:0">${esc(s.name || '(adsız)')}</span>${pcTag(p)}</span><small${idle(s) ? ' class="old"' : ''}>${(s.tot || 0).toLocaleString('tr-TR')} puan • ${s.n || 0} test • ${ago(s.last)}</small>${nt ? `<span class="tag ${nt[0]}" style="display:inline-block;margin-top:6px">📛 ${nt[1]}</span>` : ''}<div class="bar"><i style="width:${p}%;background:${pc(p)}"></i></div></button>` +
           (on ? `<div class="mr"><small>${esc(s.code || '')} • ${esc(s.rk || '')}</small><div style="margin-top:6px">⏱️ ${s.tm ? 'Bugün ' + window.__time.fmt(s.tm.today) + ' • Son 7 gün ' + window.__time.fmt(s.tm.week) + ' • Toplam ' + window.__time.fmt(s.tm.total) : 'Süre bilgisi henüz yok'}</div><div style="margin-top:6px">${wl.length ? 'Zayıf: ' + wl.slice(0, 3).map(w => esc(w.s)).join(', ') : 'Kayıtlı zayıf sîgası yok.'}</div><div class="two"><button type="button" class="btn" data-hw="${esc(s.id)}"${wl.length ? '' : ' disabled'}>🎯 Görev hazırla</button><button type="button" class="btn w" data-dt="${esc(s.id)}">Ayrıntılar</button></div>` +
             (P.ask === s.id ? `<div class="cd" role="alert" style="margin-top:8px"><b class="old">${esc(s.name || '(adsız)')} silinsin mi?</b><p style="margin:4px 0 0;font-weight:600;line-height:1.45">Puanı, rütbesi, Dirhemleri, yıldızları, test sonuçları ve bulut yedeği kalıcı olarak silinir. Kodu bir daha çalışmaz. <b>Geri alınamaz.</b></p><div class="two"><button type="button" class="btn w" data-dno="1">Vazgeç</button><button type="button" class="btn" data-dyes="${id}" style="background:#be123c!important;border-color:#be123c;color:#fff!important">Evet, sil</button></div></div>`
-              : `<div class="two" style="margin-top:8px"><button type="button" class="btn w" data-fix="${id}"${P.act || (nt && nt[0] === 'amb') ? ' disabled' : ''}>📛 Adını düzeltmesini iste</button><button type="button" class="btn w" data-dask="${id}"${P.act ? ' disabled' : ''}><span class="old">🗑️ Kaydını sil</span></button></div>`) +
+              : `<div class="two" style="margin-top:8px"><button type="button" class="btn w" data-fix="${id}"${P.act || (nt && nt[0] === 'amb') ? ' disabled' : ''}>📛 Adını düzeltmesini iste</button><button type="button" class="btn w" data-dask="${id}"${P.act ? ' disabled' : ''}><span class="old">🗑️ Kaydını sil</span></button></div><button type="button" class="btn w" data-dev="${id}" style="margin-top:8px">📱 Kayıtlı telefonları sıfırla</button>`) +
             (ms ? `<p role="status" style="margin:8px 0 0">${esc(ms)}</p>` : '') + '</div>' : '') + '</div>'; }).join('') || '<div class="cd" style="text-align:center;font-weight:700;font-size:14px">Bu ölçüte uyan öğrenci yok.</div>';
     }
     function vStu() {
@@ -13091,6 +13243,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (d.a) return ACT[d.a](b);
         if (d.f) { P.filt = d.f; return draw(); }
         if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
+        if (d.jok) return joinAct(d.jok, true); if (d.jno) return joinAct(d.jno, false); if (d.dev) return resetDev(d.dev);
         if (d.fix) return stAct(d.fix, 'name'); if (d.dyes) return stAct(d.dyes, 'del');
         if (d.dask || d.dno) { P.ask = d.dask || ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
         if (d.st) { P.openSt = d.st; P.filt = 'need'; query = ''; pTab('stu'); const el = document.querySelector('#ap-list .st.on'); if (el) el.scrollIntoView({ block: 'center' }); return; }
@@ -13916,6 +14069,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const code = codeNow(); if (!code) { if (manual) showToast('⚠️ Eşitleme için önce kodunla giriş yapmalısın.'); return false; }
       try { if (sessionStorage.getItem('siga_role') === 'admin') return false; } catch (e) {}
       if (!navigator.onLine || !fbc() || !fbc().apiKey) return false;
+      if (window.__own && window.__own.waiting(code)) { cloudStatus('⏳ Bu telefon için öğretmen onayı bekleniyor; ilerlemen bu telefonda saklanıyor.'); if (manual) showToast('⏳ Öğretmen onayı bekleniyor.'); return false; }
       syncBusy = true;
       try {
         const cur = await cloudGet(code);
@@ -13963,7 +14117,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       applyBackup(r.o); metaSet(code, Object.assign({ t: r.t }, snap(r.o))); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
     }
     // Giriş ekranı: yeni cihazda kod yazılınca bulutta ilerleme var mı? (kod henüz bu cihazda açık değil)
-    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; if (r && r.none && window.__flagGet) { const x = await window.__flagGet(code); if (x && x.k === 'del') r.gone = true; } return r || { err: 'Yanıt yok.' }; }
+    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; if (r && r.none && window.__flagGet) { const x = await window.__flagGet(code); if (x && x.k === 'del') r.gone = true; } if (r && r.err && window.__own && await window.__own.taken(code)) r.taken = true; return r || { err: 'Yanıt yok.' }; }
     const peekWhy = r => r && r.err ? 'Buluta ulaşılamadı: ' + r.err + '\n\n' : (r && r.none ? 'Bu kod için bulutta kayıtlı ilerleme yok. (İlerlemenin olduğu eski cihazda Profil Yedeği → “Şimdi Eşitle”ye bas, sonra tekrar dene.)\n\n' : '');
     function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, Object.assign({ t: r.t }, snap(r.o))); }
     function cloudStatus(msg) {
@@ -13979,7 +14133,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const anchor = $('level-card'); if (!anchor || $('backup-card')) return;
       const wrap = anchor.parentNode;
       const c = document.createElement('div'); c.id = 'backup-card'; c.className = 'lt-card';
-      c.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm sm:text-base font-extrabold text-stone-900">💾 Profil Yedeği</h3><p class="text-xs text-stone-500 mt-0.5">Puanların, test geçmişin, tekrar kutuların ve serin tek bir dosyada. Telefon değiştirirken işine yarar. Aynı koda başka cihazdan girersen ilerlemen bulut üzerinden otomatik eşitlenir.</p></div>'
+      c.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-sm sm:text-base font-extrabold text-stone-900">💾 Profil Yedeği</h3><p class="text-xs text-stone-500 mt-0.5">Puanların, test geçmişin, tekrar kutuların ve serin tek bir dosyada. Telefon değiştirirken işine yarar. Aynı koda başka cihazdan girersen öğretmen onayından sonra ilerlemen bulut üzerinden eşitlenir.</p></div>'
         + '<div class="flex flex-wrap gap-2"><button type="button" id="bk-down" class="pk-btn">⬇️ Yedeği İndir</button><button type="button" id="bk-up" class="pk-btn alt">⬆️ Yedekten Yükle</button><input type="file" id="bk-file" accept="application/json,.json" class="hidden"></div></div>'
         + '<div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" id="bk-cup" class="pk-btn">☁️ Şimdi Eşitle</button><button type="button" id="bk-cdown" class="pk-btn alt">☁️ Buluttan Yükle</button></div>'
         + '<p id="bk-cloud-st" class="text-xs text-stone-500 mt-2"></p>';
@@ -15166,7 +15320,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const shown = id => { const e = $(id); return !!e && !e.classList.contains('hidden'); };
     const inGame = () => ['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'live-screen', 'tablefill-screen'].some(shown) || !!(window.__livePlayerActive && window.__livePlayerActive()) || !!(window.__liveHostActive && window.__liveHostActive());
     const busy = () => inGame() || !!(D && D.st !== 'done');
-    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && ['member', 'admin'].includes(sessionStorage.getItem('siga_role')) && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && navigator.onLine); } catch (e) { return false; } }
+    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && ['member', 'admin'].includes(sessionStorage.getItem('siga_role')) && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && !(window.__own && window.__own.waiting(code())) && navigator.onLine); } catch (e) { return false; } }
     async function me() { const c = code(); if (myFor !== c) { myId = await window.__lbId(c); myFor = c; } return myId; }
     const enc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(Math.round(v)) } : { stringValue: String(v) }]));
     const dec = d => { const o = { _u: d.updateTime }; Object.entries(d.fields || {}).forEach(([k, v]) => { o[k] = v.integerValue != null ? +v.integerValue : v.timestampValue != null ? Date.parse(v.timestampValue) : v.stringValue; }); return o; };
