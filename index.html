@@ -12546,9 +12546,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-21';
+    const APP_VERSION = '2026.12.24-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.24-1', d: '2026-12-24', t: 'Fikir verenler için ayrı düğme', items: ['💡 Oyun sayfasında kupanın yanına “Fikir verenler” düğmesi geldi: geri bildirimde bulunanlar ve eklenen fikirleri orada', '🏆 Sıralama düğmesi büyüdü, ikisi ekranın ortasında yan yana'] },
       { v: '2026.12.23-21', d: '2026-12-23', t: 'Üç boyutlu kaleler ve Blok Atölyesi karakterleri', items: ['🏰 Krallıklar Savaşı artık üç boyutlu: iki taş kale, dalgalı deniz, ormanlı bir ada', '🚩 Bayrak dikince toprak takım rengine döner; ev, tarla, gözcü kulesi ve sınır duvarı kurulur', '💥 Kale kuşatılınca kuleleri yıkılır, kazanan takımın kalesine yakından bakılır', '📱 Telefonda bayrağı gerçek haritanın üstünde dikersin', '🧭 Blok Atölyesi’ne karakterler geldi: Seyyah, Kemer Bekçi, Attar, Koyun, Bal Arısı, Hokka, Baykuş ve ötekiler'] },
       { v: '2026.12.23-20', d: '2026-12-23', t: 'Blok Atölyesi baştan yenilendi', items: ['🧱 Blok Atölyesi arayüzü yeni taş, çini, ahşap ve tuğla dokularıyla baştan çizildi; gece ve gündüz manzarası değişir', '🧰 Alt çubuk kare gözlere döndü, üstünde günlük hedefinin ne kadarı bittiği görünür', '🗺️ Yolculukta beş bölge var: Lale Bahçesi, Zeytinlik, Çöl, Karlı Dağ ve Gece Çarşısı', '🎁 Sandıklar piksel çizimli: Ceviz, Firuze, Çinili ve Altın Efsane. Dokundukça sandık yükselir', '🏆 3, 5 ve 10 doğru seride Altın Nar ile başarım kutlaması', '🔊 Bu arayüze özel yumuşak blok, puan ve havai fişek sesleri (ses kapalıysa çalmaz)', '👆 Sandığa ilk dokunuşun bazen sayılmaması düzeltildi', '🎡 Arkadaş Odası kolaylaştı: oyuna dokunman yeter, oyun kurulur ve arkadaşların kendiliğinden katılır'] },
       { v: '2026.12.23-19', d: '2026-12-23', t: 'Yarım testler ve kayıtlar sağlamlaştırıldı', items: ['💡 Açtığın ipucu, uygulamayı kapatıp açınca yerinde durur', '⏱️ Süre baştan başlamaz: kaldığın yerden devam eder', '💾 Telefona kayıt yapılamazsa uyarılırsın ve yarım testin silinmez', '🗂️ İki sekmede çözülen testler birbirini ezmez', '👥 Takım modu ve takım sayısı hatırlanır'] },
@@ -13085,10 +13086,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           ${myIdx >= 50 ? '<div style="text-align:center;margin:4px 0">⋮</div>' + rowH(list[myIdx], myIdx, .9) : ''}
           ${!list.length ? '<div style="text-align:center;padding:20px 0"><div style="font-size:40px" class="lb-fire">🌱</div><p class="nt-sub" style="color:#78716c;font-size:13px;font-weight:700">Bu dönemde henüz kimse puan almadı.<br>İlk sen ol!</p></div>' : ''}
           <div class="nt-sub" style="font-size:11px;color:#78716c;margin-top:12px;line-height:1.5">👤 Profilini görmek için arkadaşına dokun · 🔥 bu hafta çok iyi gidiyor · 🔻 geçen haftaya göre düşüşte · 🥉🥈🥇 10/20/30+ doğru seri · 🗓️ 7+ gün aralıksız.</div></div>
-          <button type="button" id="lb-kt" style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#fef3c7;color:#78350f;font-weight:900">💡 En çok katkıda bulunanlar</button>
           <button type="button" data-close style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Kapat</button>`;
         card.querySelectorAll('[data-who]').forEach(b => { const go = () => { const i = list.findIndex(x => x.id === b.dataset.who); if (i >= 0) whoOpen(list[i], i + 1, TABS[ti][1], b.dataset.who === myId); }; b.onclick = go; b.onkeydown = e => { if (e.key === 'Enter') go(); }; });
-        card.querySelector('#lb-kt').onclick = () => { ov.remove(); openContrib(); };
         card.querySelectorAll('[data-cu]').forEach(el => countUp(el, +el.dataset.cu, 1100, (+el.dataset.cd || 0) * 1000));
         setTimeout(() => card.querySelectorAll('.lb-row').forEach(r => { const f = r.querySelector('.lb-fill'); if (f) f.style.width = r.dataset.w + '%'; }), 250);
         const pill = card.querySelector('.lb-pill');
@@ -13104,8 +13103,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.openLeaderboard = lbOpen;
     // ---- En çok katkıda bulunanlar: önce uygulamaya giren fikir, sonra derecelerin toplamı ----
     async function openContrib() {
-      lbStyle(); const top = '<div style="text-align:center"><div style="font-size:44px">💡</div><h2 class="lb-title">En çok katkıda bulunanlar</h2><p class="nt-sub" style="font-size:13px;font-weight:700;color:#78716c;margin:4px 0 12px">Fikirleriyle uygulamayı geliştirenler</p></div>';
-      const ov = overlay(top + '<div id="kt-list"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div><button type="button" id="kt-go" style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:900">💬 Fikrini yaz</button>');
+      lbStyle(); const top = '<div style="text-align:center"><div style="font-size:44px">💡</div><h2 class="lb-title">Geri bildirimde bulunanlar</h2><p class="nt-sub" style="font-size:14px;font-weight:700;color:#78716c;margin:4px 0 12px">Fikirleriyle uygulamayı geliştirenler</p></div>';
+      const ov = overlay(top + '<div id="kt-list"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div><div id="kt-ideas"></div><button type="button" id="kt-go" style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:900">💬 Fikrini yaz</button>');
       ov.querySelector('#kt-go').onclick = () => { ov.remove(); if (window.__fb) window.__fb.open(); };
       const box = ov.querySelector('#kt-list'), say = t => { box.innerHTML = '<p class="nt-sub" style="text-align:center;font-weight:700;font-size:14px;color:#78716c;padding:12px 0">' + t + '</p>'; };
       try {
@@ -13118,12 +13117,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (!L.length) return say('Henüz kimse yok. İlk fikir senden gelsin!');
         const row = (x, i) => '<div class="lb-row' + (x.sid === me ? ' me' : '') + '"><span class="lb-rank">' + (['🥇', '🥈', '🥉'][i] || i + 1) + '</span><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:14px;overflow-wrap:anywhere">' + esc(x.nm) + (x.sid === me ? '<span class="lb-sen">SEN</span>' : '') + '</div><div class="nt-sub" style="font-size:12px;font-weight:700;color:#78716c">' + (x.u ? '🚀 ' + x.u + ' fikri uygulamada • ' : '') + '💡 ' + x.n + ' faydalı fikir</div></div></div>';
         const mi = L.findIndex(x => x.sid === me); box.innerHTML = L.slice(0, 20).map(row).join('') + (mi >= 20 ? '<div style="text-align:center">⋮</div>' + row(L[mi], mi) : '');
+        const D = mp('d'), A = Object.keys(U).map(id => ({ nm: (N[id.slice(0, id.lastIndexOf('_'))] || {}).stringValue, d: (D[id] || {}).stringValue, t: Date.parse(U[id].timestampValue || '') || 0 })).filter(x => x.nm && x.d).sort((a, b) => b.t - a.t).slice(0, 20), nw = Math.max(0, ...Object.keys(U).map(id => Date.parse(U[id].timestampValue || '') || 0)); if (nw) wr('siga_kt_seen', nw); ktDot();
+        if (A.length) ov.querySelector('#kt-ideas').innerHTML = '<h3 style="font-size:16px;font-weight:900;margin:16px 0 4px;text-align:left">🚀 Uygulamaya eklenen fikirler</h3>' + A.map(x => '<div class="kt-f"><b>' + esc(x.nm) + '</b><span>' + esc(x.d) + '</span></div>').join('');
       } catch (e) { say('📡 ' + esc(e instanceof TypeError ? 'Bağlantı kurulamadı.' : e.message)); }
     }
     window.openContrib = openContrib;
+    // yeni fikir eklenince 💡 düğmesinde nokta çıkar, pencere açılınca söner
+    function ktDot(son) { if (son) wr('siga_kt_son', son); const b = $('nt-kt-pill'); if (b) b.classList.toggle('yeni', (+rd('siga_kt_son', 0) || 0) > (+rd('siga_kt_seen', 0) || 0)); } window.__ktDot = ktDot;
     function lbPill() {
       const pill = $('welcome-rank-pill');
-      if (pill && !$('nt-lb-pill')) { const p = document.createElement('button'); p.type = 'button'; p.id = 'nt-lb-pill'; p.className = 'text-xs font-bold px-2.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 whitespace-nowrap'; p.textContent = '🏆'; p.title = 'Sıralama'; p.setAttribute('aria-label', 'Sıralama'); p.onclick = () => lbOpen('w'); pill.parentNode.insertBefore(p, pill); }
+      if (!pill || $('nt-lb-pill')) return; const kutu = document.createElement('div'); kutu.id = 'nt-pills';
+      [['nt-lb-pill', '🏆', 'Sıralama', () => lbOpen('w')], ['nt-kt-pill', '💡', 'Fikir verenler', () => openContrib()]].forEach(([id, ik, ad, f]) => { const p = document.createElement('button'); p.type = 'button'; p.id = id; p.innerHTML = '<span aria-hidden="true">' + ik + '</span><b>' + ad + '</b>'; p.onclick = f; kutu.appendChild(p); }); const kd = $('home-code-btn'); if (kd) kd.parentNode.appendChild(kutu); else pill.parentNode.insertBefore(kutu, pill); ktDot();
     }
 
     // ================= 10) SÜRÜM / YENİLİK BİLDİRİMİ =================
@@ -13139,21 +13143,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:14px;min-width:0">${esc(c.t || 'Güncelleme')}</b><span style="display:flex;gap:4px;align-items:center">${isNew ? '<span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:#f59e0b;color:#fff">YENİ</span>' : ''}<span class="nt-sub" style="font-size:10px;font-family:monospace;color:#78716c;white-space:nowrap">v${esc(c.v)}</span></span></div>
         ${c.items.map(i => `<div style="font-size:13px;line-height:1.45;padding:3px 0;font-weight:600">${esc(i)}</div>`).join('')}</div>`;
     }
-    // öğrenci fikirleri sonradan eklenir; internet yoksa bölüm hiç çıkmaz
-    async function ideaBox(ov) {
-      let L = []; try { L = await window.__news.ideas(); } catch (e) {} const el = ov.querySelector('#upd-ideas'); if (!el || !L.length) return;
-      const day = t => { const d = new Date(t); return d.getDate() + ' ' + AYLAR[d.getMonth()]; };
-      el.innerHTML = '<div style="margin:0 0 14px;padding:12px;border-radius:16px;background:#fef3c7;color:#451a03;border:1px solid #f59e0b"><b style="display:block;font-size:15px;margin-bottom:4px">💡 Sizin fikirlerinizle eklenenler</b>' + L.slice(0, 10).map(x => '<div style="padding:7px 0;border-top:1px solid rgba(180,83,9,.25);font-size:14px;font-weight:700;overflow-wrap:anywhere">' + (x.d ? esc(x.d) + '<br>' : '') + '<span style="font-size:13px;font-weight:900">🙌 ' + esc(x.nm) + '</span> <span style="font-size:12px;opacity:.8">• ' + day(x.t) + '</span></div>').join('') + '</div>';
-    }
     function openUpdates(fromV) {
       const groups = []; CHANGELOG.forEach(c => { const g = groups[groups.length - 1]; if (g && g.d === c.d) g.list.push(c); else groups.push({ d: c.d, list: [c] }); });
       const newCount = fromV ? CHANGELOG.filter(c => c.v > fromV).length : 0;
       const ov = overlay(`<div style="text-align:center"><div style="font-size:38px">🗞️</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Güncellemeler ve Yenilikler</h2>
           <div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:12px">Şu anki sürüm: <b>v${esc(APP_VERSION)}</b>${newCount ? ' · <b style="color:#d97706">' + newCount + ' yeni güncelleme</b>' : ''}</div></div>
-        <div id="upd-ideas"></div><div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
+        <div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
         ${groups.map(g => `<div style="margin:4px 0 8px 18px;font-size:12px;font-weight:900;color:#047857;letter-spacing:.02em">📅 ${esc(trDate(g.d))}</div>${g.list.map(c => entryHtml(c, !!fromV && c.v > fromV)).join('')}`).join('')}</div>
         <div class="nt-stickbtn"><button type="button" data-close style="display:block;width:100%;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Tamam</button></div>`);
-      markRead(); ideaBox(ov);
+      markRead();
     }
     window.openUpdates = () => openUpdates(rd('siga_upd_prev', ''));
     function whatsNew(fromV, justUpdated) {
@@ -16614,7 +16612,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     html.ar #skin-av{width:46px;height:46px;border-width:3px;background:var(--ar-surface);box-shadow:0 3px 0 var(--ar-ink);border-radius:var(--u-rb,12px)!important}html.ar #skin-av .av2{--s:40px!important}
     html.ar #welcome-rank-pill{flex:1;min-width:0;order:1;background:var(--ar-surface)!important;border:2px solid var(--ar-edge)!important;color:var(--ar-text)!important;font-size:13px;font-weight:900;height:44px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;box-shadow:0 3px 0 var(--ar-ink)}
     html.ar #mkt-chip{order:2;margin:0;height:44px;border-radius:var(--u-rs,10px);border:2px solid var(--ar-edge);background:var(--ar-gold);color:var(--ar-gold-text);box-shadow:0 3px 0 var(--ar-gold-lip);padding:0 10px;font-size:15px;white-space:nowrap}html.ar #home-hdr #mkt-chip span{display:none}
-    html.ar #nt-lb-pill{height:44px;min-width:44px;justify-content:center;display:inline-flex;align-items:center;border-radius:var(--u-rb,12px)!important}
+    #nt-pills{display:flex;justify-content:center;gap:12px;width:100%;flex:1 0 100%;order:6}#nt-pills button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:128px;min-height:66px;padding:6px 8px;background:#fffbeb;border:2px solid #f59e0b;border-radius:16px;color:#451a03}#nt-pills span{font-size:30px;line-height:1}#nt-pills b{font-size:13px;font-weight:900;line-height:1.15;white-space:nowrap}#nt-pills .yeni::after{content:'';position:absolute;right:8px;top:8px;width:11px;height:11px;border-radius:50%;background:#dc2626;border:2px solid #fff}
+    .kt-f{text-align:left;padding:9px 0;border-top:1px solid rgba(120,113,108,.3);font-size:14px;line-height:1.4;overflow-wrap:anywhere}.kt-f b{display:block;font-weight:900}.kt-f span{font-weight:600}
+    html.ar #nt-pills button{background:var(--ar-surface);color:var(--ar-text);border:var(--u-bw,2.5px) solid var(--ar-edge);border-radius:var(--u-rb,12px);box-shadow:0 4px 0 var(--ar-ink)}html.ar #nt-pills button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ar-ink)}
     html.ar.hm2 #home-hdr+form+div{max-width:none}html.ar.hm2 #home-hdr~div .pt-2{padding-top:0;gap:8px}html.ar #home-code-btn{order:5;flex:1 0 100%;min-width:0;height:44px;font-size:14px;color:var(--ar-text)!important;justify-content:center;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}html.ar #home-weak-pill{flex:1}
     html.ar #daily-goal{max-width:none!important;width:100%;background:var(--ar-surface)!important;border:var(--u-bw,2.5px) solid var(--ar-edge)!important;border-radius:var(--u-r2,14px)!important;box-shadow:0 4px 0 var(--ar-ink);padding:8px 10px!important;color:var(--ar-text)!important}html.ar #daily-goal b,html.ar #daily-goal span{color:var(--ar-text)!important}
     html.ar #daily-goal .dg-txt span{color:var(--ar-muted)!important;font-weight:700}html.ar #daily-goal.done{background:var(--ar-gold)!important}html.ar #daily-goal.done *{color:var(--ar-gold-text)!important}html.ar #daily-goal .dg-txt{flex:1;line-height:1.3}html.ar #daily-goal .dg-txt b{font-size:15px}html.ar #daily-goal .dg-txt span{font-size:12.5px;opacity:1}html.ar #dg-edit{font-size:13px!important;border:2px solid var(--ar-edge)!important;border-radius:var(--u-rs,10px)!important;background:var(--ar-surface-2)!important;min-height:44px}html.ar #daily-goal.done #dg-edit{background:#fff!important}
@@ -16721,7 +16721,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const T = { 'Yolculuk': 'gold', 'Quiz': 'blue', 'Market': 'gold', 'Canlı': 'blue', 'Arkadaş': 'ok', 'Sıralama': 'gold', 'Muhtelife': 'ok', 'Tablo': 'blue', 'Gramer': 'gold', '3 Can': 'err', 'Kaçış': 'err', 'Eşleştir': 'ok', 'Ayet': 'ok' };
     function tidy() {
       const h = document.querySelector('#home-hdr>div'), c = $('mkt-chip'); if (h && c && c.parentNode !== h) h.appendChild(c);
-      const row = $('home-code-btn') && $('home-code-btn').parentNode; if (row) ['nt-lb-pill'].forEach(i => { const e = $(i); if (e && e.parentNode !== row && R.classList.contains('hm2')) row.appendChild(e); });
+      const row = $('home-code-btn') && $('home-code-btn').parentNode; if (row) ['nt-pills'].forEach(i => { const e = $(i); if (e && e.parentNode !== row && R.classList.contains('hm2')) row.appendChild(e); });
       const g = $('welcome-hub-game'), on = g && !g.classList.contains('hidden'); $('wtab-game') && $('wtab-game').classList.toggle('ar-on', !!on); $('wtab-study') && $('wtab-study').classList.toggle('ar-on', !on);
       document.querySelectorAll('#welcome-screen button.group,#welcome-screen .hm2-card').forEach(b => { if (b.dataset.tc) return; const t = (b.querySelector('h3,b') || b).textContent, k = Object.keys(T).find(x => t.includes(x)); b.dataset.tc = 1; b.style.setProperty('--tc', 'var(--ar-' + (k ? T[k] : 'ok') + '-bg)'); });
       const q = $('siga-gate'); if (q && !q.querySelector('.ar-logo')) { const t = [...q.querySelectorAll('div,h1,h2')].find(e => !e.children.length && e.textContent.trim() === 'Sîga Avı'); if (t) { t.innerHTML = '<span class="ar-logo"><span>SÎGA AVI</span></span>'; const p = t.previousElementSibling; if (p) p.style.display = 'none'; } }
@@ -17438,7 +17438,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
         Q.push(...add.slice(-3)); next();
       } catch (e) {} finally { busy = false; }
     }
-    // Öğrenci fikriyle gelen güncellemeler (config/katki): adıyla herkese duyurulur, Güncellemeler penceresinde kalır
+    // Öğrenci fikriyle gelen güncellemeler (config/katki): kısa duyuru çıkar; adlar yalnız 💡 Fikir verenler penceresinde listelenir
     async function ideas() {
       const f = window.__sigaFB; if (!f || !f.apiKey || !/^https?:$/.test(location.protocol)) return [];
       const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/config/katki?key=' + f.apiKey, { cache: 'no-store' }); if (!r.ok) return [];
@@ -17450,8 +17450,8 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       const c = code(); if (!c || !navigator.onLine || document.hidden || !calm() || (!force && Date.now() - ideaAt < 20 * 60e3)) return; ideaAt = Date.now();
       try {
         const K = 'siga_idea_seen_' + c, seen = +rd(K, 0) || Date.now() - 7 * 864e5, me = window.__lbId ? await window.__lbId(c) : '', L = await ideas(); if (code() !== c) return;
-        if (L[0] && L[0].t > seen) wr(K, L[0].t);
-        L.filter(x => x.t > seen && x.sid !== me).slice(0, 3).reverse().forEach(x => Q.push(['💡', x.nm + ' önerdi, uygulamaya eklendi' + (x.d ? ': ' + x.d : '!'), 9000])); next();
+        if (L[0] && L[0].t > seen) wr(K, L[0].t); if (L[0] && window.__ktDot) window.__ktDot(L[0].t);
+        L.filter(x => x.t > seen && x.sid !== me).slice(0, 3).reverse().forEach(x => Q.push(['💡', 'Bir öğrencinin fikri uygulamaya eklendi' + (x.d ? ': ' + x.d : '!'), 9000])); next();
       } catch (e) {}
     }
     window.__news = { note, fields, check, ideas, ideaCheck };
@@ -17523,8 +17523,8 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
       if (role() === 'admin' && window.openAdminPanel) return window.openAdminPanel('fb');
       if (role() !== 'member' || !code()) { if (window.showToast) window.showToast('🔑 Geri bildirim için kodunla giriş yapmalısın.'); return; }
       close(); const ov = document.createElement('div'); ov.id = 'fb-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Geri bildirim');
-      ov.innerHTML = '<div class="bx"><div class="hd"><h2>💬 Geri bildirim</h2><button type="button" id="fb-x" aria-label="Kapat">✕</button></div><p>Uygulamayı nasıl daha iyi yaparız? İşe yarayan fikre <b>25–100 Dirhem</b> ödül var.</p><textarea id="fb-text" maxlength="500" rows="4" placeholder="Fikrini veya gördüğün hatayı yaz…"></textarea><button type="button" id="fb-send">Gönder</button><div id="fb-msg" role="status"></div><button type="button" id="fb-top">💡 En çok katkıda bulunanlar</button><div id="fb-list"></div></div>';
-      document.body.appendChild(ov); $('fb-x').onclick = close; $('fb-send').onclick = send; $('fb-top').onclick = () => { close(); window.openContrib(); }; ov.onclick = e => { if (e.target === ov) close(); }; list(); check(true);
+      ov.innerHTML = '<div class="bx"><div class="hd"><h2>💬 Geri bildirim</h2><button type="button" id="fb-x" aria-label="Kapat">✕</button></div><p>Uygulamayı nasıl daha iyi yaparız? İşe yarayan fikre <b>25–100 Dirhem</b> ödül var.</p><textarea id="fb-text" maxlength="500" rows="4" placeholder="Fikrini veya gördüğün hatayı yaz…"></textarea><button type="button" id="fb-send">Gönder</button><div id="fb-msg" role="status"></div><div id="fb-list"></div></div>';
+      document.body.appendChild(ov); $('fb-x').onclick = close; $('fb-send').onclick = send; ov.onclick = e => { if (e.target === ov) close(); }; list(); check(true);
     }
     window.__fb = { open, close, check };
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'fikir') check(true); }); // uygulama açıkken bildirim yerine pencere çıkar
@@ -17537,7 +17537,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     #fb-ov .hd{display:flex;justify-content:space-between;align-items:center}#fb-ov h2{font-size:18px;font-weight:900}#fb-ov h3{font-size:14px;font-weight:900;margin:14px 0 6px}
     #fb-ov #fb-x{width:40px;height:40px;font-weight:900}#fb-ov p{font-size:14px;font-weight:600;margin:6px 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
     #fb-ov textarea{width:100%;box-sizing:border-box;border:1px solid #d6d3d1;border-radius:14px;padding:12px;font-size:16px;background:#fff;color:#1c1917}
-    #fb-ov #fb-send{width:100%;margin-top:8px;min-height:46px;border-radius:14px;background:#047857;color:#fff;font-weight:900}#fb-ov #fb-send:disabled{opacity:.5}#fb-ov #fb-top{width:100%;margin-top:10px;min-height:44px;border-radius:14px;border:1px solid #d6d3d1;font-weight:800;font-size:14px}
+    #fb-ov #fb-send{width:100%;margin-top:8px;min-height:46px;border-radius:14px;background:#047857;color:#fff;font-weight:900}#fb-ov #fb-send:disabled{opacity:.5}
     #fb-ov #fb-msg{font-size:13px;font-weight:800;margin-top:8px}#fb-ov .it{border:1px solid #e7e5e4;border-radius:12px;padding:8px 10px;margin-bottom:6px}#fb-ov .it p{margin:0 0 2px;white-space:pre-wrap;overflow-wrap:anywhere}#fb-ov .it .cp{float:right;margin:0 0 4px 8px;padding:6px 10px;border-radius:10px;border:1px solid #d6d3d1;font-size:12px;font-weight:800}#fb-ov small{font-weight:800;color:#6b6560}
     html.dark #fb-ov .bx,html.dark #fb-ov textarea{background:#1c1917;color:#f5f5f4;border-color:#44403c}html.dark #fb-ov .it{border-color:#44403c}html.dark #fb-ov small{color:#d6d3d1}
   </style>
@@ -18345,7 +18345,7 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
     html[data-mode] #aa-nav button[data-k="mode"]{display:flex!important}
     html[data-mode="study"] #aa-nav button[data-k="live"],html[data-mode="game"] #aa-nav button[data-k="quiz"],html[data-mode="game"] #aa-nav button[data-k="prog"],html[data-mode="game"] #aa-nav button[data-k="find"]{display:none!important}
     html[data-mode] #welcome-screen #welcome-tabs,html[data-mode] #welcome-screen #home-code-btn{display:none!important}
-    html[data-mode="study"] #welcome-screen #nt-lb-pill,html[data-mode="game"] #welcome-screen #daily-goal,html[data-mode="game"] #welcome-screen #home-weak-pill{display:none!important}
+    html[data-mode="study"] #welcome-screen #nt-pills,html[data-mode="game"] #welcome-screen #daily-goal,html[data-mode="game"] #welcome-screen #home-weak-pill{display:none!important}
   </style>
   <!-- TEMALAR: bütün arayüz renklerini boyar (her arayüzde) • ÇERÇEVELER • PROFİL -->
   <style id="prof-css">
