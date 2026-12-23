@@ -541,6 +541,18 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     if (!u) await q.waitForFunction(() => __kv.S.H, null, { timeout: 30000 });
     const r = await q.evaluate(u => { scrollTo(0, 9999); if (u) { const s = getComputedStyle(document.getElementById('welcome-screen'), '::before'); return s.position === 'fixed' && parseFloat(s.height) >= innerHeight && s.backgroundImage.startsWith('url('); } const t = document.querySelector('.kv-top'), bx = t.getBoundingClientRect(), k = t.querySelector('canvas'), d = k.getContext('2d').getImageData(k.width / 2 | 0, k.height - 3, 1, 1).data; return bx.top === 0 && bx.height >= innerHeight && d[3] === 255; }, u);
     ok((u || 'kervan') + ': arka plan tüm ekranı kaplar, kaydırınca durur', r && !er.length, er.join('|')); await c.close(); }
+  console.log('Blok Atölyesi kabuğu');
+  { const cx = await ctxOf(b), y = await open(cx), Y = (f, a) => y.evaluate(f, a); await y.waitForTimeout(1500); const px = () => Y(() => ['tas', 'kayrak', 'tugla', 'cini', 'ceviz', 'gun', 'gece'].filter(k => document.documentElement.style.getPropertyValue('--px-' + k)).join());
+    ok('başka arayüzde doku üretilmez, logo gizlidir', await px() === '' && await Y(() => { const e = document.querySelector('.blk-logo'); return !e || getComputedStyle(e).display === 'none'; }));
+    await Y(() => { window.__say = 0; const o = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function () { window.__say++; return o.apply(this, arguments); }; document.querySelectorAll('#lnc-ov,.nt-ov').forEach(e => e.remove()); __ui.preview('blok'); }); await y.waitForTimeout(500);
+    ok('blok açılınca dokular bir kez üretilir', /^tas,kayrak,tugla,cini,ceviz,(gun|gece)$/.test(await px()), await px()); const n1 = await Y(() => window.__say);
+    await Y(() => { __ui.preview(''); }); await y.waitForTimeout(200); await Y(() => __ui.preview('blok')); await y.waitForTimeout(300); ok('tekrar açılınca yeniden üretilmez', n1 === 6 && await Y(() => window.__say) === n1, String(n1));
+    ok('günlük hedef yüzdesi şeride yazılır', await Y(() => /^\d+$/.test(document.documentElement.style.getPropertyValue('--gun').trim())));
+    await Y(() => { startQuiz(5); timerEnabled = true; questionDuration = 15; startTimer(); timeLeftMs = 4000; timerDeadlineMs = Date.now() + 4000; }); await y.waitForTimeout(500);
+    ok('süre barı son saniyelerde kırmızıdır', await Y(() => getComputedStyle(document.getElementById('timer-bar')).backgroundColor === 'rgb(229, 57, 53)'));
+    ok('Arapça yazı tipi korunur', await Y(() => { const e = document.createElement('span'); e.className = 'arabic-text'; document.body.appendChild(e); const f = getComputedStyle(e).fontFamily, a = document.documentElement.dataset.ui; e.remove(); return a === 'blok' && /Amiri|Noto Naskh/.test(f); }));
+    ok('blok kabuğu: hata yok', !y.errs.length, y.errs[0]); await cx.close(); }
+
   console.log('Kaydırarak geçiş ve güncelleme bildirimi');
   { const c = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true }); await c.addInitScript(() => { const C = 'ASLAN-KALEM-4321'; sessionStorage.setItem('siga_role', 'member'); ['siga_lb_name_ok_', 'siga_nm_warn_v1_'].forEach(k => localStorage.setItem(k + C, '1')); });
     await c.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' })); const q = await c.newPage(), er = []; q.on('pageerror', e => er.push(e.message));
