@@ -11339,6 +11339,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
   window.__sigaFB = SIGA_FB;
   // Yönetici girişi YALNIZCA Google ile: Firebase → Authentication → Google sağlayıcısındaki "Web client ID"
   const GOOGLE_CLIENT_ID = '73151862412-a6apkj8o6c1v8jh7mv80eqqvnpsa4abb.apps.googleusercontent.com';
+  window.SIGA_FB_PUBLIC = SIGA_FB;
   if (!SIGA_FB.apiKey || !SIGA_FB.projectId) return; // sunucu tanımlı değilse uygulama eskisi gibi açılır
 
   const ROLE_KEY = 'siga_role', CFG_KEY = 'siga_cfg_v1', TOK_KEY = 'siga_admin_tok';
@@ -11985,9 +11986,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-8';
+    const APP_VERSION = '2026.12.23-9';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-9', d: '2026-12-23', t: 'Kaydırarak geçiş ve güncelleme bildirimi', items: ['👈👉 Alt menüdeki sayfalar arasında sağa sola kaydırarak geçiş', '🔔 İstersen yeni sürüm gelince telefona bildirim (⋮ menüsünden açılır)'] },
       { v: '2026.12.23-8', d: '2026-12-23', t: 'Tam ekran arka plan', items: ['🖼️ Ana sayfada arka plan artık tüm ekranı kaplıyor (beş arayüzde de)', 'Kaydırınca arka plan yerinde durur'] },
       { v: '2026.12.23-7', d: '2026-12-23', t: 'Seri coşkusu ve yürüyen kervan', items: ['🔥 3, 5 ve 10 doğruda arayüzüne özel kutlama', '🐪 İstasyon bitince haritada sıradakine yürürsün, kilit açılır', '⚡ Animasyonlar daha hafif: telefon yavaşlarsa her ekranda kendiliğinden sadeleşir'] },
       { v: '2026.12.23-6', d: '2026-12-23', t: 'Canlı arayüzler', items: ['✨ Beş arayüzün hepsinde kendine özgü canlı sahneler, geçişler ve cevap animasyonları', '🐪 Kervan Yolu: süzülen bulutlar, kayan yıldız, titreyen fenerler, vaha parıltısı', '🎁 Sandık açınca Kupa Yolu kaldığı yerde durur'] },
@@ -17168,6 +17170,76 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     let q = 0; const later = () => { if (!q) q = setTimeout(() => { q = 0; try { watch(); walk(); } catch (e) { console.error(e); } }, 220); };
     new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); const yo = new MutationObserver(later); { const h = () => { const y = $('yol-ov'); if (y && !y.__fw) { y.__fw = 1; yo.observe(y, { attributes: true, attributeFilter: ['class'] }); } }; h(); new MutationObserver(h).observe(document.body, { childList: true }); }
     later(); window.__flow = { probe, verdict, cheer, walk };
+  })();
+  </script>
+  <!-- KAYDIRARAK GEÇİŞ ve GÜNCELLEME BİLDİRİMİ -->
+  <style id="sw-push-css">
+    #push-card{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:65;max-width:440px;margin:0 auto;padding:14px;border-radius:18px;background:#fff;color:#1c1917;border:2px solid #065f46;box-shadow:0 14px 34px rgba(0,0,0,.3);font-weight:700;font-size:14px}
+    #push-card div{display:flex;gap:8px;margin-top:10px}#push-card button{flex:1;min-height:44px;border-radius:12px;font-weight:900;background:#e7e5e4;color:#1c1917}#push-card button.go{background:#065f46;color:#fff}
+    html.dark #push-card{background:#1c1917;color:#f5f5f4;border-color:#34d399}html.dark #push-card button:not(.go){background:#44403c;color:#f5f5f4}
+  </style>
+  <script>
+  (function () {
+    const R = document.documentElement, $ = id => document.getElementById(id);
+    // ---- 1) sağa / sola kaydırınca alt menüdeki sayfalar arasında geçiş ----
+    const SCR = { 'welcome-screen': 'home', 'start-screen': 'quiz', 'progress-screen': 'prog', 'search-screen': 'find' };
+    const OVER = '#lnc-ov,#siga-gate,#yol-ov.on,#mkt-ov,#ky-ov,#sd-ov,#pf-ov,#fb-note,.skin-ov,.nt-ov,#cel-ov,#push-card';
+    let t0 = null, jumped = null;
+    const screenNow = () => Object.keys(SCR).find(id => { const e = $(id); return e && !e.classList.contains('hidden'); });
+    function blocked(el) {
+      const nav = $('aa-nav'), m = $('app-menu-pop'); if (!nav || nav.classList.contains('off') || getComputedStyle(nav).display === 'none') return true;
+      if (document.querySelector(OVER) || (m && m.offsetParent && getComputedStyle(m).visibility !== 'hidden')) return true;
+      for (let e = el; e && e !== document.body; e = e.parentElement) { if (/^(INPUT|SELECT|TEXTAREA|TABLE|CANVAS)$/.test(e.tagName) && !e.closest('.kv-top,.hm2-top')) return true; if (e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; }
+      return false;
+    }
+    function go(dir) { // dir: 1 = sonraki (sola kaydırma), -1 = önceki
+      const nav = $('aa-nav'), id = screenNow(); if (!id) return false;
+      const vis = () => [...nav.querySelectorAll('button')].filter(b => getComputedStyle(b).display !== 'none'), pages = () => vis().filter(b => b.dataset.k !== 'mode' && b.dataset.k !== 'live'), btns = vis(), tabs = pages(), mode = btns.find(b => b.dataset.k === 'mode');
+      const i = tabs.findIndex(b => b.dataset.k === SCR[id]); if (i < 0) return false;
+      // son sayfadan sola kaydırınca diğer moda (Oyun/Ders) geçilir; oradan sağa kaydırınca geri dönülür
+      if (dir < 0 && i === 0 && jumped && jumped === R.dataset.mode) { jumped = null; mode.click(); pages().pop().click(); }
+      else if (dir > 0 && i === tabs.length - 1 && mode) { mode.click(); jumped = R.dataset.mode; }
+      else { const n = tabs[i + dir]; if (!n) return false; jumped = null; n.click(); }
+      if (!R.classList.contains('anim-calm')) requestAnimationFrame(() => { const e = $(screenNow()); if (!e) return; const home = e.id === 'welcome-screen'; (home ? [...e.children].filter(c => !c.matches('.kv-top,.fxs')) : [e]).forEach(c => c.animate && c.animate([{ transform: 'translateX(' + dir * 48 + 'px)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' })); });
+      return true;
+    }
+    document.addEventListener('touchstart', e => { const p = e.touches[0]; t0 = e.touches.length === 1 && p.clientX > 24 && p.clientX < innerWidth - 24 && !blocked(e.target) ? { x: p.clientX, y: p.clientY, t: Date.now() } : null; }, { passive: true });
+    document.addEventListener('touchcancel', () => { t0 = null; }, { passive: true });
+    document.addEventListener('touchend', e => { if (!t0) return; const p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y, ms = Date.now() - t0.t; t0 = null; if (ms < 700 && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) go(dx < 0 ? 1 : -1); }, { passive: true });
+    window.__swipe = go;
+
+    // ---- 2) güncelleme bildirimi (Web Push): gönderen taraf tools/bildirim.js ----
+    const PUSH_PUB = 'BLR07IT80LnQ-GwloyRAI07hmgNVc1qrm_Ad5sMHIU3POfhUGxctJ8iEensNpOdjo3dipAOVMOmNdFYch5o0Xv4';
+    const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https:$/.test(location.protocol);
+    const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    const say = m => { if (window.__toast) return window.__toast(m); const t = $('app-toast') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'app-toast' })); t.textContent = m; t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;z-index:70;padding:12px;border-radius:12px;background:#1c1917;color:#fff;text-align:center;font-weight:700'; setTimeout(() => t.remove(), 4200); };
+    const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    async function subscribe() {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUSH_PUB) });
+      const j = sub.toJSON(), f = window.SIGA_FB_PUBLIC; if (!f) return false; if (get('siga_push_saved') === j.endpoint) return true;
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(j.endpoint)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+      const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/push/' + h + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { e: { stringValue: j.endpoint }, k: { stringValue: j.keys.p256dh }, a: { stringValue: j.keys.auth }, t: { integerValue: String(Date.now()) } } }) });
+      if (r.ok) set('siga_push_saved', j.endpoint); return r.ok;
+    }
+    async function enable() {
+      if (!can()) return say('Bu cihazda bildirim desteklenmiyor. iPhone’da önce uygulamayı ana ekrana ekle.');
+      let p = Notification.permission; if (p === 'default') p = await Notification.requestPermission();
+      if (p !== 'granted') return say('Bildirim izni kapalı. Telefonun site ayarlarından açabilirsin.');
+      let ok = false; try { ok = await subscribe(); } catch (e) { console.warn(e); }
+      say(ok ? '🔔 Açıldı: yeni sürüm gelince haber vereceğiz.' : 'Bildirim kaydedilemedi; uygulama sonra tekrar dener.'); label();
+    }
+    function label() { const b = $('app-menu-push'); if (b) b.textContent = '🔔 Güncelleme bildirimi: ' + (can() && Notification.permission === 'granted' ? 'Açık' : 'Aç'); }
+    function menu() { const pop = $('app-menu-pop'); if (!pop || $('app-menu-push')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'app-menu-push'; b.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-weight:800;font-size:14px;background:transparent;min-height:44px'; b.onclick = enable; pop.appendChild(b); label(); }
+    function offer() { // bir kez, ana sayfada sorulur
+      if (!can() || Notification.permission !== 'default' || get('siga_push_asked') || $('push-card')) return;
+      if (screenNow() !== 'welcome-screen' || document.querySelector(OVER)) return void setTimeout(offer, 5000);
+      const c = document.createElement('div'); c.id = 'push-card'; c.setAttribute('role', 'dialog'); c.innerHTML = '🔔 Yeni sürüm gelince telefonuna haber verelim mi?<div><button type="button">Şimdi değil</button><button type="button" class="go">Aç</button></div>';
+      document.body.appendChild(c); c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set('siga_push_asked', '1'); c.remove(); if (b.className === 'go') enable(); });
+    }
+    function start() { menu(); if (can() && Notification.permission === 'granted') subscribe().catch(() => {}); else setTimeout(offer, 6000); }
+    if (document.readyState === 'complete') start(); else addEventListener('load', start);
+    window.__push = { enable, subscribe, offer };
   })();
   </script>
 </body>

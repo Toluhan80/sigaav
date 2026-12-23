@@ -65,3 +65,19 @@ self.addEventListener('fetch', e => {
   if (CDN_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(networkFirst(r, SHELL));
   // diğer her şey (PeerJS sinyal sunucusu, Firebase, Google girişi) doğrudan ağa gider
 });
+
+// ---- güncelleme bildirimi: uygulama kapalıyken de gelir ----
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    if (cs.some(c => c.visibilityState === 'visible')) return; // uygulama açıkken "Güncelle" şeridi zaten çıkar
+    return self.registration.showNotification(d.title || 'Sîga Avı güncellendi', { body: d.body || 'Yeni sürüm yayında.', tag: 'surum', renotify: false });
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    return c ? c.focus() : self.clients.openWindow(self.registration.scope);
+  }));
+});
