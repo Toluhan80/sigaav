@@ -12114,9 +12114,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-10';
+    const APP_VERSION = '2026.12.23-11';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-11', d: '2026-12-23', t: 'Bot düellosu ve emojiler', items: ['🤖 Dört seviyeli bot ile düello: yendikçe yenisi açılır', '😀 Düello sırasında hareketli emoji gönder', '🎁 Rütben büyüdükçe sandığın seviyesi ve ödülü artar'] },
       { v: '2026.12.23-10', d: '2026-12-23', t: 'Cihaz onayı', items: ['Öğrenci kodu artık telefonla eşleşiyor: başka bir telefondan girmek için öğretmen onayı gerekir', 'Kendi telefonunda hiçbir şey değişmez, şifre yok'] },
       { v: '2026.12.23-9', d: '2026-12-23', t: 'Kaydırarak geçiş ve güncelleme bildirimi', items: ['👈👉 Alt menüdeki sayfalar arasında sağa sola kaydırarak geçiş', '🔔 İstersen yeni sürüm gelince telefona bildirim (⋮ menüsünden açılır)'] },
       { v: '2026.12.23-8', d: '2026-12-23', t: 'Tam ekran arka plan', items: ['🖼️ Ana sayfada arka plan artık tüm ekranı kaplıyor (beş arayüzde de)', 'Kaydırınca arka plan yerinde durur'] },
@@ -15222,13 +15223,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function createSheet(prev) {
       const verbs = Object.keys(window.VERBS || {});
       const live = on() || (off === 'rules' && code());
-      const ov = sheet('<div style="font-weight:900;font-size:18px">⚔️ Meydan Oku</div>' + (live ? '<h4>🟢 Şu an aktif <span id="mey-cnt"></span></h4><div id="mey-on"><div class="on-em">⏳ Aktif kişiler aranıyor…</div></div><h4 style="margin-top:16px">Düello ayarı</h4>' : '') +
+      const ov = sheet('<div style="font-weight:900;font-size:18px">⚔️ Meydan Oku</div>' + (live ? '<h4>🟢 Şu an aktif <span id="mey-cnt"></span></h4><div id="mey-on"><div class="on-em">⏳ Aktif kişiler aranıyor…</div></div>' : '') + botHtml() + '<h4 style="margin-top:16px">Düello ayarı</h4>' +
         '<h4>Soru türü</h4><select id="mey-m">' + MODES.map(m => '<option value="' + m[0] + '"' + (prev && prev.m === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select>' +
         '<h4>Fiil</h4><select id="mey-v"><option value="all">Tüm fiiller</option>' + verbs.map(v => '<option value="' + v + '"' + (prev && prev.vb === v ? ' selected' : '') + '>' + esc(window.VERBS[v].name) + ' — ' + esc(window.VERBS[v].sub || '') + '</option>').join('') + '</select>' +
         '<h4>Soru sayısı</h4><select id="mey-n">' + COUNTS.map(n => '<option value="' + n + '"' + ((prev && prev.n === n) || (!prev && n === 10) ? ' selected' : '') + '>' + n + ' soru</option>').join('') + '</select>' +
         '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="mey-go" class="pk-btn" style="flex:1;padding:.85rem">🔗 Linkle Meydan Oku</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div><div style="font-size:12px;font-weight:700;opacity:.7;margin-top:8px">Linkle: önce sen çözersin, sonra linki arkadaşına gönderirsin. O an aktif olması gerekmez.</div>');
       if (live) { onlineLoop(ov); ov.querySelector('#mey-on').onclick = e => { const b = e.target.closest('[data-du]'); if (b) ask({ id: b.dataset.du, nm: b.dataset.nm, av: b.dataset.av, x: b.dataset.x }, { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value }); }; }
       ov.querySelector('#mey-x').onclick = closeSheet;
+      ov.querySelector('.bot-g').onclick = e => { const b = e.target.closest('[data-bot]'); if (b && !b.disabled) botMatch(+b.dataset.bot, { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value }); };
       ov.querySelector('#mey-go').onclick = () => {
         const c = { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value, te: timerEnabled ? 1 : 0, d: timerEnabled ? questionDuration : 0 };
         play(c, 'create');
@@ -15250,11 +15252,90 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (navigator.share) { navigator.share({ text, url }).catch(() => {}); return; }
       window.__copy(msg).then(ok => showToast(ok ? '📋 Meydan okuma linki kopyalandı. Arkadaşına gönder!' : '⚠️ Kopyalanamadı: ' + url));
     }
+    // ================= EMOJİ (düelloda karşılıklı, hareketli) =================
+    const EMO = ['👍', '😂', '😮', '🔥', '😎', '😢'];
+    function flyEmo(i, who) {
+      if (!EMO[i]) return; const d = document.createElement('div'); d.className = 'du-fly'; d.innerHTML = '<i>' + EMO[i] + '</i><small>' + esc(who) + '</small>'; d.style.left = (who === 'Sen' ? 62 + Math.random() * 14 : 8 + Math.random() * 18) + '%';
+      document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
+      if (who !== 'Sen') try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    }
+    function emoBar(my) {
+      $('du-bar') && $('du-bar').remove();
+      const b = document.createElement('div'); b.id = 'du-bar';
+      b.innerHTML = '<div class="du-pick">' + EMO.map((e, i) => '<button type="button" data-e="' + i + '" aria-label="' + e + ' gönder">' + e + '</button>').join('') + '</div><div class="du-row"><span class="du-st" role="status"></span><button type="button" class="du-open" aria-label="Emoji gönder" aria-expanded="false">😀</button></div>';
+      document.body.appendChild(b); let last = 0;
+      const tog = v => { b.classList.toggle('open', v); b.querySelector('.du-open').setAttribute('aria-expanded', !!v); };
+      b.onclick = e => {
+        const t = e.target.closest('button'); if (!t) return;
+        if (t.classList.contains('du-open')) return tog(!b.classList.contains('open'));
+        tog(false); if (Date.now() - last < 2500) return; last = Date.now(); const i = +t.dataset.e; flyEmo(i, 'Sen'); sendEmo(my, i);
+      };
+    }
+    function sendEmo(my, i) {
+      if (my.bot) { if (Math.random() < .7) setTimeout(() => { if (D === my) flyEmo([0, 3, 4, 1, 2][Math.floor(Math.random() * 5)], my.op.nm); }, 900 + Math.random() * 900); return; }
+      my.en = (my.en || 0) + 1; const f = my.side === 'a' ? 'ae' : 'be', val = my.g.slice(-6) + ':' + my.en + ':' + i;
+      const w = { update: { name: root() + '/duels/' + my.slot, fields: enc({ [f]: val }) }, updateMask: { fieldPaths: [f] }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: true } };
+      // commit() kullanılmaz: emoji reddedilse bile düello kapanmamalı
+      fetch(api(':commit'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [w] }) }).then(r => { if (r.status === 403) { const st = document.querySelector('#du-bar .du-st'); if (st) st.textContent = 'Emoji henüz karşıya gitmiyor.'; } }).catch(() => {});
+    }
+    function seeEmo(my, d) {
+      const v = String(d[my.side === 'a' ? 'be' : 'ae'] || '').split(':'); if (v.length !== 3 || v[0] !== my.g.slice(-6) || +v[1] <= (my.seenE || 0)) return;
+      my.seenE = +v[1]; flyEmo(+v[2], my.op.nm);
+    }
+    // oyun sürerken ve rakip beklenirken emoji gelir; düello ekranından çıkılınca kapanır
+    function emoWatch(my) {
+      let away = 0, n = 0, after = 0; emoBar(my); const bar = $('du-bar');
+      const t = setInterval(async () => {
+        const here = my.qs === questions && (shown('quiz-screen') || shown('result-screen'));
+        bar.style.display = here ? '' : 'none'; away = here ? 0 : away + 1;
+        bar.classList.toggle('res', shown('result-screen')); // sonuçta alt menünün üstünde durur
+        if (away > 1 || !bar.isConnected || (D && D !== my)) { clearInterval(t); bar.remove(); return; }
+        if (!here) return;
+        if (my.bot) { if (my.res) bar.querySelector('.du-st').textContent = ''; else botTick(my); return; }
+        if (++n % 3 || document.visibilityState !== 'visible' || (my.res && ++after > 20)) return; // sonuçtan sonra bir dakika daha dinlenir
+        try { const d = await getDuel(my.slot); if (d && d.g === my.g) seeEmo(my, d); } catch (e) {}
+      }, 1000);
+    }
+    // ================= BOT DÜELLOSU (seviyeli; internet gerekmez, Dirhem/rozet saymaz) =================
+    const BOTS = [['Çırak Bot', '🐣', .55, 11], ['Talebe Bot', '🤖', .7, 9], ['Usta Bot', '🦉', .85, 7], ['Allâme Bot', '🐉', .95, 5]];
+    const botKey = () => 'siga_bot_v1_' + code(), botLv = () => { try { return Math.max(0, Math.min(BOTS.length, +localStorage.getItem(botKey()) || 0)); } catch (e) { return 0; } };
+    function botHtml() {
+      const got = botLv();
+      return '<h4>🤖 Bota karşı düello</h4><div class="bot-g">' + BOTS.map((b, i) => '<button type="button" data-bot="' + i + '"' + (i > got ? ' disabled' : '') + '><span>' + (i > got ? '🔒' : b[1]) + '</span><b>' + b[0] + '</b><small>' + (i < got ? '✅ Yendin' : i > got ? 'Önce ' + BOTS[i - 1][0] : 'Seviye ' + (i + 1)) + '</small></button>').join('') + '</div>';
+    }
+    function botMatch(i, c) {
+      if (D && D.st !== 'done') return; const b = BOTS[i];
+      let t = 0; const run = Array.from({ length: c.n }, () => { t += b[3] * (.7 + Math.random() * .6); return { at: t, ok: Math.random() < b[2] }; });
+      const my = D = { st: 'wait', side: 'a', g: 'bot' + Date.now().toString(36), slot: '', bot: { i, run }, op: { id: 'bot', nm: b[0], av: b[1], x: '' }, c };
+      begin(my);
+    }
+    function botTick(my) {
+      const st = document.querySelector('#du-bar .du-st'); if (!st || !my.t0) return; const s = (Date.now() - my.t0) / 1000, done = my.bot.run.filter(q => q.at <= s), txt = my.op.av + ' ' + done.length + '/' + my.bot.run.length + ' • ✓' + done.filter(q => q.ok).length;
+      if (st.textContent !== txt) st.textContent = txt;
+    }
+    function botCard() {
+      const my = D && D.bot ? D : mine, old = $('mey-card'); if (!my || my.qs !== questions) { if (old) old.remove(); return; }
+      if (!my.res) {
+        const run = my.bot.run, secs = (Date.now() - my.t0) / 1000, bt = run[run.length - 1].at;
+        my.ok = correctCount; my.tot = questions.length; my.th = run.filter(q => q.ok).length; my.sec = Math.round(secs); my.bs = Math.round(bt);
+        my.res = my.ok > my.th || (my.ok === my.th && secs < bt) ? 'win' : 'lose';
+        my.st = 'done'; mine = my; restore(my); beat();
+        if (my.res === 'win' && my.bot.i >= botLv()) { try { localStorage.setItem(botKey(), String(my.bot.i + 1)); } catch (e) {} my.opened = BOTS[my.bot.i + 1]; }
+        if (my.res === 'win' && window.__cel) setTimeout(() => window.__cel.show({ ic: '🏆', t: my.op.nm + ' yenildi!', s: my.opened ? 'Yeni rakip açıldı: ' + my.opened[0] : my.ok + ' – ' + my.th, big: 1 }), 900);
+        setTimeout(() => { if (D === my) flyEmo(my.res === 'win' ? 5 : 4, my.op.nm); }, 1400);
+      }
+      const c = old || document.createElement('div'), win = my.res === 'win'; c.id = 'mey-card'; c.className = win ? 'win' : '';
+      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">🤖 BOT DÜELLOSU</div><div style="font-size:26px;font-weight:900;margin:4px 0">' + (win ? '🏆 Kazandın!' : '💪 Bu sefer kaybettin') + '</div><div class="vs"><div>' + face({ av: avatar(), x: myLook() }, 56) + '<b>' + my.ok + '/' + my.tot + '</b><small>Sen • ' + my.sec + ' sn</small></div><span>⚔️</span><div>' + face(my.op, 56) + '<b>' + my.th + '/' + my.tot + '</b><small>' + esc(my.op.nm) + ' • ' + my.bs + ' sn</small></div></div>' + (my.ok === my.th ? '<div style="font-size:12px;font-weight:700">Doğrular eşit: hızlı olan kazandı.</div>' : '') + '<div class="bt"><button type="button" id="mc-bot">🔁 Tekrar Oyna</button>' + (win && BOTS[my.bot.i + 1] ? '<button type="button" id="mc-next" class="alt">⏭️ Sıradaki Bot</button>' : '') + '</div>';
+      if (!old) { const h = document.querySelector('#result-screen > div') || $('result-screen'); h.insertBefore(c, h.firstChild); }
+      const again = i => () => { D = null; mine = null; botMatch(i, Object.assign({}, my.c, { s: (Math.random() * 4294967295) >>> 0 })); };
+      c.querySelector('#mc-bot').onclick = again(my.bot.i); const nx = c.querySelector('#mc-next'); if (nx) nx.onclick = again(my.bot.i + 1);
+    }
     function resultCard() {
       const old = $('mey-card');
       const meta = typeof quizCustomMeta !== 'undefined' ? quizCustomMeta : null;
       if (!(meta && meta.id === 'meydan' && ch)) { if (old) old.remove(); return; }
       if (role === 'live') return liveCard();
+      if (role === 'bot') return botCard();
       const tot = questions.length, ok = correctCount, pts = score || 0, c = old || document.createElement('div');
       const me = label(code()), host = document.querySelector('#result-screen > div') || $('result-screen');
       if (role === 'create') {
@@ -15390,7 +15471,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     // ---- gelen istek ----
     async function inbox() {
-      if (!on() || document.visibilityState !== 'visible' || beatB < 0 || inGame() || (D && D.st === 'play') || document.querySelector('.mey-ask,.nt-ov,#cel-ov,#lnc-ov,#siga-panel')) return;
+      if (!on() || document.visibilityState !== 'visible' || beatB < 0 || inGame() || (D && (D.st === 'play' || (D.bot && D.st !== 'done'))) || document.querySelector('.mey-ask,.nt-ov,#cel-ov,#lnc-ov,#siga-panel')) return;
       let d; try { d = await getDuel(await me()); } catch (e) { return; }
       if (!d || d.st !== 'wait' || d.g === seenG || sNow() - d.t > ASK - 5000 || inGame()) return;
       const c = { v: 1, s: d.s, m: d.m, vb: d.vb, n: d.n }; seenG = d.g; if (!valid(c)) return;
@@ -15421,9 +15502,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       cv.innerHTML = '<div class="ar-vs"><div class="h a">' + face({ av: avatar(), x: myLook() }, 116) + '<div>Sen</div></div><div class="h b">' + face(my.op, 116) + '<div>' + esc(my.op.nm) + '</div></div><div class="nw"></div></div>'; for (const n of [3, 2, 1]) { cv.querySelector('.nw').innerHTML = '<div class="n">' + n + '</div>'; try { playTone('tick'); } catch (e) {} await sleep(800); }
       cv.remove(); if (D !== my) return;
       my.tm = [timerEnabled, questionDuration]; document.querySelectorAll('.skin-ov').forEach(e => e.remove());
-      my.st = 'play'; play(Object.assign({ te: 1, d: 20 }, my.c), 'live'); my.qs = questions;
+      my.st = 'play'; play(Object.assign({ te: 1, d: 20 }, my.c), my.bot ? 'bot' : 'live'); my.qs = questions; my.t0 = Date.now(); if (my.qs && D === my) emoWatch(my);
       let gone = 0;
-      while (D === my && !my.sent) { await sleep(700); gone = shown('quiz-screen') || shown('result-screen') ? 0 : gone + 1; if (gone >= 2 && !my.sent) { my.sent = true; restore(my); D = null; report(my, -2, 0); showToast('🏳️ Düellodan ayrıldın.'); beat(); } }
+      while (D === my && !my.sent) { await sleep(700); gone = shown('quiz-screen') || shown('result-screen') ? 0 : gone + 1; if (my.bot && my.st === 'done') break; if (gone >= 2 && !my.sent) { my.sent = true; restore(my); D = null; if (!my.bot) report(my, -2, 0); showToast('🏳️ Düellodan ayrıldın.'); beat(); } }
     }
     function restore(my) { if (my.tm) { [timerEnabled, questionDuration] = my.tm; my.tm = null; } }
     async function report(my, r, p) {
@@ -15570,6 +15651,26 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.__lnc = { on: () => !!window.__lncOn, pick, render, shown: () => shown };
   })();
   </script>
+  <style id="du-css">
+    #du-bar{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:250;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+    #du-bar.res{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+    #du-bar button{pointer-events:auto;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    #du-bar .du-row{display:flex;align-items:center;gap:8px}
+    #du-bar .du-st{font-size:12px;font-weight:900;background:rgba(15,23,42,.82);color:#fff;border-radius:99px;padding:6px 10px}#du-bar .du-st:empty{display:none}
+    #du-bar .du-open{width:48px;height:48px;border-radius:50%;font-size:26px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+    #du-bar .du-pick{display:none;gap:4px;background:#fff;border-radius:99px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:auto}#du-bar.open .du-pick{display:flex}
+    #du-bar .du-pick button{width:44px;height:44px;border-radius:50%;background:none;font-size:25px}#du-bar .du-pick button:active{transform:scale(1.3)}
+    .du-fly{position:fixed;bottom:22%;z-index:9600;pointer-events:none;text-align:center;animation:duUp 2.5s ease-out both}
+    .du-fly i{display:block;font-style:normal;font-size:64px;line-height:1.1;animation:duWig .5s ease-in-out 4}
+    .du-fly small{font-size:12px;font-weight:900;background:rgba(15,23,42,.82);color:#fff;border-radius:99px;padding:3px 9px}
+    @keyframes duUp{0%{transform:translateY(40px) scale(.3);opacity:0}14%{transform:translateY(0) scale(1.25);opacity:1}28%{transform:translateY(-20px) scale(1)}80%{opacity:1}100%{transform:translateY(-190px) scale(.9);opacity:0}}
+    @keyframes duWig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+    html.anim-calm .du-fly i{animation:none}
+    .bot-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .bot-g button{border:2px solid rgba(120,113,108,.35);border-radius:16px;padding:10px 6px;background:rgba(255,255,255,.6);color:inherit;text-align:center}
+    html.dark .bot-g button{background:rgba(0,0,0,.25)}
+    .bot-g button:disabled{opacity:.5}.bot-g span{display:block;font-size:30px;line-height:1.2}.bot-g b{display:block;font-size:13px;font-weight:900}.bot-g small{display:block;font-size:11px;font-weight:700;opacity:.8}
+  </style>
   <!-- ========================================================= -->
   <!-- MARKET: Dirhem (harcanan para; puandan bağımsız), kostüm, çerçeve, rozet, unvan, tema -->
   <!-- ========================================================= -->
@@ -16842,8 +16943,8 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     // ödül koda ve rütbeye bağlı: kapatıp açarak ya da başka cihazda yeniden denenemez
     function plan(i) {
       let h = 2166136261; for (const ch of code() + '#' + i) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-      const r = h % 100, stars = r < 40 ? 1 : r < 75 ? 2 : r < 93 ? 3 : 4;
-      return { stars, amt: [20, 35, 60, 100][stars - 1] + 5 * i };
+      const r = h % 100, floor = i >= 12 ? 4 : i >= 9 ? 3 : i >= 5 ? 2 : 1, stars = Math.max(floor, r < 40 ? 1 : r < 75 ? 2 : r < 93 ? 3 : 4);
+      return { stars, floor, amt: [20, 35, 60, 100][stars - 1] + 10 * i };
     }
     const TONE = ['', ['#0f766e', '#042f2e'], ['#1d4ed8', '#0b1a4a'], ['#7e22ce', '#2a0a4a'], ['#d97706', '#4a1d02']], RN = ['', 'Sandık', 'Nadir Sandık', 'Destansı Sandık', 'Efsane Sandık'];
     const SVG = '<svg viewBox="0 0 200 170" aria-hidden="true"><ellipse cx="100" cy="158" rx="78" ry="10" fill="rgba(0,0,0,.28)"/>' +
@@ -16863,9 +16964,9 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     function open(i, fresh) {
       if (!can() || $('sd-ov') || i < 1 || window.__mkt.opened(i)) return false;
       const lv = typeof getLevelInfo === 'function' ? getLevelInfo(score()) : { index: 0 }; if (i > lv.index) return false;
-      const P = plan(i), TAPS = 4; let tap = 0, shown = 1, busy = false;
+      const P = plan(i), TAPS = 4; let tap = 0, shown = P.floor, busy = false; // büyük rütbenin sandığı baştan üst seviyede açılır
       // yıldız artışları ilk üç dokunuşa dağıtılır
-      const up = [0, 0, 0]; for (let k = 0; k < P.stars - 1; k++) up[(k + i) % 3]++;
+      const up = [0, 0, 0]; for (let k = 0; k < P.stars - P.floor; k++) up[(k + i) % 3]++;
       const ov = document.createElement('div'); ov.id = 'sd-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Rütbe sandığı');
       ov.innerHTML = '<button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="sd-top">' + (fresh ? '🎉 Rütbe atladın!' : '🎁 Rütbe sandığı') + '<small></small></div><div class="sd-stars"></div><div class="sd-stage"><div class="sd-glow"></div><button type="button" class="sd-chest" aria-label="Sandığa dokun">' + SVG + '</button></div><div class="sd-dots">' + '<i></i>'.repeat(TAPS) + '</div><div class="sd-hint">Sandığa dokun!</div><div class="sd-flash"></div>';
       document.body.appendChild(ov);

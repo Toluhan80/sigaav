@@ -479,6 +479,34 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     const errs = [a, a2, nw, old].flatMap(p => p.errs); ok('cihaz onayı: hata yok', !errs.length, errs.join('|'));
     for (const p of [a, a2, nw, old]) await p.context().close();
   }
+  console.log('Bot düellosu, emoji, rütbe sandığı');
+  { const bctx = await b.newContext({ viewport: { width: 390, height: 800 } });
+  await bctx.addInitScript(() => { try { sessionStorage.setItem('siga_role', 'member'); } catch (e) {} });
+  await bctx.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+  const bp = await bctx.newPage(); const errs = []; bp.on('pageerror', e => errs.push(e.message)); await bp.goto('https://app.test/'); await bp.waitForTimeout(1000);
+  const clean = () => bp.evaluate(() => document.querySelectorAll('.nt-ov,#lnc-ov,#sd-ov').forEach(e => e.remove()));
+  await bp.evaluate(() => { __sigaCode.set('ASLAN-KALEM-4321'); document.getElementById('siga-gate')?.remove(); }); await bp.waitForTimeout(1500); await clean();
+  await bp.evaluate(() => __meydan.create()); await bp.waitForTimeout(300);
+  ok('dört bot; yalnız ilki açık', await bp.evaluate(() => { const l = [...document.querySelectorAll('[data-bot]')]; return l.length === 4 && !l[0].disabled && l.slice(1).every(e => e.disabled); }));
+  await bp.screenshot({ path: '/tmp/rv4/bot-panel.png' });
+  await bp.evaluate(() => { window.__r = Math.random; document.getElementById('mey-n').value = '10'; document.querySelector('[data-bot="0"]').click(); }); await bp.waitForTimeout(3300);
+  ok('bot düellosu başlar; emoji düğmesi ve bot ilerlemesi görünür', await bp.evaluate(() => questions.length === 10 && !document.getElementById('quiz-screen').classList.contains('hidden') && !!document.querySelector('#du-bar .du-open')));
+  await bp.evaluate(() => { document.querySelector('#du-bar .du-open').click(); }); await bp.screenshot({ path: '/tmp/rv4/bot-emoji-sec.png' });
+  await bp.evaluate(() => document.querySelector('#du-bar [data-e="3"]').click()); await bp.waitForTimeout(400);
+  ok('emoji hareketli olarak uçar', await bp.evaluate(() => !!document.querySelector('.du-fly i') && document.querySelector('.du-fly').getAnimations().length > 0));
+  await bp.screenshot({ path: '/tmp/rv4/bot-oyun.png' });
+  for (let i = 0; i < 10; i++) { await bp.evaluate(() => { const q = questions[currentIdx]; document.querySelectorAll('#options-grid .option-btn')[q.correctIdx]?.click(); }); await bp.waitForTimeout(200); await bp.evaluate(() => { const n = document.getElementById('next-btn'); if (n && !n.disabled) n.click(); }); await bp.waitForTimeout(200); }
+  await bp.waitForTimeout(1000);
+  ok('10/10 → bot yenilir, sıradaki açılır', await bp.evaluate(() => { const c = document.getElementById('mey-card'); return !!c && /Kazandın/.test(c.textContent) && !!document.getElementById('mc-next') && localStorage.getItem('siga_bot_v1_ASLAN-KALEM-4321') === '1'; }), await bp.evaluate(() => document.getElementById('mey-card')?.textContent));
+  await bp.waitForTimeout(3000); await bp.screenshot({ path: '/tmp/rv4/bot-sonuc.png' });
+  await bp.evaluate(() => { document.querySelectorAll('#cel-ov').forEach(e => e.remove()); document.getElementById('mc-next').click(); }); await bp.waitForTimeout(3300);
+  ok('Sıradaki Bot yeni düelloyu başlatır', await bp.evaluate(() => __duello.state()?.bot?.i === 1 && document.querySelectorAll('#du-bar').length === 1 && !document.getElementById('quiz-screen').classList.contains('hidden')));
+  await bp.evaluate(() => goToHome()); await bp.waitForTimeout(3000);
+  ok('düellodan çıkınca emoji düğmesi kalkar', await bp.evaluate(() => !document.getElementById('du-bar')));
+  await clean();
+  ok('sandık büyük rütbede üst seviyeden başlar ve ödülü artar', await bp.evaluate(() => { const a = __chest.plan(1), c = __chest.plan(6), d = __chest.plan(13); return a.floor === 1 && c.stars >= 2 && d.stars === 4 && d.amt === 230; }));
+  ok('sayfa hatası yok (bot)', !errs.length, errs.join(' | '));
+  await bctx.close(); }
   console.log('Yönetici paneli');
   const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });
@@ -490,7 +518,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     if (/documents\/students/.test(u)) return j({ documents: STU.map(s => ({ name: 'x/students/' + s[0], ...enc({ name: s[1], code: 'KOD-KOD-1234', acc: s[2], tot: s[2] * 10, n: 12, last: NOW - s[3] * 36e5, rk: 'Çırak', weak: JSON.stringify([{ v: 'nasara', s: 'Cahd-ı Mutlak', ar: 'لَمْ يَنْصُرْ', c: 2, t: 6 }, { v: 'ketebe', s: 'Emr-i Gâib', ar: 'لِيَكْتُبْ', c: 3, t: 6 }, { v: 'nasara', s: 'Mâzî', ar: 'نَصَرَ', c: 4, t: 6 }]) }) })) });
     if (/documents\/joins/.test(u)) return j({ documents: [{ name: 'x/joins/dev9', ...enc({ c: 'KOD-KOD-1234', dev: 'Android • Chrome', t: NOW }) }] });
     if (/documents\/flags/.test(u)) return j({ documents: [{ name: 'x/flags/s1', ...enc({ k: 'name', nm: 'Örnek Bir', t: NOW }) }] });
-    if (/documents:commit/.test(u)) { if (cmFail) return r.fulfill({ status: 403, body: '{}' }); cm.push(JSON.parse(q.postData()).writes); return j({}); }
+    if (/documents:commit/.test(u)) { if (cmFail) return r.fulfill({ status: 403, body: '{}' }); const w = JSON.parse(q.postData()).writes; if (!(w.length === 1 && w[0].update && /\/presence\//.test(w[0].update.name))) cm.push(w); return j({}); } // yöneticinin "buradayım" kaydı sayılmaz
     if (/runQuery/.test(u) && /fieldFilter/.test(q.postData())) return j(cm.some(w => w.some(x => /results\//.test(x.delete || ''))) ? [{}] : [{ document: { name: 'x/results/0' } }]);
     if (/runQuery/.test(u)) return /"errors"/.test(q.postData()) ? j([{ document: { name: 'x/errors/1', ...enc({ m: 'TypeError: a', v: '1', ua: 'Android', scr: 'quiz', s: '', t: NOW }) } }]) : j([...Array(10)].map((_, i) => ({ document: { name: 'x/results/' + i, ...enc({ sid: 's2', pct: i < 5 ? 55 : 80, t: NOW - i * 36e5, mode: 'm', verb: 'nasara' }) } })));
     return r.fulfill({ status: 404, body: '' }); });
