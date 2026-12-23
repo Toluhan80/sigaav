@@ -12248,9 +12248,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-17';
+    const APP_VERSION = '2026.12.23-18';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-18', d: '2026-12-23', t: 'Markette kutular ve yeni eşyalar', items: ['🎁 Markete Kutular bölümü geldi: Sade, Değerli ve Nadir. Kutudan yalnız o kutunun değerindeki, sende olmayan bir eşya çıkar', '↕️ Eşyalar ucuzdan pahalıya sıralı', '🧢 Yeni eşyalar: takke, kâşif şapkası, defne tacı, tek gözlük, mavi ve kırmızı pelerin, zümrüt ve safir çerçeve, yeni rozet ve unvanlar'] },
       { v: '2026.12.23-17', d: '2026-12-23', t: 'Gerçek gibi sandıklar', items: ['🎁 Rütbe sandıkları yenilendi: 14 rütbenin her birine ayrı sandık, 3 dokunuşta kilit kopar', '✨ Işık, sikke ve ses efektleri; sahne seçtiğin arayüze göre değişir', '💎 Canlı oyundaki Hazine Sandığı da yeni sandıklarla, su altında'] },
       { v: '2026.12.23-16', d: '2026-12-23', t: 'Sizin bildirdiklerinizi düzelttik', items: ['🎯 Zayıf sîgalar: bir sîgayı 2 kez üst üste doğru yapınca listeden çıkar', '⏩ Cevap verince “Sonraki Soru” hep ekranda; istersen doğru bilince kendisi geçer', '▶️ Uygulamadan kısa süre çıkınca kaldığın ekrana ve soruya dönersin', '⚡ Canlı oyunlarda cevabın beklemeden doğrulanır', '🚩 Krallıklar Savaşı’nda bayrak dikmek kolaylaştı', '✏️ Profilinden adını değiştirebilirsin (haftada bir)', '👤 Sıralamada arkadaşına dokununca profili açılır', '🧠 Ana sayfadaki tekrar bölümleri tek kartta toplandı'] },
       { v: '2026.12.23-15', d: '2026-12-23', t: 'Büyük bakım: baştan sona tarandı', items: ['Canlı oyunlarda ve Büyük Kaçış oyununda şıklar artık hiç yerinden oynamıyor; uzun yazılar kutusuna sığıyor', 'Geri tuşu düzeldi: Ana Menü uygulamadan çıkarmıyor, market kapanınca altındaki ekran yerinde kalıyor', 'Tablolar listesinde fiil adları telefonda tam görünüyor', 'Kervan arayüzünde oyun başlıkları okunuyor', 'Meçhul anlamlarda yazım düzeltildi (öldürülmediniz)', 'Bozulan kayıtlar ilerlemeyi engellemiyor; güvenlik güçlendirildi'] },
@@ -16011,10 +16012,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       fes: { k: 'hat', c: 'b', n: 'Fes', p: 90, s: svg('<path d="M31 29L36 4H64L69 29Q50 35 31 29Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2"/><path d="M50 4Q74 2 77 24" fill="none" stroke="#1c1917" stroke-width="3"/><path d="M74 23h6l1 10h-8z" fill="#1c1917"/>') },
       kep: { k: 'hat', c: 'c', n: 'Mezuniyet kepi', p: 250, s: svg('<path d="M32 17V30Q50 38 68 30V17Z" fill="#1e293b"/><path d="M50 2L88 15L50 28L12 15Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M50 15L82 18V34" fill="none" stroke="#fbbf24" stroke-width="3"/><path d="M79 32h6l1 9h-8z" fill="#fbbf24"/>') },
       tac: { k: 'hat', c: 'd', n: 'Taç', p: 500, s: svg('<path d="M24 30L20 6L36 17L50 2L64 17L80 6L76 30Z" fill="#fbbf24" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="21" r="4" fill="#dc2626"/><circle cx="34" cy="23" r="3" fill="#2563eb"/><circle cx="66" cy="23" r="3" fill="#2563eb"/>') },
+      takke: { k: 'hat', c: 'e', n: 'Takke', p: 50, s: svg('<path d="M27 30Q30 8 50 8Q70 8 73 30Q50 22 27 30Z" fill="#f5f5f4" stroke="#57534e" stroke-width="2"/><path d="M31 24Q50 16 69 24M38 13Q50 20 62 13" fill="none" stroke="#0f766e" stroke-width="2.5"/>') },
+      kasif: { k: 'hat', c: 'f', n: 'Kâşif şapkası', p: 180, s: svg('<path d="M30 25Q30 4 50 4Q70 4 70 25Z" fill="#a16207" stroke="#713f12" stroke-width="2"/><path d="M12 27Q50 14 88 27Q50 38 12 27Z" fill="#ca8a04" stroke="#713f12" stroke-width="2"/><path d="M31 21Q50 26 69 21" fill="none" stroke="#422006" stroke-width="4"/>') },
+      defne: { k: 'hat', c: 'g', n: 'Defne tacı', p: 350, s: svg('<g fill="#65a30d" stroke="#365314" stroke-width="1.5"><ellipse cx="22" cy="30" rx="8" ry="4" transform="rotate(-50 22 30)"/><ellipse cx="28" cy="20" rx="8" ry="4" transform="rotate(-35 28 20)"/><ellipse cx="38" cy="13" rx="8" ry="4" transform="rotate(-15 38 13)"/><ellipse cx="62" cy="13" rx="8" ry="4" transform="rotate(15 62 13)"/><ellipse cx="72" cy="20" rx="8" ry="4" transform="rotate(35 72 20)"/><ellipse cx="78" cy="30" rx="8" ry="4" transform="rotate(50 78 30)"/></g><circle cx="50" cy="11" r="4" fill="#fbbf24"/>') },
       gozluk: { k: 'eye', c: 'a', n: 'Gözlük', p: 60, s: svg('<g fill="rgba(191,219,254,.55)" stroke="#1c1917" stroke-width="4"><circle cx="32" cy="50" r="14"/><circle cx="68" cy="50" r="14"/></g><path d="M46 49Q50 45 54 49" fill="none" stroke="#1c1917" stroke-width="4"/>') },
       gunes: { k: 'eye', c: 'b', n: 'Güneş gözlüğü', p: 110, s: svg('<path d="M14 40H86V46Q86 62 70 62Q56 62 53 47H47Q44 62 30 62Q14 62 14 46Z" fill="#1c1917"/><path d="M20 45L30 45L24 56Z M60 45L70 45L64 56Z" fill="#fff" opacity=".35"/>') },
+      monokl: { k: 'eye', c: 'c', n: 'Tek gözlük', p: 180, s: svg('<circle cx="68" cy="50" r="15" fill="rgba(254,243,199,.45)" stroke="#b45309" stroke-width="4"/><path d="M80 59Q88 74 80 92" fill="none" stroke="#b45309" stroke-width="2.5"/>') },
       mor: { k: 'cape', c: 'a', n: 'Mor pelerin', p: 150, s: cape('#7c3aed', '#6d28d9') },
       yesil: { k: 'cape', c: 'b', n: 'Yeşil pelerin', p: 150, s: cape('#059669', '#047857') },
+      mavi: { k: 'cape', c: 'c', n: 'Mavi pelerin', p: 150, s: cape('#2563eb', '#1d4ed8') },
+      kirmizi: { k: 'cape', c: 'd', n: 'Kırmızı pelerin', p: 150, s: cape('#dc2626', '#b91c1c') },
+      zumrut: { k: 'ring', c: 'e', n: 'Zümrüt çerçeve', p: 200, r: '#059669' }, safir: { k: 'ring', c: 'f', n: 'Safir çerçeve', p: 250, r: '#2563eb' },
+      yildiz: { k: 'badge', c: 'g', n: 'Yıldız', p: 60, g: '⭐' }, cay: { k: 'badge', c: 'h', n: 'Çay', p: 60, g: '🍵' }, kartal: { k: 'badge', c: 'i', n: 'Kartal', p: 200, g: '🦅' },
+      u_seyyah: { k: 'title', c: 'e', n: 'Seyyah', p: 130, g: '🐪' }, u_sarf: { k: 'title', c: 'f', n: 'Sarf Yolcusu', p: 300, g: '📜' },
       gumus: { k: 'ring', c: 'a', n: 'Gümüş çerçeve', p: 60, r: '#94a3b8' }, altin: { k: 'ring', c: 'b', n: 'Altın çerçeve', p: 120, r: '#f59e0b' }, yakut: { k: 'ring', c: 'c', n: 'Yakut çerçeve', p: 150, r: '#e11d48' }, renkli: { k: 'ring', c: 'd', n: 'Gökkuşağı', p: 300, r: 'rb' },
       alev: { k: 'badge', c: 'a', n: 'Alev', p: 40, g: '🔥' }, kitap: { k: 'badge', c: 'b', n: 'Kitap kurdu', p: 40, g: '📚' }, kalem: { k: 'badge', c: 'c', n: 'Kalem', p: 40, g: '✏️' }, hilal: { k: 'badge', c: 'd', n: 'Hilal', p: 80, g: '🌙' }, gul: { k: 'badge', c: 'e', n: 'Gül', p: 80, g: '🌹' }, elmas: { k: 'badge', c: 'f', n: 'Elmas', p: 300, g: '💎' },
       r_test: { k: 'badge', c: 'x', n: '100 test', g: '🏅', e: [() => +((userProfile || {}).totalQuizzes) || 0, 100] }, r_duel: { k: 'badge', c: 'y', n: '10 düello', g: '⚔️', e: [() => cnt('dp'), 10] }, r_yol: { k: 'badge', c: 'z', n: 'Yol bitti', g: '🗺️', e: [() => { try { return Object.values(window.__yol.state()).filter(x => x && x.s >= 1).length; } catch (e) { return 0; } }, 80] },
@@ -16024,6 +16034,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       ui_kervan: { k: 'ui', n: 'Kervan Yolu', free: 1 }, ui_arena: { k: 'ui', n: 'Sîga Arenası', p: 800 }, ui_saha: { k: 'ui', n: 'Şampiyonlar Sahası', p: 1000 }, ui_blok: { k: 'ui', n: 'Blok Atölyesi', p: 1000 }, ui_murekkep: { k: 'ui', n: 'Mürekkep ve Pirinç', p: 800 },
       f_altin: { k: 'fx', n: 'Altın konfeti', p: 150, g: '✨' }, f_yildiz: { k: 'fx', n: 'Yıldız konfeti', p: 200, g: '⭐' }
     };
+    // Kutular: yalnız kendi değer aralığındaki, sende olmayan eşya çıkar (her birinin şansı eşit). Arayüzler ve başarıyla kazanılanlar kutudan çıkmaz.
+    const BOX = { box1: { n: 'Sade Kutu', g: '📦', p: 60, min: 1, max: 100 }, box2: { n: 'Değerli Kutu', g: '🎁', p: 130, min: 101, max: 200 }, box3: { n: 'Nadir Kutu', g: '💠', p: 270, min: 201, max: 500 } };
+    const boxPool = (id, o, all) => { const b = BOX[id]; return Object.keys(IT).filter(k => { const i = IT[k]; return !i.e && !i.free && i.k !== 'ui' && i.p >= b.min && i.p <= b.max && (all || (o || load()).own[k] == null); }); };
     const LOOK = ['hat', 'eye', 'cape', 'ring', 'badge', 'title'], CAP = 100, STAR = 5;
     const code = () => { try { return (window.__sigaCode && window.__sigaCode.get()) || ''; } catch (e) { return ''; } };
     const isAdm = () => { try { return sessionStorage.getItem('siga_role') === 'admin'; } catch (e) { return false; } };
@@ -16104,7 +16117,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (i.k === 'ring') return t + '<div class="skp frp"><div>' + a(84) + 'Profil</div><div>' + a(46) + 'Ana sayfa</div><div>' + a(34) + 'Sıralama</div></div>';
       return t + '<div class="skp" data-skin="' + i.th + '"><div class="t">' + a(40) + '<b>' + esc(nm) + '</b></div><div class="c">🌱 Nasara • Mâzî<i>▶ Devam Et</i></div><div class="r"><span>🗺️ Yolculuk</span><span>📚 Tablolar</span></div></div>';
     }
-    const TB = [['kos', 'Kostüm', ['hat', 'eye', 'cape']], ['ui', 'Arayüz', ['ui']], ['ring', 'Çerçeve', ['ring']], ['badge', 'Rozet', ['badge']], ['title', 'Unvan', ['title']], ['theme', 'Tema', ['theme', 'fx']]];
+    const TB = [['kos', 'Kostüm', ['hat', 'eye', 'cape']], ['ui', 'Arayüz', ['ui']], ['ring', 'Çerçeve', ['ring']], ['badge', 'Rozet', ['badge']], ['title', 'Unvan', ['title']], ['theme', 'Tema', ['theme', 'fx']], ['box', 'Kutular', []]];
     let tab = 'kos', sel = '', pushed = false;
     const myAv = () => { const b = $('skin-av'); return (b && b.dataset.av) || '🌱'; };
     const worn = id => { const o = load(), i = IT[id]; return i.k === 'ui' ? (window.__ui && window.__ui.pv ? window.__ui.cur() === uid(id) : i.free ? !o.on.ui || o.own[o.on.ui] == null : o.on.ui === id && o.own[id] != null) : i.k === 'theme' ? !!(window.__skin && window.__skin.theme() === i.th) : o.own[id] != null && o.on[i.k] === id; };
@@ -16115,27 +16128,38 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       let act = '<small>Bir şeye dokun, önce üzerinde dene.</small>';
       if (i) { const has = has0(o, sel), w = worn(sel);
         act = '<small>' + (has ? '' : 'Deniyorsun: ') + esc(i.n) + '</small>' + (i.k === 'ui' && window.__ui && window.__ui.pv ? '<button type="button" class="act" data-do="pv">Denemede kullan</button>' : i.free && w ? '<button type="button" class="act" disabled>✓ Kullanıyorsun</button>' : has ? '<button type="button" class="act" data-do="' + (w ? 'off' : 'on') + '">' + (w ? 'Çıkar' : '✓ Tak') + '</button>' : i.e ? '<button type="button" class="act" disabled>' + esc(i.h || 'Satılmaz, kazanılır') + ' • ' + Math.min(i.e[1], i.e[0]()) + '/' + i.e[1] + '</button>' : bal >= i.p ? '<button type="button" class="act" data-do="buy">' + COIN + ' ' + i.p + ' • Satın al</button>' : '<button type="button" class="act" disabled>' + (i.p - bal) + ' Dirhem daha gerekiyor</button>'); }
+      const bx = BOX[sel];
+      if (bx) { const pool = boxPool(sel, o);
+        act = '<small>' + esc(bx.n) + (pool.length ? ' • içinden şunlardan biri çıkar: ' + pool.map(k => esc(IT[k].n)).join(', ') : ' • bu değerdeki her şey zaten sende') + '</small>' + (!pool.length ? '<button type="button" class="act" disabled>✓ Hepsi sende</button>' : bal >= bx.p ? '<button type="button" class="act" data-do="box">' + COIN + ' ' + bx.p + ' • Kutuyu al ve aç</button>' : '<button type="button" class="act" disabled>' + (bx.p - bal) + ' Dirhem daha gerekiyor</button>'); }
+      const boxCell = id => { const x = BOX[id], n = boxPool(id, o).length;
+        return '<button type="button" class="it' + (sel === id ? ' sel' : '') + '" data-box="' + id + '"><span class="bg">' + x.g + '</span><b>' + esc(x.n) + '</b><span class="tx" style="display:block">' + x.min + '–' + x.max + ' değerinde</span><em class="' + (!n ? 'ok' : bal < x.p ? 'po' : '') + '">' + (n ? COIN + ' ' + x.p : '✓ Hepsi sende') + '</em></button>'; };
       const cell = id => { const x = IT[id], has = has0(o, id), w = (has || x.k === 'ui') && worn(id);
         const v = x.k === 'ui' ? window.__ui.mini(uid(id)) : ['hat', 'eye', 'cape', 'ring'].includes(x.k) ? window.__avHtml(myAv(), look({ [x.k]: id }), 62) : x.k === 'theme' ? window.__skin.thumb(x.th) : '<span class="' + (x.k === 'title' ? 'un' : 'bg') + '">' + x.g + '</span>';
         return '<button type="button" class="it' + (sel === id ? ' sel' : '') + (x.e && !has ? ' lk' : '') + '" data-id="' + id + '">' + v + '<b>' + esc(x.n) + '</b><em class="' + (has ? 'ok' : x.e ? 'tx' : bal < x.p ? 'po' : '') + '">' + (has || (w && x.k === 'ui') ? (w ? '✓ Takılı' : x.free ? 'Ücretsiz' : '✓ Sende') : x.e ? Math.min(x.e[1], x.e[0]()) + ' / ' + x.e[1] : COIN + ' ' + x.p) + '</em></button>'; };
-      const ks = TB.find(t => t[0] === tab)[2], ids = Object.keys(IT).filter(id => ks.includes(IT[id].k)), buy = ids.filter(id => !IT[id].e), win = ids.filter(id => IT[id].e);
+      const ks = TB.find(t => t[0] === tab)[2], ids = Object.keys(IT).filter(id => ks.includes(IT[id].k)), buy = ids.filter(id => !IT[id].e).sort((a, b) => (IT[a].p || 0) - (IT[b].p || 0)), win = ids.filter(id => IT[id].e);
       ov.innerHTML = '<div class="w"><div class="hd"><button type="button" class="bk" data-do="close" aria-label="Geri">←</button><h1>Market</h1><span class="bal" aria-label="' + bal + ' Dirhem">' + COIN + ' ' + bal.toLocaleString('tr-TR') + '</span></div>' +
         '<div class="me">' + window.__avHtml(myAv(), lk, 96) + '<div style="flex:1;min-width:0"><b>' + esc(nm) + (L.badge ? ' ' + L.badge : '') + '</b>' + (L.title ? '<small style="color:#fcd34d">' + esc(L.title) + '</small>' : '') + act + '</div></div>' + pvw(i, lk, nm) +
-        '<div class="tb">' + TB.map(t => '<button type="button" data-tb="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div class="gr' + (tab === 'ui' ? ' ui' : '') + '">' + buy.map(cell).join('') + '</div>' + (win.length ? '<h3>Yalnızca başarıyla kazanılır</h3><div class="gr">' + win.map(cell).join('') + '</div>' : '') +
-        (tab === 'kos' ? '<div class="nt">Kostümler en güzel 🦊 🐼 🦁 🐯 avatarlarında durur. Avatarını ana sayfadaki avatar düğmesinden değiştirebilirsin.</div>' : tab === 'ui' ? '<div class="nt">Bir arayüze dokun, bütün ekran hemen o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.</div>' : tab === 'theme' ? '<div class="nt">Puanla açılan diğer temalar ana sayfadaki avatar düğmesinde.</div>' : '') +
+        '<div class="tb">' + TB.map(t => '<button type="button" data-tb="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div class="gr' + (tab === 'ui' ? ' ui' : '') + '">' + (tab === 'box' ? Object.keys(BOX).map(boxCell).join('') : buy.map(cell).join('')) + '</div>' + (win.length ? '<h3>Yalnızca başarıyla kazanılır</h3><div class="gr">' + win.map(cell).join('') + '</div>' : '') +
+        (tab === 'box' ? '<div class="nt">Kutudan yalnız o kutunun değer aralığında, sende olmayan bir eşya çıkar. Aynı eşya iki kez çıkmaz. Arayüzler kutudan çıkmaz.</div>' : tab === 'kos' ? '<div class="nt">Kostümler en güzel 🦊 🐼 🦁 🐯 avatarlarında durur. Avatarını ana sayfadaki avatar düğmesinden değiştirebilirsin.</div>' : tab === 'ui' ? '<div class="nt">Bir arayüze dokun, bütün ekran hemen o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.</div>' : tab === 'theme' ? '<div class="nt">Puanla açılan diğer temalar ana sayfadaki avatar düğmesinde.</div>' : '') +
         '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Her yeni rütbede Kupa Yolu sandığı (sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
       ov.scrollTop = top ? 0 : y; const t = ov.querySelector('.tb'); if (t) t.scrollLeft = tx;
     }
     function changed() { const o = load(); o.ot = Date.now(); save(o); try { window.__ui.apply(); } catch (e) {} try { window.__skin.apply(); } catch (e) {} try { window.__lbPush(); } catch (e) {} try { window.__duello.beat(true); } catch (e) {} chip(); clearTimeout(changed.t); changed.t = setTimeout(() => { try { window.__backup.cloudAuto(); } catch (e) {} }, 4000); }
     function wear(id, onn) { const i = IT[id], o = load(); if (!has0(o, id)) return; if (i.free) { delete o.on.ui; save(o); } else if (i.k === 'theme') window.__skin.setTheme(onn ? i.th : ''); else { if (onn) o.on[i.k] = id; else delete o.on[i.k]; save(o); } changed(); }
     function buy(id) { const o = load(), i = IT[id]; if (!i || i.e || !(i.p > 0) || o.own[id] != null || balance(o) < i.p) return false; o.own[id] = i.p; save(o); wear(id, true); try { playTone('finish'); } catch (e) {} try { window.__cel.confetti(60); } catch (e) {} return true; }
+    function box(id, rnd) {
+      const b = BOX[id]; if (!b) return ''; const o = load(), pool = boxPool(id, o); if (!pool.length || balance(o) < b.p) return '';
+      const won = pool[Math.min(pool.length - 1, Math.floor((rnd || Math.random)() * pool.length))]; o.own[won] = b.p; save(o); changed();
+      try { playTone('finish'); } catch (e) {} try { window.__cel.confetti(60); } catch (e) {} return won;
+    }
     function open(kind, id) {
       if (window.__featOff && window.__featOff('mkt')) { showToast('🔒 Market şu an öğretmen tarafından kapalı.'); return; }
       if (!isMember()) { showToast('🔑 Market için kodunla giriş yapmalısın.'); return; }
       document.querySelectorAll('.skin-ov').forEach(e => e.remove()); settle(); const t = kind && TB.find(x => x[2].includes(kind)); if (t) tab = t[0]; sel = id || '';
       let ov = $('mkt-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'mkt-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Market'); document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden';
         ov.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-          if (d.tb) { tab = d.tb; sel = ''; tryUi(); return draw(); } if (d.id) { sel = d.id; tryUi(); if (IT[sel].k === 'fx') try { window.__cel.confetti(70, sel); } catch (x) {} return draw(true); }
+          if (d.tb) { tab = d.tb; sel = ''; tryUi(); return draw(); } if (d.box) { sel = d.box; tryUi(); return draw(true); }
+          if (d.do === 'box') { const won = box(sel); if (won) { const i = IT[won]; tab = TB.find(t => t[2].includes(i.k))[0]; sel = won; showToast('🎉 Kutudan çıktı: ' + i.n); tryUi(); } return draw(true); } if (d.id) { sel = d.id; tryUi(); if (IT[sel].k === 'fx') try { window.__cel.confetti(70, sel); } catch (x) {} return draw(true); }
           if (d.do === 'close') return close(); if (d.do === 'pv') { window.__ui.set(uid(sel)); sel = ''; return draw(); } if (d.do === 'buy') { if (buy(sel)) showToast('🎉 ' + IT[sel].n + ' artık senin!'); return draw(); } if (d.do === 'on' || d.do === 'off') { wear(sel, d.do === 'on'); if (d.do === 'off') sel = ''; tryUi(); return draw(); } };
         if (!pushed) try { history.pushState({ mk: 1 }, '', location.href); pushed = true; } catch (e) {} }
       tryUi(); draw(true);
@@ -16151,7 +16175,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function reward(id, amt) { const add = earn('f:' + id, amt, 'Geri bildirim', true); if (add) changed(); return add; }
     const opened = i => load().e['c:' + i] != null;
     function chest(i, amt) { const add = earn('c:' + i, amt, 'Sandık', true); if (add) changed(); return add; }
-    window.__mkt = { opened, chest, reward, open, close, buy, wear, owns, balance: () => balance(), look: on => look(on), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
+    window.__mkt = { box, boxes: BOX, boxPool, opened, chest, reward, open, close, buy, wear, owns, balance: () => balance(), look: on => look(on), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
     try { window.__skin.apply(); } catch (e) {}
     setTimeout(settle, 3500); setInterval(chip, 4000); chip();
   })();
@@ -18002,6 +18026,8 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
     /* çerçeve: kenarlığın üstüne binen ayrı halka; arayüzlerin kendi kenarlığı onu ezemez */
     .frm{--fr:conic-gradient(#f8fafc,#94a3b8,#e2e8f0,#64748b,#f1f5f9,#94a3b8,#f8fafc);--fw:max(3px,calc(var(--s,46px)*.09));--fg:rgba(148,163,184,.65)}
     .frm.fr-altin{--fr:conic-gradient(#fff3b0,#f59e0b,#fde68a,#b45309,#fcd34d,#d97706,#fff3b0);--fg:rgba(245,158,11,.75)}
+    .frm.fr-zumrut{--fr:conic-gradient(#a7f3d0,#059669,#34d399,#064e3b,#10b981,#047857,#a7f3d0);--fg:rgba(5,150,105,.7)}
+    .frm.fr-safir{--fr:conic-gradient(#bfdbfe,#2563eb,#60a5fa,#1e3a8a,#3b82f6,#1d4ed8,#bfdbfe);--fg:rgba(37,99,235,.7)}
     .frm.fr-yakut{--fr:conic-gradient(#fecdd3,#e11d48,#fb7185,#881337,#f43f5e,#9f1239,#fecdd3);--fg:rgba(225,29,72,.7)}
     .frm.fr-renkli{--fr:conic-gradient(#ef4444,#f59e0b,#84cc16,#06b6d4,#8b5cf6,#ef4444);--fg:rgba(139,92,246,.6)}
     .av2.frm:not(.bare),:is(#skin-av,.lb-av).frm{overflow:visible!important}.av2.frm:not(.bare){border-color:transparent!important}
