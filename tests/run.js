@@ -320,6 +320,13 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await f.evaluate(() => { __fb.open(); document.getElementById('fb-top').click(); }); await f.waitForTimeout(500);
     ok('katkı listesi: eklenen fikir önde, silinen kişi yok, HTML işlenmez', await f.evaluate(() => { const r = [...document.querySelectorAll('#kt-list .lb-row')].map(e => e.textContent); return r.length === 3 && /Ali VeliSEN.*1 fikri uygulamada/.test(r[0]) && /Can <i>Er<\/i>.*2 faydalı/.test(r[1]) && /Ece/.test(r[2]); }), await f.evaluate(() => document.getElementById('kt-list')?.textContent));
     if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk2.png' });
+    kat.u.mapValue.fields.aaa_1 = { timestampValue: new Date().toISOString() }; kat.d = { mapValue: { fields: { aaa_1: { stringValue: 'Tablolar <u>büyüdü</u>' } } } };
+    await f.evaluate(() => { document.querySelectorAll('.nt-ov,#news-bar').forEach(e => e.remove()); __news.ideaCheck(true); }); await f.waitForTimeout(500);
+    ok('fikir sahibi adıyla herkese duyurulur', await f.evaluate(() => (document.getElementById('news-bar') || {}).textContent === '💡Can <i>Er</i> önerdi, uygulamaya eklendi: Tablolar <u>büyüdü</u>'), await f.evaluate(() => document.getElementById('news-bar')?.textContent));
+    if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk1.png' });
+    await f.evaluate(() => { document.getElementById('news-bar')?.click(); return __news.ideaCheck(true); }); await f.waitForTimeout(900); ok('aynı duyuru ikinci kez çıkmaz', await f.evaluate(() => !document.getElementById('news-bar')));
+    await f.evaluate(() => openUpdates()); await f.waitForTimeout(500); ok('Güncellemeler penceresinde fikirler ve adlar durur', await f.evaluate(() => { const t = document.getElementById('upd-ideas').textContent; return t.indexOf('Can <i>Er</i>') > 0 && t.includes('Tablolar <u>büyüdü</u>') && t.indexOf('Ali Veli') > t.indexOf('Can'); }));
+    if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk2.png' });
     await f.evaluate(() => { document.querySelectorAll('.nt-ov').forEach(e => e.remove()); Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager: { getSubscription: async () => ({ toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } }) }) } }) } }); });
     oldPush = true; await f.evaluate(() => __push.subscribe()); ok('eski kurallarda abonelik kimliksiz yine yazılır', pushes.length === 1 && !pushes[0].s);
     oldPush = false; await f.evaluate(() => __fb.open()); await f.waitForTimeout(200);
@@ -336,10 +343,11 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ok('işaretleyince mesaj ve ödül belgesi yazılır', w.length === 2 && w[0].update.fields.r.integerValue === '50' && /rewards\/abc$/.test(w[1].update.name) && w[1].updateMask.fieldPaths[0] === 'r.`abc_1`');
     ok('verilen ödül düşürülemez, yükseltilebilir', await f.evaluate(() => [...document.querySelectorAll('[data-rate]')].map(e => e.disabled).join() === 'true,true,false,false'));
     ok('derece katkı listesine de yazılır, mesaj metni yazılmaz', commits.some(c => /config\/katki$/.test(c[0].update?.name) && c[0].updateMask.fieldPaths.join() === 'r.`abc_1`,n.`abc`') && !JSON.stringify(commits).includes('Tablolar daha'));
-    const c0 = commits.length; await f.click('[data-ship="abc_1"]'); ok('haber göndermeden önce onay ister', commits.length === c0 && await f.evaluate(() => /Tekrar dokun/.test(document.querySelector('[data-ship]').textContent)));
+    const c0 = commits.length; await f.click('[data-ship="abc_1"]'); ok('haber göndermeden önce onay ister', commits.length === c0 && await f.evaluate(() => /herkes görecek/.test(document.getElementById('ap-body').textContent))); await f.fill('#ap-idea', 'Tablolar büyütüldü');
     if (process.env.SHOT) await f.screenshot({ path: '/tmp/fk3.png' });
     await f.click('[data-ship="abc_1"]'); await f.waitForTimeout(400); const c1 = commits.slice(c0);
-    ok('güncelleme yapıldı: mesaj, öğrenci ve katkı belgesi yazılır', c1.length === 2 && c1[0][0].update.fields.u && /rewards\/abc$/.test(c1[0][1].update.name) && c1[1][0].updateTransforms[0].fieldPath === 'u.`abc_1`' && await f.evaluate(() => document.querySelector('[data-ship]').disabled), JSON.stringify(c1));
+    ok('güncelleme yapıldı: mesaj, öğrenci ve katkı belgesi yazılır', c1.length === 2 && c1[0][0].update.fields.u && /rewards\/abc$/.test(c1[0][1].update.name) && c1[1][0].updateTransforms[0].fieldPath === 'u.`abc_1`' && c1[1][0].update.fields.d.mapValue.fields.abc_1.stringValue === 'Tablolar büyütüldü' && await f.evaluate(() => /Yayınlandı: Tablolar büyütüldü/.test(document.querySelector('[data-ship]').textContent)), JSON.stringify(c1));
+    const c2 = commits.length; await f.click('[data-ship="abc_1"]'); await f.fill('#ap-idea', 'Yazı düzeltildi'); await f.click('[data-ship="abc_1"]'); await f.waitForTimeout(300); ok('yayınlanan yazı düzeltilir, yeniden bildirim gitmez', commits.length === c2 + 1 && !commits[c2][0].updateTransforms && commits[c2][0].updateMask.fieldPaths.includes('d.`abc_1`'));
     ok('geri bildirim: hata yok', !ferr.length, ferr.join('|')); await fx.close(); }
   console.log('Kupa yolu, süre, meçhul anlamları');
   { const kx = await b.newContext({ viewport: { width: 390, height: 800 } }); await kx.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));

@@ -12114,9 +12114,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.23-12';
+    const APP_VERSION = '2026.12.23-13';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.23-13', d: '2026-12-23', t: 'Fikir sahipleri herkese duyurulur', items: ['💡 Fikri uygulamaya eklenen arkadaşının adı herkese duyurulur', '🗞️ Bu pencerede “Sizin fikirlerinizle eklenenler” bölümü var'] },
       { v: '2026.12.23-12', d: '2026-12-23', t: 'Fikrin eklenince haberin olsun', items: ['🚀 Geri bildirimin uygulamaya eklenince sana bildirim gelir', '💡 Yeni liste: En çok katkıda bulunanlar (Sıralama ve Geri bildirim içinde)', '💻 Bilgisayarda “Ana Menü” tuşunun taşan yazısı düzeltildi'] },
       { v: '2026.12.23-11', d: '2026-12-23', t: 'Bot düellosu ve emojiler', items: ['🤖 Dört seviyeli bot ile düello: yendikçe yenisi açılır', '😀 Düello sırasında hareketli emoji gönder', '🎁 Rütben büyüdükçe sandığın seviyesi ve ödülü artar'] },
       { v: '2026.12.23-10', d: '2026-12-23', t: 'Cihaz onayı', items: ['Öğrenci kodu artık telefonla eşleşiyor: başka bir telefondan girmek için öğretmen onayı gerekir', 'Kendi telefonunda hiçbir şey değişmez, şifre yok'] },
@@ -12685,15 +12686,21 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:14px;min-width:0">${esc(c.t || 'Güncelleme')}</b><span style="display:flex;gap:4px;align-items:center">${isNew ? '<span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:#f59e0b;color:#fff">YENİ</span>' : ''}<span class="nt-sub" style="font-size:10px;font-family:monospace;color:#78716c;white-space:nowrap">v${esc(c.v)}</span></span></div>
         ${c.items.map(i => `<div style="font-size:13px;line-height:1.45;padding:3px 0;font-weight:600">${esc(i)}</div>`).join('')}</div>`;
     }
+    // öğrenci fikirleri sonradan eklenir; internet yoksa bölüm hiç çıkmaz
+    async function ideaBox(ov) {
+      let L = []; try { L = await window.__news.ideas(); } catch (e) {} const el = ov.querySelector('#upd-ideas'); if (!el || !L.length) return;
+      const day = t => { const d = new Date(t); return d.getDate() + ' ' + AYLAR[d.getMonth()]; };
+      el.innerHTML = '<div style="margin:0 0 14px;padding:12px;border-radius:16px;background:#fef3c7;color:#451a03;border:1px solid #f59e0b"><b style="display:block;font-size:15px;margin-bottom:4px">💡 Sizin fikirlerinizle eklenenler</b>' + L.slice(0, 10).map(x => '<div style="padding:7px 0;border-top:1px solid rgba(180,83,9,.25);font-size:14px;font-weight:700;overflow-wrap:anywhere">' + (x.d ? esc(x.d) + '<br>' : '') + '<span style="font-size:13px;font-weight:900">🙌 ' + esc(x.nm) + '</span> <span style="font-size:12px;opacity:.8">• ' + day(x.t) + '</span></div>').join('') + '</div>';
+    }
     function openUpdates(fromV) {
       const groups = []; CHANGELOG.forEach(c => { const g = groups[groups.length - 1]; if (g && g.d === c.d) g.list.push(c); else groups.push({ d: c.d, list: [c] }); });
       const newCount = fromV ? CHANGELOG.filter(c => c.v > fromV).length : 0;
-      overlay(`<div style="text-align:center"><div style="font-size:38px">🗞️</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Güncellemeler ve Yenilikler</h2>
+      const ov = overlay(`<div style="text-align:center"><div style="font-size:38px">🗞️</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Güncellemeler ve Yenilikler</h2>
           <div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:12px">Şu anki sürüm: <b>v${esc(APP_VERSION)}</b>${newCount ? ' · <b style="color:#d97706">' + newCount + ' yeni güncelleme</b>' : ''}</div></div>
-        <div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
+        <div id="upd-ideas"></div><div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
         ${groups.map(g => `<div style="margin:4px 0 8px 18px;font-size:12px;font-weight:900;color:#047857;letter-spacing:.02em">📅 ${esc(trDate(g.d))}</div>${g.list.map(c => entryHtml(c, !!fromV && c.v > fromV)).join('')}`).join('')}</div>
         <div class="nt-stickbtn"><button type="button" data-close style="display:block;width:100%;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Tamam</button></div>`);
-      markRead();
+      markRead(); ideaBox(ov);
     }
     window.openUpdates = () => openUpdates(rd('siga_upd_prev', ''));
     function whatsNew(fromV, justUpdated) {
@@ -13207,7 +13214,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (P.fbErr) return hd + card('📡 ' + esc(P.fbErr));
       if (!FBK) return hd + card('⏳ Yükleniyor…');
       if (!FBK.length) return hd + card('Henüz geri bildirim yok.');
-      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><button type="button" class="btn w" style="margin-bottom:8px" data-fcopy="${esc(x.id)}">📋 Kopyala</button><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div><button type="button" class="btn w" style="margin-top:8px" data-ship="${esc(x.id)}"${x.u || P.fbBusy ? ' disabled' : ''}>${x.u ? '🚀 Güncelleme yapıldı, haber verildi' : P.fbShip === x.id ? '📣 ' + esc(x.name || 'Öğrenci') + ' haber alsın mı? Tekrar dokun' : '🚀 Güncelleme yapıldı, haber ver'}</button><button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
+      return hd + (P.fbMsg ? card(esc(P.fbMsg)) : '') + FBK.map(x => `<div class="cd" style="margin-top:10px"><b style="font-size:15px">${esc(x.name || 'Adsız')}</b><small>${ago(x.t)}${x.r ? ' • ✅ ' + esc((FBR.find(f => f[0] === x.r) || [0, ''])[1]) + ' (+' + x.r + ')' : ''}</small><p style="margin:8px 0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.m)}</p><button type="button" class="btn w" style="margin-bottom:8px" data-fcopy="${esc(x.id)}">📋 Kopyala</button><div class="two" style="margin-top:0">${FBR.map(f => `<button type="button" class="btn${x.r === f[0] ? '' : ' w'}" data-rate="${f[0]}" data-id="${esc(x.id)}"${P.fbBusy || (x.r || 0) >= f[0] ? ' disabled' : ''}>${f[1]} • ${f[0]}</button>`).join('')}</div>${ideaHtml(x)}<button type="button" class="lnk" style="padding:10px 0 0" data-fdel="${esc(x.id)}"><span class="old">${P.fbAsk === x.id ? 'Silmek için tekrar dokun' : 'Mesajı sil'}</span></button></div>`).join('');
     }
     async function fbRate(id, amt) {
       const x = FBK && FBK.find(o => o.id === id); if (!x || P.fbBusy || !FBR.some(f => f[0] === amt) || (x.r || 0) >= amt) return; P.fbBusy = true; P.fbMsg = ''; draw();
@@ -13219,12 +13226,17 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
       P.fbBusy = false; if (P.tab === 'fb') draw();
     }
-    // Katkı listesi (herkese açık belge): mesaj metni YOK; yalnız ad, derece ve "güncelleme yapıldı" zamanı. Telefon bildirimini tools/fikir.js bu belgeden bilir.
+    // "Güncelleme yapıldı": yöneticinin yazdığı kısa açıklama ve öğrencinin adı herkese duyurulur (öğrencinin mesajı yayınlanmaz)
+    const ideaHtml = x => P.fbShip === x.id
+      ? `<label style="display:block;margin-top:10px;font-weight:800;font-size:14px">Ne güncellendi? <small style="display:inline">${esc(fbName(x) || 'Öğrenci')} adıyla herkes görecek</small><input id="ap-idea" class="in" type="text" maxlength="80" style="margin-top:6px" placeholder="Örn. Tablolar büyütüldü" value="${esc(P.fbTxt || '')}"></label><div class="two" style="margin-top:8px"><button type="button" class="btn" data-ship="${esc(x.id)}"${P.fbBusy ? ' disabled' : ''}>${x.u ? '💾 Kaydet' : '📣 Yayınla'}</button><button type="button" class="btn w" data-shipno="1">Vazgeç</button></div>`
+      : `<button type="button" class="btn w" style="margin-top:8px" data-ship="${esc(x.id)}"${P.fbBusy ? ' disabled' : ''}>${x.u ? '✏️ Yayınlandı: ' + esc((P.kt || {})[x.id] || 'açıklama ekle') : '🚀 Güncelleme yapıldı, yayınla'}</button>`;
+    // Katkı listesi (herkese açık belge): öğrencinin mesajı YOK; ad, derece, yöneticinin açıklaması ve "güncelleme yapıldı" zamanı. Telefon bildirimini tools/fikir.js bu belgeden bilir.
     const fbName = x => { const st = DATA && DATA.students.find(o => o.id === x.sid); return String((st && st.name) || x.name || '').slice(0, 40); };
-    async function katki(list, ship) {
-      const r = {}, n = {}, m = [], q = k => '`' + k + '`';
+    async function katki(list, ship, txt) {
+      const r = {}, n = {}, d = {}, m = [], q = k => '`' + k + '`';
       list.forEach(x => { if (x.r) { r[x.id] = { integerValue: String(x.r) }; m.push('r.' + q(x.id)); } if (!n[x.sid]) { n[x.sid] = S(fbName(x), 40); m.push('n.' + q(x.sid)); } });
-      const w = { update: { name: docN('config/katki'), fields: { r: { mapValue: { fields: r } }, n: { mapValue: { fields: n } } } }, updateMask: { fieldPaths: m } };
+      if (txt != null) { d[list[0].id] = S(txt, 80); m.push('d.' + q(list[0].id)); }
+      const w = { update: { name: docN('config/katki'), fields: { r: { mapValue: { fields: r } }, d: { mapValue: { fields: d } }, n: { mapValue: { fields: n } } } }, updateMask: { fieldPaths: m } };
       if (ship) w.updateTransforms = [{ fieldPath: 'u.' + q(ship), setToServerValue: 'REQUEST_TIME' }];
       await commitA([w]);
     }
@@ -13232,19 +13244,26 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         const f = window.__sigaFB, r = await fetch(BASE() + '/config/katki?key=' + f.apiKey, { cache: 'no-store' }); if (!r.ok && r.status !== 404) return;
         const F = r.ok ? (await r.json()).fields || {} : {}, has = ((F.r || {}).mapValue || {}).fields || {};
+        P.kt = val(((F.d || {}).mapValue || {}).fields); if (P.tab === 'fb' && !P.fbShip) draw();
         const miss = (FBK || []).filter(x => x.r && x.sid && (!has[x.id] || +has[x.id].integerValue !== x.r)); if (miss.length) await katki(miss);
       } catch (e) { console.warn(e); }
     }
     async function fbShip(id) {
-      const x = FBK && FBK.find(o => o.id === id); if (!x || x.u || P.fbBusy) return;
-      if (P.fbShip !== id) { P.fbShip = id; return draw(); } P.fbShip = ''; P.fbBusy = true; P.fbMsg = ''; draw();
+      const x = FBK && FBK.find(o => o.id === id); if (!x || P.fbBusy) return;
+      if (P.fbShip !== id) { P.fbShip = id; P.fbTxt = (P.kt || {})[id] || ''; draw(); const e = $('ap-idea'); if (e) e.focus(); return; }
+      const txt = (P.fbTxt || '').trim().replace(/\s+/g, ' ').slice(0, 80); P.fbBusy = true; P.fbMsg = ''; draw();
+      const done = () => { P.kt = Object.assign({}, P.kt, { [id]: txt }); P.fbShip = P.fbTxt = ''; };
+      if (x.u) { // yalnız herkese görünen yazı değişir, yeniden bildirim gitmez
+        try { await katki([x], '', txt); done(); } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
+        P.fbBusy = false; if (P.tab === 'fb') draw(); return;
+      }
       const t = { integerValue: String(Date.now()) };
       try {
         await commitA([{ update: { name: docN('feedback/' + id), fields: { u: t } }, updateMask: { fieldPaths: ['u'] }, currentDocument: { exists: true } },
           { update: { name: docN('rewards/' + x.sid), fields: { u: { mapValue: { fields: { [id]: t } } } } }, updateMask: { fieldPaths: ['u.`' + id + '`'] } }]);
         x.u = Date.now();
-        try { await katki([x], id); if (window.showToast) window.showToast('📣 ' + (x.name || 'Öğrenci') + ' haber alacak.'); }
-        catch (e) { P.fbMsg = '⚠️ Uygulama içi haber gitti; telefon bildirimi ve katkı listesi yazılamadı: ' + fbErr(e); }
+        try { await katki([x], id, txt); done(); if (window.showToast) window.showToast('📣 Yayınlandı. ' + (x.name || 'Öğrenci') + ' de haber alacak.'); }
+        catch (e) { P.fbMsg = '⚠️ Öğrenciye haber gitti ama herkese yayınlanamadı; ✏️ düğmesiyle yeniden dene: ' + fbErr(e); }
       } catch (e) { P.fbMsg = '⚠️ ' + fbErr(e); }
       P.fbBusy = false; if (P.tab === 'fb') draw();
     }
@@ -13267,6 +13286,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       b.innerHTML = '<div class="ap-w">' + { home: vHome, stu: vStu, fb: vFb, cfg: vCfg, sys: vSys }[P.tab]() + '</div>'; b.scrollTop = top ? 0 : y; foot();
       const q = $('ap-q'); if (q) q.oninput = () => { query = q.value.trim(); $('ap-list').innerHTML = stHtml(); };
       const so = $('ap-sort'); if (so) so.onchange = () => { sortBy = so.value; $('ap-list').innerHTML = stHtml(); };
+      const ie = $('ap-idea'); if (ie) ie.oninput = () => { P.fbTxt = ie.value; };
       const nt = $('ap-note'); if (nt) nt.oninput = () => { P.d.note = nt.value; P.msg = ''; foot(); };
     }
     function pTab(t) { P.tab = t; P.msg = ''; draw(true); if (t === 'sys' && !ERRS) pLoadErrs(); if (t === 'fb') { P.fbAsk = P.fbShip = ''; P.fbMsg = ''; pLoadFb(); } }
@@ -13293,7 +13313,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
         if (d.tab) return pTab(d.tab);
         if (d.fcopy) return fbCopy(b, d.fcopy);
-        if (d.rate) return fbRate(d.id, +d.rate); if (d.ship) return fbShip(d.ship); if (d.fdel) return fbDel(d.fdel);
+        if (d.rate) return fbRate(d.id, +d.rate); if (d.ship) return fbShip(d.ship); if (d.shipno) { P.fbShip = P.fbTxt = ''; return draw(); } if (d.fdel) return fbDel(d.fdel);
         if (d.a) return ACT[d.a](b);
         if (d.f) { P.filt = d.f; return draw(); }
         if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
@@ -16812,11 +16832,11 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     const calm = () => !document.hidden && (vis('welcome-screen') || vis('start-screen') || vis('result-screen')) && !document.querySelector('#siga-gate,#lnc-ov,.nt-ov,.mey-ov,#rc-go');
     function next() {
       if (showing || !Q.length || !calm()) return;
-      showing = true; const [ic, msg] = Q.shift();
+      showing = true; const [ic, msg, ms] = Q.shift();
       const d = document.createElement('div'); d.id = 'news-bar'; d.setAttribute('role', 'status');
       const i = document.createElement('span'); i.className = 'ic'; i.textContent = ic; const t = document.createElement('span'); t.textContent = msg; d.append(i, t);
       let done = false; const close = () => { if (done) return; done = true; d.remove(); showing = false; setTimeout(next, 700); };
-      d.onclick = close; setTimeout(close, 6000); document.body.appendChild(d);
+      d.onclick = close; setTimeout(close, ms || 6000); document.body.appendChild(d);
     }
     let last = 0, busy = false;
     async function check(force) {
@@ -16839,9 +16859,25 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
         Q.push(...add.slice(-3)); next();
       } catch (e) {} finally { busy = false; }
     }
-    window.__news = { note, fields, check };
+    // Öğrenci fikriyle gelen güncellemeler (config/katki): adıyla herkese duyurulur, Güncellemeler penceresinde kalır
+    async function ideas() {
+      const f = window.__sigaFB; if (!f || !f.apiKey || !/^https?:$/.test(location.protocol)) return [];
+      const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/config/katki?key=' + f.apiKey, { cache: 'no-store' }); if (!r.ok) return [];
+      const F = (await r.json()).fields || {}, mp = k => ((F[k] || {}).mapValue || {}).fields || {}, U = mp('u'), D = mp('d'), N = mp('n');
+      return Object.keys(U).map(id => { const sid = id.slice(0, id.lastIndexOf('_')); return { sid, nm: (N[sid] || {}).stringValue || '', d: (D[id] || {}).stringValue || '', t: Date.parse(U[id].timestampValue || '') || 0 }; }).filter(x => x.nm && x.t).sort((a, b) => b.t - a.t);
+    }
+    let ideaAt = 0;
+    async function ideaCheck(force) {
+      const c = code(); if (!c || !navigator.onLine || document.hidden || !calm() || (!force && Date.now() - ideaAt < 20 * 60e3)) return; ideaAt = Date.now();
+      try {
+        const K = 'siga_idea_seen_' + c, seen = +rd(K, 0) || Date.now() - 7 * 864e5, me = window.__lbId ? await window.__lbId(c) : '', L = await ideas(); if (code() !== c) return;
+        if (L[0] && L[0].t > seen) wr(K, L[0].t);
+        L.filter(x => x.t > seen && x.sid !== me).slice(0, 3).reverse().forEach(x => Q.push(['💡', x.nm + ' önerdi, uygulamaya eklendi' + (x.d ? ': ' + x.d : '!'), 9000])); next();
+      } catch (e) {}
+    }
+    window.__news = { note, fields, check, ideas, ideaCheck };
     setTimeout(() => check(), 7000);
-    setInterval(() => { check(); next(); }, 15000);
+    setInterval(() => { check(); ideaCheck(); next(); }, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => check(), 1500); });
   })();
   </script>
