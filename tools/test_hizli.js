@@ -1,7 +1,7 @@
 // Testlerin hepsini, birbirinden bağımsız bölümlere ayırıp aynı anda çalıştırır: node tools/test_hizli.js [işçi sayısı]
 // Bölümler tests/run.js içindeki "  console.log('Başlık');" satırlarından ayrılır; ortak değişken kullananlar birlikte kalır.
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
-const ROOT = path.join(__dirname, '..'), W = +process.argv[2] || 5, src = fs.readFileSync(path.join(ROOT, 'tests/run.js'), 'utf8');
+const ROOT = path.join(__dirname, '..'), W = +process.argv[2] || 4, src = fs.readFileSync(path.join(ROOT, 'tests/run.js'), 'utf8');
 const L = src.split('\n'), st = L.findIndex(l => l.startsWith('(async () => {')), marks = L.map((l, i) => i > st && /^  console\.log\('[^']+'\);$/.test(l) ? i : -1).filter(i => i >= 0);
 const endI = L.findIndex((l, i) => i > marks[marks.length - 1] && /b\.close\(\)/.test(l) && /^  await b\.close/.test(l)); if (endI < 0) throw new Error('bitiş satırı bulunamadı');
 const launch = L.findIndex((l, i) => i > st && /chromium\.launch\(/.test(l));
