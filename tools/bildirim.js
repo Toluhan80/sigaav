@@ -30,7 +30,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const j = await r.json(); token = j.nextPageToken || '';
     await Promise.all((j.documents || []).map(async d => {
       const f = d.fields || {}, s = k => (f[k] || {}).stringValue || ''; n++;
-      try { await webpush.sendNotification({ endpoint: s('e'), keys: { p256dh: s('k'), auth: s('a') } }, msg, { TTL: 2419200, topic: 'surum' }); ok++; }
+      try { await webpush.sendNotification({ endpoint: s('e'), keys: { p256dh: s('k'), auth: s('a') } }, msg, { TTL: 2419200, topic: 'surum', urgency: 'high' }); ok++; }
       catch (e) { if (e.statusCode === 404 || e.statusCode === 410) gone++; else console.log('gönderilemedi', e.statusCode || e.message); }
     }));
   } while (token);
