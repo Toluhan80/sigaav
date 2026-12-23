@@ -64,6 +64,82 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await Y(() => openQuizSetup('ayet_hadis')); ok('ana sayfadan açılan test türü korunur', await Y(() => selectedTestMode === 'ayet_hadis')); ok('bu bölümde hata yok', !y.errs.length, y.errs[0]); await c9.close();
   }
 
+  console.log('Devam kaydı, kayıt hatası, iki sekme, takım modu');
+  { const cx = await ctxOf(b), y = await open(cx), Y = (f, a) => y.evaluate(f, a); const hazir = async () => { await y.waitForTimeout(2500); await Y(() => { document.querySelectorAll('#lnc-ov,.nt-ov').forEach(e => e.remove()); window.__lncOn = false; }); };
+    await hazir(); await Y(() => sessionStorage.setItem('siga_role', 'member')); await y.reload(); await hazir();
+    const durum = () => Y(() => ({ h: hintLevel, el: [...document.querySelectorAll('#options-grid button')].map((x, i) => x.style.textDecoration === 'line-through' ? i : -1).filter(i => i >= 0).join(), kutu: !document.getElementById('hint-box').classList.contains('hidden'), tl: timeLeftMs, p: isPaused, i: currentIdx, y: wrongCount, a: answered }));
+    const don = async bekle => { await y.reload(); await y.waitForTimeout(bekle || 1800); return durum(); };
+    for (const n of [1, 2]) {
+      await Y(n => { goToHome(); startQuiz(10, null); timerEnabled = false; for (let i = 0; i < n; i++) showHint(); }, n); const d0 = await durum(); const d1 = await don(2200);
+      ok(n + '. ipucu kapatıp açınca korunur', d0.h === n && d1.h === n && d1.el === d0.el && d1.kutu && (n < 2 || d0.el.length > 0), JSON.stringify([d0, d1]));
+      if (n === 2) { const s = await Y(() => { const s0 = score; handleAnswer(questions[currentIdx].correctIdx); const g = score - s0; nextQuestion(); return [g, hintLevel, hintPts(5)]; }); ok('devam edilen soruda ipucu kesintisi sürer, yeni soruda sıfırlanır', s[0] < 10 && s[1] === 0, s.join()); }
+      await Y(() => goToHome()); await hazir();
+    }
+    await Y(() => { startQuiz(10); selectTimerMode(true); timerEnabled = true; questionDuration = 15; startTimer(); timeLeftMs = 9000; timerDeadlineMs = Date.now() + 9000; }); const t1 = await don(2500);
+    ok('kalan süre baştan başlamaz (geçen zaman düşülür)', t1.tl > 2500 && t1.tl < 7500 && !t1.a, JSON.stringify(t1));
+    await Y(() => { goToHome(); startQuiz(10); timerEnabled = true; questionDuration = 15; startTimer(); timeLeftMs = 8000; timerDeadlineMs = Date.now() + 8000; togglePause(); }); const t2 = await don(3000);
+    ok('duraklatılmış test duraklatılmış açılır', t2.p && t2.tl > 7000 && t2.tl <= 8000, JSON.stringify(t2));
+    await Y(() => { togglePause(); goToHome(); startQuiz(10); timerEnabled = true; questionDuration = 15; startTimer(); timeLeftMs = 700; timerDeadlineMs = Date.now() + 700; window.__yerYaz(); }); const t3 = await don(2500);
+    ok('süresi dolmuş soru bir kez süre doldu sayılır', t3.a && t3.y === 1, JSON.stringify(t3));
+    await Y(() => goToHome()); await y.waitForTimeout(300);
+    // kayıt başarısız
+    const k0 = await Y(() => { startQuiz(5); const eski = Storage.prototype.setItem; window.__eski = eski; Storage.prototype.setItem = function (k, v) { if (k === 'siga_avi_profile_v1') throw new DOMException('dolu', 'QuotaExceededError'); return eski.call(this, k, v); }; const t = userProfile.totalScore || 0; for (let i = 0; i < 5; i++) { handleAnswer(questions[currentIdx].correctIdx); nextQuestion(); } return { t, s: score }; });
+    await y.waitForTimeout(7000); const k1 = await Y(() => ({ t: userProfile.totalScore, d: Object.keys(localStorage).filter(k => k.startsWith('siga_draft')).length }));
+    ok('kayıt başarısızsa taslak durur, puan bellekte bir kez eklenir', k1.d === 1 && k1.t === k0.t + k0.s, JSON.stringify([k0, k1]));
+    await Y(() => { Storage.prototype.setItem = window.__eski; goToHome(); }); await y.waitForTimeout(7000); const k2 = await Y(() => ({ t: userProfile.totalScore, d: Object.keys(localStorage).filter(k => k.startsWith('siga_draft')).length, p: JSON.parse(localStorage.getItem('siga_avi_profile_v1')).totalScore }));
+    ok('yer açılınca kaydedilir ve taslak silinir, iki kez eklenmez', k2.d === 0 && k2.t === k0.t + k0.s && k2.p === k2.t, JSON.stringify([k0, k2]));
+    // takım modu
+    await Y(() => { openQuizSetup(); selectGameMode('team'); selectTeamCount(4); goToHome(); }); const g1 = await Y(() => gameMode); await y.reload(); await hazir(); const g2 = await Y(() => { openQuizSetup(); return [gameMode, selectedTeamCount]; });
+    ok('takım modu ve takım sayısı hatırlanır, ana sayfada bireyseldir', g1 === 'single' && g2[0] === 'team' && g2[1] === 4, JSON.stringify([g1, g2]));
+    await Y(() => { selectGameMode('single'); goToHome(); }); ok('tek kişilik seçilirse tek kişilik açılır', await Y(() => { openQuizSetup(); const r = gameMode === 'single'; goToHome(); return r; }));
+    ok('devam ve kayıt: hata yok', !y.errs.length, y.errs[0]); await cx.close(); }
+  // iki sekme
+  { const cs = await b.newContext({ viewport: { width: 390, height: 800 } }); await cs.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: page0 }) : r.fulfill({ status: 404, body: '' }));
+    const ac = async () => { const o = await cs.newPage(); await o.goto('https://app.test/'); await o.waitForTimeout(2800); await o.evaluate(() => document.querySelectorAll('#lnc-ov,.nt-ov').forEach(e => e.remove())); return o; };
+    const o1 = await ac(), o2 = await ac(), coz = (o, n) => o.evaluate(n => { startQuiz(10); for (let i = 0; i < n; i++) { handleAnswer(questions[currentIdx].correctIdx); nextQuestion(); } return score; }, n);
+    const t0 = await o1.evaluate(() => userProfile.totalScore || 0), a = await coz(o1, 2), c = await coz(o2, 3), say = o => o.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('siga_draft')).length);
+    ok('iki sekmenin taslağı ayrı durur', await say(o1) === 2);
+    await o1.evaluate(() => goToHome()); await o1.waitForTimeout(600); ok('bir sekmeden çıkmak diğerinin taslağını silmez', await say(o1) === 1);
+    await o2.evaluate(() => goToHome()); await o2.waitForTimeout(600); const son = await o1.evaluate(() => [userProfile.totalScore, JSON.parse(localStorage.getItem('siga_avi_profile_v1')).totalScore]);
+    ok('iki sekmenin puanı da korunur', await say(o1) === 0 && son[1] === t0 + a + c, JSON.stringify([t0, a, c, son])); await cs.close(); }
+
+  console.log('Tüm test türleri, modlar, hesap değiştirme, dolu depolama, çevrimdışı');
+  for (const vw of [390, 1280]) {
+    const cx = await ctxOf(b, vw), y = await open(cx), Y = (f, a) => y.evaluate(f, a); const hazir = async () => { await y.waitForTimeout(2500); await Y(() => { document.querySelectorAll('#lnc-ov,.nt-ov').forEach(e => e.remove()); window.__lncOn = false; }); };
+    await hazir();
+    const turler = ['meaning_to_siga', 'siga_to_meaning', 'ar_to_siga', 'ar_to_meaning', 'siga_builder', 'confusables', 'emsile_muhtelife', 'ayet_hadis'], kotu = [];
+    for (const t of turler) {
+      const r = await Y(t => { goToHome(); openQuizSetup(); selectTestMode(t); selectVerb(t === 'siga_builder' ? 'nasara' : 'all'); selectTense('all'); const s0 = userProfile.totalScore || 0, h0 = quizHistory.length; startQuiz(5); const n = questions.length;
+        for (let i = 0; i < n; i++) { const q = questions[currentIdx]; if (q.isBuilder) { const c = q.validCombos[0]; ['tense', 'number', 'gender', 'person'].forEach(k => selectBuilderPart(k, c[k])); submitSigaBuilder(); } else handleAnswer(q.correctIdx); nextQuestion(); } const g = score; goToHome(); return { n, g, ds: (userProfile.totalScore || 0) - s0, dh: quizHistory.length - h0, d: Object.keys(localStorage).filter(k => k.startsWith('siga_draft')).length }; }, t);
+      if (!(r.n > 0 && r.g > 0 && r.ds === r.g && r.dh === 1 && r.d === 0)) kotu.push(t + JSON.stringify(r));
+    }
+    ok(vw + 'px: 8 test türü çözülür, her biri bir kez kaydedilir', !kotu.length, kotu.join(' | '));
+    await Y(() => { openQuizSetup(); selectTestMode('siga_to_meaning'); selectVerb('all'); startQuiz(5); const q = questions[0]; handleAnswer((q.correctIdx + 1) % 4); goToHome(); retryWrongQuestions(); });
+    ok(vw + 'px: yanlışları tekrar açılır', await Y(() => questions.length === 1 && document.querySelectorAll('#options-grid button').length > 1));
+    ok(vw + 'px: zayıf sîga testi ve analiz ekranı açılır', await Y(() => { goToHome(); startWeakSigaQuiz(); const n = document.querySelectorAll('#options-grid button').length; goToHome(); openProgressScreen(); const t = document.body.innerText.includes(String(userProfile.totalScore)); goToHome(); return n > 1 && t; }));
+    await Y(() => { openSurvivalScreen(); startSurvivalGame(); }); await y.waitForTimeout(300);
+    for (let i = 0; i < 3; i++) { await Y(() => handleSurvivalTimeout()); await y.waitForTimeout(1500); }
+    ok(vw + 'px: 3 canlı oyun oynanır ve biter', await Y(() => survLives === 0 && !document.getElementById('survival-gameover-panel').classList.contains('hidden'))); await Y(() => goToHome());
+    await Y(() => { openEscapeScreen(); startEscapeGame(); }); await y.waitForTimeout(1500);
+    ok(vw + 'px: Büyük Kaçış açılır', await Y(() => [...document.querySelectorAll('button')].filter(x => x.offsetParent).length > 1)); await Y(() => goToHome()); await y.waitForTimeout(300);
+    ok(vw + 'px: yatay taşma yok', await Y(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    ok(vw + 'px: hata yok', !y.errs.length, y.errs[0]);
+    if (vw === 390) {
+      // çevrimdışı
+      await cx.setOffline(true); const of = await Y(() => { const s0 = userProfile.totalScore; startQuiz(5); for (let i = 0; i < 5; i++) { handleAnswer(questions[currentIdx].correctIdx); nextQuestion(); } const g = score; goToHome(); return [userProfile.totalScore - s0, g, JSON.parse(localStorage.getItem('siga_avi_profile_v1')).totalScore === userProfile.totalScore]; });
+      await cx.setOffline(false); await y.waitForTimeout(500); ok('internet yokken test kaydedilir, bağlanınca iki kez sayılmaz', of[0] === of[1] && of[2] && await Y(s => userProfile.totalScore >= s, 0), JSON.stringify(of));
+      // depolama tamamen dolu
+      const dolu = await Y(() => { const eski = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('dolu', 'QuotaExceededError'); }; let h = ''; try { startQuiz(5); for (let i = 0; i < 5; i++) { handleAnswer(questions[currentIdx].correctIdx); nextQuestion(); } goToHome(); } catch (e) { h = e.message; } Storage.prototype.setItem = eski; return h; });
+      ok('depolama doluyken test çökmeden biter', dolu === '' && !y.errs.length, dolu || y.errs[0]);
+      // hesap değiştirme
+      const eskiKod = await Y(() => window.__sigaCode.get());
+      await Y(() => { startQuiz(10); handleAnswer(questions[currentIdx].correctIdx); window.__yerYaz && window.__yerYaz(); window.__sigaCode.set('ASLAN-DENIZ-1111'); }); const s1 = await Y(() => userProfile.totalScore || 0); await Y(() => goToHome()); await y.waitForTimeout(500);
+      const h = await Y(k => ({ d: Object.keys(localStorage).filter(x => x.startsWith('siga_draft')), k, s: userProfile.totalScore || 0 }), eskiKod);
+      ok('kod değişince eski öğrencinin yarım testi yeni hesaba yazılmaz', h.s === s1 && h.d.every(x => x.includes(eskiKod)), JSON.stringify([s1, h]));
+    }
+    await cx.close();
+  }
+
   console.log('Süre çubuğu');
   { const q = await open(ctx); await q.waitForTimeout(500); const sx = () => q.evaluate(() => new DOMMatrix(getComputedStyle(document.getElementById('timer-bar')).transform).a);
     await q.evaluate(() => { const o = document.getElementById('lnc-ov'); if (o) o.remove(); startQuiz(10); timerEnabled = true; questionDuration = 10; startTimer(); }); await q.waitForTimeout(2000); const s1 = await sx(); ok('çubuk süreyle birlikte azalır', s1 > .7 && s1 < .85, s1);
