@@ -1003,6 +1003,34 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('koyu mod ⋮ menüsünden çalışır, palet düğmesi yok, yüzen düğme yok', await wp.evaluate(d => document.documentElement.classList.contains('dark') !== d && !document.getElementById('palette-cycle-btn') && !!document.querySelector('#app-menu-pop #theme-toggle-btn') && getComputedStyle(document.getElementById('theme-controls-dock')).position === 'static', dk0)); if (process.env.SHOT) await wp.screenshot({ path: '/tmp/fx1.png' });
   await wp.evaluate(() => { document.documentElement.classList.remove('dark'); document.getElementById('app-menu-pop').classList.add('hidden'); }); if (process.env.SHOT) { await wp.screenshot({ path: '/tmp/fx2.png' }); await wp.setViewportSize({ width: 360, height: 800 }); await wp.screenshot({ path: '/tmp/fx3.png' }); }
   await wc.close();
+  console.log('Mini oyun puanları (Eşleştirme, Gramer testi)');
+  {
+    const mp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+    await mp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+    await mp.goto('https://app.test/'); await mp.waitForTimeout(1500);
+    const m = await mp.evaluate(async () => {
+      const P = () => ({ s: userProfile.totalScore || 0, q: userProfile.totalQuizzes || 0, n: userProfile.totalQuestions || 0 });
+      const before = P(); startMatchRound();
+      const ids = matchPairs.map(p => p.id);
+      selectMatchCard('ar', ids[0]); selectMatchCard('siga', ids[1]); await new Promise(r => setTimeout(r, 500));
+      for (const id of ids) { selectMatchCard('ar', id); selectMatchCard('siga', id); }
+      for (const id of ids) { selectMatchCard('ar', id); selectMatchCard('siga', id); }
+      await new Promise(r => setTimeout(r, 600));
+      const after = P();
+      return { n: ids.length, ds: after.s - before.s, dq: after.q - before.q, dn: after.n - before.n, txt: document.getElementById('match-complete-summary').textContent };
+    }).catch(e => ({ err: e.message }));
+    ok('eşleştirme: hatasız çift 5 puan, bir kez, test sayısı artmaz', m.n >= 2 && m.ds === (m.n - 1) * 5 && m.dq === 0 && m.dn === m.n && m.txt.includes('+' + (m.n - 1) * 5 + ' puan'), JSON.stringify(m));
+    const g = await mp.evaluate(async () => {
+      const before = userProfile.totalScore || 0, q0 = userProfile.totalQuizzes || 0; startGrammarQuiz();
+      const n = gramQuestions.length;
+      for (let i = 0; i < n; i++) { const c = gramQuestions[gramIdx]._shuffledOpts.findIndex(o => o.isCorrect); handleGrammarAnswer(i ? c : (c + 1) % 4); nextGrammarQuestion(); }
+      nextGrammarQuestion();
+      await new Promise(r => setTimeout(r, 600));
+      return { n, ds: (userProfile.totalScore || 0) - before, dq: (userProfile.totalQuizzes || 0) - q0, txt: document.getElementById('gram-res-subtitle').textContent };
+    }).catch(e => ({ err: e.message }));
+    ok('gramer testi: her doğru 10 puan, bir kez kaydedilir', g.n >= 2 && g.ds === (g.n - 1) * 10 && g.dq === 1 && g.txt.includes('+' + g.ds + ' puan'), JSON.stringify(g));
+    await mp.close();
+  }
   console.log('Yolculuk (ders haritası)');
   const yp = await (await b.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   await yp.route(/^https?:/, r => r.request().url() === 'https://app.test/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));

@@ -6471,6 +6471,11 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (nextBtn) nextBtn.disabled = false;
     }
 
+    function miniKaydet(r) {
+      r.verb = 'all'; r.percent = r.total ? Math.round(r.correct / r.total * 100) : 0; r.verbStats = {}; r.sigaStats = {};
+      try { window.CloudAuth.saveQuizResult(r); } catch (e) { console.error(e); }
+    }
+
     function nextGrammarQuestion() {
       if (!gramAnswered) return;
       if (gramIdx + 1 >= gramQuestions.length) {
@@ -6485,7 +6490,9 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         const subEl = document.getElementById('gram-res-subtitle');
         if (emojiEl) emojiEl.textContent = pct >= 80 ? '🏆' : pct >= 50 ? '🌟' : '📖';
         if (titleEl) titleEl.textContent = pct >= 80 ? 'Kurallara Hâkimsin!' : pct >= 50 ? 'İyi İlerleme!' : 'Konu Anlatımını Tekrar Gözden Geçir';
-        if (subEl) subEl.textContent = `${total} soruda ${gramCorrect} doğru, ${gramWrong} yanlış (%${pct} başarı).`;
+        if (subEl) subEl.textContent = `${total} soruda ${gramCorrect} doğru, ${gramWrong} yanlış (%${pct} başarı). +${gramCorrect * 10} puan`;
+        gramAnswered = false; // sonuç bir kez kaydedilsin
+        miniKaydet({ modeId: 'gramer_testi', mode: '📜 Gramer Testi', score: gramCorrect * 10, correct: gramCorrect, total });
         return;
       }
       gramIdx++;
@@ -6498,6 +6505,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     let matchSelectedSigaId = null;
     let matchMatchedIds = new Set();
     let matchMistakes = 0;
+    let matchHatali = new Set(); // yanlış denemede Arapça kartı seçili olan çiftler puan vermez
     let matchStartTime = 0;
     let matchTimerInterval = null;
     let matchLocked = false;
@@ -6603,6 +6611,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       matchSelectedSigaId = null;
       matchMatchedIds = new Set();
       matchMistakes = 0;
+      matchHatali = new Set();
       matchLocked = false;
       matchStartTime = Date.now();
 
@@ -6709,14 +6718,18 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             const totalSec = Math.max(1, Math.floor((Date.now() - matchStartTime) / 1000));
             const banner = document.getElementById('match-complete-banner');
             const summary = document.getElementById('match-complete-summary');
+            const temiz = matchPairs.filter(p => !matchHatali.has(p.id)).length, puan = temiz * 5;
             if (summary) {
-              summary.textContent = `${matchPairs.length} çifti ${totalSec} saniyede ve ${matchMistakes} hata ile tamamladınız!`;
+              summary.textContent = `${matchPairs.length} çifti ${totalSec} saniyede ve ${matchMistakes} hata ile tamamladınız! +${puan} puan`;
             }
+            // mini: puan sayılır, test sayısı / rekor / kusursuz rozeti değişmez
+            miniKaydet({ modeId: 'eslestirme', mode: '🔗 Sîga–Anlam Eşleştirme', mini: true, score: puan, correct: temiz, total: matchPairs.length });
             banner?.classList.remove('hidden');
           }
         } else {
           matchLocked = true;
           matchMistakes++;
+          matchHatali.add(matchSelectedArId);
           playTone('wrong');
           updateMatchHeader();
           const wrongAr = document.getElementById(`match-ar-${matchSelectedArId}`);
@@ -7584,7 +7597,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const bitir = ok => { if (ok && rid && window.__draft) window.__draft.done(rid); return ok; };
       if (rid && (userProfile.rids || []).includes(rid)) return bitir(saveLocalCache());
       if (rid) userProfile.rids = [rid].concat(userProfile.rids || []).slice(0, 40);
-      const part = !!result.partial && !result.full; // yarıda bırakılan test: puanı sayılır, test sayısı ve rekor değişmez
+      const part = (!!result.partial && !result.full) || !!result.mini; // yarıda bırakılan test ve mini oyun: puanı sayılır, test sayısı ve rekor değişmez
       if (!part) userProfile.totalQuizzes = (userProfile.totalQuizzes || 0) + 1;
       userProfile.totalQuestions = (userProfile.totalQuestions || 0) + (result.total || 0);
       userProfile.totalCorrect = (userProfile.totalCorrect || 0) + (result.correct || 0);
@@ -7637,7 +7650,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 
       quizHistory.unshift({
         modeId: result.modeId || '',
-        mode: (result.mode || 'Quiz') + (part ? ' (yarım)' : ''),
+        mode: (result.mode || 'Quiz') + (part && !result.mini ? ' (yarım)' : ''),
         verb: result.verb || 'all',
         score: result.score || 0,
         correct: result.correct || 0,
@@ -12547,9 +12560,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.24-6';
+    const APP_VERSION = '2026.12.24-7';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.24-7', d: '2026-12-24', t: 'Eşleştirme ve Gramer Testi artık puan veriyor', items: ['Sîga–Anlam Eşleştirme: hatasız bulunan her çift 5 puan.', 'Gramer Kuralları mini testi: her doğru cevap 10 puan.', 'Bu puanlar sıralamaya, Dirhem kazancına ve günlük hedefe sayılır.'] },
       { v: '2026.12.24-6', d: '2026-12-24', t: 'Bütün arayüzlere üç boyutlu karakterler', items: ['🧭 Kervan Yolu: Kervancı Rehber, Çarşı Tüccarı ve Çöl Şahini', '🏟️ Sîga Arenası: Arena Maskotu, Rakip Nöbetçi, Ekipman Ustası ve Enerji Dronu', '⚽ Şampiyonlar Sahası: Futbolcu, kart gösteren Hakem, Teknik Direktör ve Malzemeci', '🖋️ Mürekkep ve Pirinç: Küçük Kâtip, Hattat Usta, Tekir Kedi ve Pirinç Usturlap', '✨ Kartların simgeleri de her arayüzde üç boyutlu oldu'] },
       { v: '2026.12.24-5', d: '2026-12-24', t: 'Sıralamada yalnız adı yazılı olanlar', items: ['📛 Adını yazmamış oyuncular sıralamada gösterilmiyor. Puanları silinmedi, adını yazan listeye geri döner.'] },
       { v: '2026.12.24-4', d: '2026-12-24', t: 'Kolay kapatma', items: ['✕ Sıralama ve Fikir verenler pencerelerinin üstüne kapatma işareti eklendi.'] },
@@ -18437,7 +18451,7 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
       const n = A.l.t >= B.l.t ? A.l : B.l;
       return JSON.stringify({ q: mx(A.q, B.q), t: mx(A.t, B.t), p: mx(A.p, B.p), b: bd, f: Math.min(A.f || Infinity, B.f || Infinity) || 0, bs: Math.max(A.bs, B.bs), l: { s: n.s, t: n.t, b: Math.max(A.l.b, B.l.b) } });
     }
-    const perfect = r => !!r && !r.partial && (+r.total || 0) >= 5 && (+r.correct || 0) >= +r.total;
+    const perfect = r => !!r && !r.partial && !r.mini && (+r.total || 0) >= 5 && (+r.correct || 0) >= +r.total;
     const days = () => Object.keys(ob(up().dailyLog)).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && up().dailyLog[k] > 0).sort();
     function sync() { // eldeki kayıtlardan ilk kullanım, en uzun seri ve (ilk seferde) eski kusursuz testler
       const o = load(), first = raw() == null, H = typeof quizHistory !== 'undefined' && Array.isArray(quizHistory) ? quizHistory : [];
