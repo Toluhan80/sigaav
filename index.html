@@ -12547,9 +12547,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.24-3';
+    const APP_VERSION = '2026.12.24-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.24-4', d: '2026-12-24', t: 'Kolay kapatma', items: ['✕ Sıralama ve Fikir verenler pencerelerinin üstüne kapatma işareti eklendi.'] },
       { v: '2026.12.24-3', d: '2026-12-24', t: 'Yeni fiiller bölümünün adı', items: ['🌟 Yeni Fiiller bölümünün adı artık Bilmediğin Fiillerle Kendini Dene.'] },
       { v: '2026.12.24-2', d: '2026-12-24', t: 'Yeni Fiiller ve düzgün duran karakterler', items: ['🌟 Yeni Fiiller: derste olmayan 50 fiille kendini dene. Açık olan bölüme göre sülâsî mücerred, mezîd ya da karışık sorulur', '🧭 Blok Atölyesi karakterleri artık kesilmiyor ve kutulara gömülmüyor, kendi zeminlerinde duruyor', '🧱 Blok Atölyesi’nde Profil, Arkadaş Odası, Geri bildirim, Güncellemeler ve sonuç kutuları yenilendi', '🌙 Koyu temada okunmayan “Kapat” düğmesi ve tarihler düzeltildi'] },
       { v: '2026.12.24-1', d: '2026-12-24', t: 'Fikir verenler için ayrı düğme', items: ['💡 Oyun sayfasında kupanın yanına “Fikir verenler” düğmesi geldi: geri bildirimde bulunanlar ve eklenen fikirleri orada', '🏆 Sıralama düğmesi büyüdü, ikisi ekranın ortasında yan yana'] },
@@ -13048,13 +13049,20 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <button type="button" data-close style="display:block;width:100%;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Kapat</button></div>`);
       ov.querySelector('[data-close]').onclick = () => ov.remove();
     }
+    // İçeriği sonradan dolan pencerelerde (Sıralama, Fikir verenler) üstteki ✕ her zaman durur
+    function carpiKoy(ov) {
+      const card = ov.firstChild; if (!card || card.querySelector('.nt-xtop')) return;
+      const w = document.createElement('div'); w.className = 'nt-xwrap';
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'nt-xtop'; x.setAttribute('aria-label', 'Kapat'); x.textContent = '✕'; x.onclick = () => ov.remove();
+      w.appendChild(x); card.insertBefore(w, card.firstChild);
+    }
     async function lbOpen(tab) {
       tab = tab || 'w'; lbStyle();
       const ov = overlay('<div style="text-align:center"><div class="lb-trophy"><span class="lb-spin">🏆</span></div><h2 class="lb-title">Sıralama</h2></div>' + [0, 1, 2, 3, 4].map(i => `<div class="lb-skel" style="animation-delay:${i * .1}s"></div>`).join(''));
-      const card = ov.querySelector('.nt-card'); card.classList.add('lb-card');
+      const card = ov.querySelector('.nt-card'); card.classList.add('lb-card'); carpiKoy(ov);
       const myId = codeNow() ? await sha(codeNow()) : '';
       lbPush();
-      let rows; try { rows = await lbFetch(); } catch (e) { card.innerHTML = `<div style="text-align:center"><div style="font-size:34px">📡</div><p style="font-weight:800;margin:8px 0">${esc(e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message)}</p><button type="button" data-close style="padding:11px 18px;border-radius:12px;background:#f5f5f4;font-weight:800">Kapat</button></div>`; card.querySelector('[data-close]').onclick = () => ov.remove(); return; }
+      let rows; try { rows = await lbFetch(); } catch (e) { card.innerHTML = `<div style="text-align:center"><div style="font-size:34px">📡</div><p style="font-weight:800;margin:8px 0">${esc(e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message)}</p><button type="button" data-close style="padding:11px 18px;border-radius:12px;background:#f5f5f4;font-weight:800">Kapat</button></div>`; card.querySelector('[data-close]').onclick = () => ov.remove(); carpiKoy(ov); return; }
       let firstDraw = true;
       const TABS = [['w', 'Bu hafta'], ['m', 'Bu ay'], ['t', 'Tüm zamanlar']];
       const draw = () => {
@@ -13095,7 +13103,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         setTimeout(() => card.querySelectorAll('.lb-row').forEach(r => { const f = r.querySelector('.lb-fill'); if (f) f.style.width = r.dataset.w + '%'; }), 250);
         const pill = card.querySelector('.lb-pill');
         card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === tab) return; const ni = TABS.findIndex(t => t[0] === b.dataset.tab); pill.style.transform = `translateX(${ni * 100}%)`; card.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); tab = b.dataset.tab; setTimeout(draw, 220); });
-        card.querySelector('[data-close]').onclick = () => ov.remove();
+        card.querySelector('[data-close]').onclick = () => ov.remove(); carpiKoy(ov);
         const meEl = card.querySelector('.lb-row.me');
         if (meEl) setTimeout(() => { try { meEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 1400);
         if (myIdx >= 0 && myIdx < 3) setTimeout(() => { const av = card.querySelectorAll('.lb-av')[[1, 0, 2][myIdx]]; if (av && document.body.contains(av)) lbConfetti(av); }, firstDraw ? 1300 : 700);
@@ -13108,6 +13116,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function openContrib() {
       lbStyle(); const top = '<div style="text-align:center"><div style="font-size:44px">💡</div><h2 class="lb-title">Geri bildirimde bulunanlar</h2><p class="nt-sub" style="font-size:14px;font-weight:700;color:#78716c;margin:4px 0 12px">Fikirleriyle uygulamayı geliştirenler</p></div>';
       const ov = overlay(top + '<div id="kt-list"><div class="lb-skel"></div><div class="lb-skel"></div><div class="lb-skel"></div></div><div id="kt-ideas"></div><button type="button" id="kt-go" style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:900">💬 Fikrini yaz</button>');
+      carpiKoy(ov);
       ov.querySelector('#kt-go').onclick = () => { ov.remove(); if (window.__fb) window.__fb.open(); };
       const box = ov.querySelector('#kt-list'), say = t => { box.innerHTML = '<p class="nt-sub" style="text-align:center;font-weight:700;font-size:14px;color:#78716c;padding:12px 0">' + t + '</p>'; };
       try {
