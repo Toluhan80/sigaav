@@ -12560,9 +12560,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.24-8';
+    const APP_VERSION = '2026.12.24-9';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.24-9', d: '2026-12-24', t: 'Telafi düzeltmesi, sandık soruları ve düello şartı', items: ['🎯 Zayıf Sîgalar: bazı sîgalarda telafi testi açılmıyordu, düzeltildi. Test artık her sîgayı iki kez sorar; ikisini de bilirsen o sîga listeden hemen çıkar', '🎁 Rütbe sandığından önce bir sandık sorusu gelir: bilirsen ödül 2 katına çıkar, bilemezsen normal ödülünü alırsın', '⚔️ Her düellodan sonra yenisi için 10 soruluk bir testi geçmek gerekir (en az 7 doğru)', '📱 Açılış ekranı yukarı kaydırılınca alttan uygulamanın görünmesi düzeltildi'] },
       { v: '2026.12.24-8', d: '2026-12-24', t: 'Üç nokta menüsü yenilendi', items: ['Sağ üstteki menünün seçenekleri artık üç boyutlu düğmeler: basınca içeri gömülüyor.'] },
       { v: '2026.12.24-7', d: '2026-12-24', t: 'Eşleştirme ve Gramer Testi artık puan veriyor', items: ['Sîga–Anlam Eşleştirme: hatasız bulunan her çift 5 puan.', 'Gramer Kuralları mini testi: her doğru cevap 10 puan.', 'Bu puanlar sıralamaya, Dirhem kazancına ve günlük hedefe sayılır.'] },
       { v: '2026.12.24-6', d: '2026-12-24', t: 'Bütün arayüzlere üç boyutlu karakterler', items: ['🧭 Kervan Yolu: Kervancı Rehber, Çarşı Tüccarı ve Çöl Şahini', '🏟️ Sîga Arenası: Arena Maskotu, Rakip Nöbetçi, Ekipman Ustası ve Enerji Dronu', '⚽ Şampiyonlar Sahası: Futbolcu, kart gösteren Hakem, Teknik Direktör ve Malzemeci', '🖋️ Mürekkep ve Pirinç: Küçük Kâtip, Hattat Usta, Tekir Kedi ve Pirinç Usturlap', '✨ Kartların simgeleri de her arayüzde üç boyutlu oldu'] },
@@ -13960,14 +13961,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       return Object.entries(st).map(([key, s]) => {
         const total = +s.total || 0, correct = +s.correct || 0;
         return { key, verbId: s.verbId, siga: s.siga || '', ar: s.ar || '', total, correct, wrong: total - correct, pct: total ? correct / total : 1, k: +s.k || 0 };
-      }).filter(s => window.__sigaWeak(s) && s.verbId && VERBS[s.verbId])
+      }).filter(s => window.__sigaWeak(s) && s.verbId && VERBS[s.verbId] && soruVar(s))
         .sort((a, b) => a.pct - b.pct || b.wrong - a.wrong);
     }
     // Verilen sîga kayıtlarından ({ key, verbId, siga, modeId }) soru üretir: önce kaydın kendi modu,
     // sonra Muhtelife / Arapça→Sîga / Arapça→Anlam / Ayet & Hadis — aynı sîga anahtarıyla eşleşen soru seçilir.
     const CUSTOM_IDS = ['weak_remedial', 'wrong_retry', 'leitner_review', 'gorev', 'survival', 'robot_kacis'];
-    function buildQuestionsForEntries(list) {
-      if (!list || !list.length) return [];
+    // Aynı yazılışlı çekimler test türüne göre tek tek ("Mâzî – Tesniye Müzekker Muhatab") ya da birleşik ("… / Tesniye Müennes Muhataba") kaydedilir.
+    // Kayıttaki adı tek tek sîgalara ayırır ki iki biçim birbirini bulsun.
+    function tekSigalar(siga) { let on = ''; return String(siga || '').split(/\s*\/\s*/).map(x => { const k = x.indexOf(' – '); if (k > 0) on = x.slice(0, k + 3); return (k > 0 ? '' : on) + x.trim(); }).filter(Boolean); }
+    let SIGALAR = null; // soru üretilebilen sîgalar (fiil|sîga)
+    const soruVar = s => { if (!SIGALAR) { SIGALAR = new Set(EMSILE_DB.map(x => x.verbId + '|' + x.siga)); Object.keys(MUHTELIFE_DB).forEach(v => MUHTELIFE_DB[v].forEach(x => SIGALAR.add(v + '|Muhtelife: ' + x.siga))); AYET_HADIS_QUESTIONS.forEach(q => SIGALAR.add(q.cat + '|' + q.opts[q.ans].split('–')[0].trim())); } const a = String(s.key || '').slice(String(s.verbId).length + 2); return SIGALAR.has(s.verbId + '|' + a) || tekSigalar(a).some(x => SIGALAR.has(s.verbId + '|' + x)); };
+    function buildQuestionsForEntries(list, tur) { // tur 1: aynı sîgayı öteki soru biçimiyle sorar
+      if (!list || !list.length) return []; tur = tur || 0; const ST = (typeof userProfile !== 'undefined' && userProfile && userProfile.sigaStats) || {};
       const base = window.__bqBase || buildQuestions;
       const prev = { m: selectedTestMode, v: selectedVerb, t: selectedTense };
       const cache = {};
@@ -13982,11 +13988,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           if (!s || !s.key || !s.verbId || !VERBS[s.verbId]) return;
           const isMuh = /Muhtelife:/.test(s.key) || /Muhtelife:/.test(s.siga || '');
           let modes = isMuh ? ['emsile_muhtelife']
-            : (idx % 2 ? ['ar_to_meaning', 'ar_to_siga'] : ['ar_to_siga', 'ar_to_meaning']).concat('ayet_hadis');
-          if (s.modeId && !CUSTOM_IDS.includes(s.modeId) && TEST_MODES.some(t => t.id === s.modeId) && s.modeId !== 'siga_builder') modes = [s.modeId].concat(modes.filter(m => m !== s.modeId));
+            : ((idx + tur) % 2 ? ['ar_to_meaning', 'ar_to_siga', 'siga_to_meaning', 'meaning_to_siga'] : ['ar_to_siga', 'ar_to_meaning', 'meaning_to_siga', 'siga_to_meaning']).concat('ayet_hadis');
+          if (!tur && s.modeId && !CUSTOM_IDS.includes(s.modeId) && TEST_MODES.some(t => t.id === s.modeId) && s.modeId !== 'siga_builder') modes = [s.modeId].concat(modes.filter(m => m !== s.modeId));
           for (const m of modes) {
-            const q = pool(m, s.verbId).find(x => x && x.sigaKey === s.key);
+            const l = pool(m, s.verbId).filter(x => x && x.sigaKey === s.key), q = l[tur % (l.length || 1)];
             if (q) { out.push(q); return; }
+          }
+          if (!isMuh) { // birleşik ya da başka biçimde kaydedilmiş sîga: içindeki çekimlerden biri sorulur, sonuç kendi kaydına yazılır
+            const T = tekSigalar(s.key.slice(s.verbId.length + 2));
+            for (const m of modes) { if (m === 'ayet_hadis') continue; const l = pool(m, s.verbId).filter(x => x && tekSigalar(x.sigaLabel).some(y => T.includes(y))), q = l[tur % (l.length || 1)]; if (q) { out.push(ST[s.key] || s.modeId ? Object.assign({}, q, { sigaKey: s.key, sigaLabel: s.siga || q.sigaLabel }) : q); return; } }
           }
           if (!isMuh && s.siga) {
             const a = pool('ayet_hadis', s.verbId).find(x => x && x.options && x.options[x.correctIdx] && String(x.options[x.correctIdx].text).includes(s.siga));
@@ -13996,9 +14006,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       } finally { selectedTestMode = prev.m; selectedVerb = prev.v; selectedTense = prev.t; }
       return typeof shuffle === 'function' ? shuffle(out) : out;
     }
+    // Bir sîga 2 kez üst üste doğru yapılınca listeden çıkar: telafi testi her sîgayı iki ayrı biçimde sorar, ikisi de bilinirse test bitince liste temizlenir
+    const TELAFI = 8;
     function buildWeakSigaQuestions(limit) {
       const L = weakEntries().slice(0, 60), at = {}; L.forEach((s, i) => { at[s.key] = i; }); // soru üretilemeyen kayıt başkasının yerini tutmasın
-      return shuffle(buildQuestionsForEntries(L).sort((a, b) => at[a.sigaKey] - at[b.sigaKey]).slice(0, limit || 15));
+      const a = shuffle(buildQuestionsForEntries(L).sort((x, y) => at[x.sigaKey] - at[y.sigaKey]).slice(0, limit || TELAFI)), al = new Set(a.map(q => q.sigaKey)), b = shuffle(buildQuestionsForEntries(L.filter(s => al.has(s.key)), 1));
+      if (b.length > 1 && a.length && b[0].sigaKey === a[a.length - 1].sigaKey) b.push(b.shift()); return a.concat(b); // aynı sîga art arda gelmesin
     }
     // Ortak özel quiz başlatıcı (telafi, yanlış tekrarı, Leitner tekrarı, görev)
     function startCustomQuiz(qs, meta, replay) {
@@ -14009,7 +14022,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.__buildForEntries = buildQuestionsForEntries;
     window.startCustomQuiz = startCustomQuiz;
     function startWeakSigaQuiz() {
-      const qs = buildWeakSigaQuestions(15);
+      const qs = buildWeakSigaQuestions(TELAFI);
       if (!qs.length) { showToast(weakEntries().length ? '⚠️ Telafi soruları hazırlanamadı.' : '🎉 Henüz hatalı sîgan yok. Önce birkaç quiz çöz!'); return; }
       gameMode = 'single';
       startQuiz(qs.length, { questions: qs, meta: { id: 'weak_remedial', title: 'Zayıf Sîga Telafi', icon: '🎯' }, replay: startWeakSigaQuiz });
@@ -14043,7 +14056,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
 
     // ---------- GİRİŞ NOKTALARI ----------
     function refreshWeakUI() {
-      const n = weakEntries().length, shown = Math.min(n, 15);
+      const n = weakEntries().length, shown = Math.min(n, TELAFI);
       const wl = document.getElementById('prog-weak-sigas');
       if (wl) {
         let b = document.getElementById('prog-weak-cta');
@@ -15816,9 +15829,35 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       finally { [selectedTestMode, selectedVerb, selectedTense, Math.random] = sv; }
       return qs;
     }
+    // ---- kural: her düellodan sonra yenisi için en az 10 soruluk bir testi geçmek gerekir (yönetici hariç) ----
+    const KT = 10, gerek = n => Math.ceil(n * 7 / 10), kKey = () => 'siga_du_kilit_v1_' + code(), yonetici = () => { try { return sessionStorage.getItem('siga_role') === 'admin'; } catch (e) { return false; } };
+    const kilitli = () => { try { return !!code() && !yonetici() && !!localStorage.getItem(kKey()); } catch (e) { return false; } };
+    const kilitle = c => { try { if (code() && !yonetici()) localStorage.setItem(kKey(), JSON.stringify({ m: c.m, vb: c.vb })); } catch (e) {} };
+    const rnd32 = () => (Math.random() * 4294967295) >>> 0, KBT = '<div style="flex-basis:100%;font-size:13px;font-weight:700;opacity:.92;margin-bottom:2px">🔒 Yeni düello için 10 soruluk bir testi geç (en az 7 doğru).</div><button type="button" data-kt>📝 Teste Başla</button>';
+    let sira = null, son = null, acan = null; // sira: testten sonra kabul edilecek link • son: rövanş için son rakip • acan: kilidi açan test
+    function kilitTest() {
+      let k = {}; try { k = JSON.parse(localStorage.getItem(kKey()) || '{}') || {}; } catch (e) {}
+      const c = { m: MODES.some(m => m[0] === k.m) ? k.m : 'ar_to_siga', vb: k.vb && window.VERBS[k.vb] ? k.vb : 'all', n: KT, s: rnd32() }; let qs = makeQs(c); if (qs.length < KT) qs = makeQs(Object.assign(c, { vb: 'all' }));
+      document.querySelectorAll('.skin-ov').forEach(e => e.remove()); gameMode = 'single'; window.startCustomQuiz(qs, { id: 'du_test', title: 'Düello Testi', icon: '🔓' }, kilitTest);
+    }
+    function kilitSheet() {
+      const ov = sheet('<div style="text-align:center"><div style="font-size:56px">🔒</div><div style="font-size:20px;font-weight:900;margin:4px 0">Önce bir test geç</div><div style="font-size:14px;font-weight:700;opacity:.85;line-height:1.55">Bir düello yaptın. Yenisi için 10 soruluk bir testi geçmen gerekiyor: en az 7 doğru yap, düello yeniden açılsın.</div><div style="display:flex;gap:8px;margin-top:16px"><button type="button" data-kt class="pk-btn" style="flex:1;padding:.9rem">📝 Teste Başla</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.9rem 1rem">Kapat</button></div></div>');
+      ov.querySelector('#mey-x').onclick = closeSheet; ov.querySelector('[data-kt]').onclick = kilitTest;
+    }
+    // test sonucu: kilit açıldıysa haber ver, düello testi geçilemediyse yenisini öner
+    function kilitKart(old) {
+      const tot = questions.length, ok = correctCount, dt = !!quizCustomMeta && quizCustomMeta.id === 'du_test', gec = tot >= KT && ok >= gerek(tot);
+      if (gameMode !== 'single' || (acan !== questions && !kilitli()) || (acan !== questions && !gec && !dt)) { if (old) old.remove(); return; }
+      if (gec && acan !== questions) { try { localStorage.removeItem(kKey()); } catch (e) {} acan = questions; beat(); }
+      const c = old || document.createElement('div'), a = acan === questions; c.id = 'mey-card'; c.className = a ? 'win' : 'draw';
+      c.innerHTML = '<div style="font-size:26px;font-weight:900;margin:2px 0">' + (a ? '🔓 Yeni düello açıldı!' : '🔒 Düello henüz açılmadı') + '</div><div style="font-size:14px;font-weight:700;opacity:.92">' + (a ? tot + ' soruda ' + ok + ' doğru yaptın.' : tot + ' soruda en az ' + gerek(tot) + ' doğru gerekiyor, ' + ok + ' yaptın.') + '</div><div class="bt">' + (!a ? '<button type="button" data-kt>📝 Yeni Test</button>' : (sira ? '<button type="button" id="mc-sira">⚔️ Meydan Okumayı Kabul Et</button>' : '<button type="button" id="mc-git">⚔️ Düelloya Git</button>') + (son ? '<button type="button" id="mc-re" class="alt">🔁 Rövanş: ' + esc(son.op.nm) + '</button>' : '')) + '</div>';
+      if (!old) { const h = document.querySelector('#result-screen > div') || $('result-screen'); h.insertBefore(c, h.firstChild); }
+      const q = (k, f) => { const b = c.querySelector(k); if (b) b.onclick = f; }; q('[data-kt]', kilitTest); q('#mc-git', () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); }); q('#mc-sira', () => { const o = sira; sira = null; incoming(o); }); q('#mc-re', () => ask(son.op, Object.assign({}, son.c, { s: rnd32() })));
+    }
     function play(c, r) {
+      if ((r === 'create' || r === 'accept') && kilitli()) return kilitSheet();
       const qs = makeQs(c); if (!qs.length) { showToast('⚠️ Bu meydan okuma için soru üretilemedi.'); return; }
-      ch = c; role = r; lastQ = null;
+      ch = c; role = r; lastQ = null; if (r === 'accept') sira = null; kilitle(c);
       try { timerEnabled = !!c.te; if (c.te && c.d) questionDuration = c.d; } catch (e) {}
       gameMode = 'single';
       closeSheet(); window.startCustomQuiz(qs, { id: 'meydan', title: '⚔️ Meydan Okuma', icon: '⚔️' }, null);
@@ -15827,13 +15866,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function closeSheet() { const o = document.querySelector('.mey-ov'); if (o) o.remove(); }
     function sheet(html) { closeSheet(); const ov = document.createElement('div'); ov.className = 'skin-ov mey-ov'; ov.innerHTML = '<div class="skin-bx mey-bx" role="dialog">' + html + '</div>'; ov.onclick = e => { if (e.target === ov) closeSheet(); }; document.body.appendChild(ov); return ov; }
     function createSheet(prev) {
+      if (kilitli()) return kilitSheet();
       const verbs = Object.keys(window.VERBS || {});
       const live = on() || (off === 'rules' && code());
       const ov = sheet('<div style="font-weight:900;font-size:18px">⚔️ Meydan Oku</div>' + (live ? '<h4>🟢 Şu an aktif <span id="mey-cnt"></span></h4><div id="mey-on"><div class="on-em">⏳ Aktif kişiler aranıyor…</div></div>' : '') + botHtml() + '<h4 style="margin-top:16px">Düello ayarı</h4>' +
         '<h4>Soru türü</h4><select id="mey-m">' + MODES.map(m => '<option value="' + m[0] + '"' + (prev && prev.m === m[0] ? ' selected' : '') + '>' + m[1] + '</option>').join('') + '</select>' +
         '<h4>Fiil</h4><select id="mey-v"><option value="all">Tüm fiiller</option>' + verbs.map(v => '<option value="' + v + '"' + (prev && prev.vb === v ? ' selected' : '') + '>' + esc(window.VERBS[v].name) + ' — ' + esc(window.VERBS[v].sub || '') + '</option>').join('') + '</select>' +
         '<h4>Soru sayısı</h4><select id="mey-n">' + COUNTS.map(n => '<option value="' + n + '"' + ((prev && prev.n === n) || (!prev && n === 10) ? ' selected' : '') + '>' + n + ' soru</option>').join('') + '</select>' +
-        '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="mey-go" class="pk-btn" style="flex:1;padding:.85rem">🔗 Linkle Meydan Oku</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div><div style="font-size:12px;font-weight:700;opacity:.7;margin-top:8px">Linkle: önce sen çözersin, sonra linki arkadaşına gönderirsin. O an aktif olması gerekmez.</div>');
+        '<div style="display:flex;gap:8px;margin-top:16px"><button type="button" id="mey-go" class="pk-btn" style="flex:1;padding:.85rem">🔗 Linkle Meydan Oku</button><button type="button" id="mey-x" class="pk-btn alt" style="padding:.85rem 1rem">Kapat</button></div><div style="font-size:12px;font-weight:700;opacity:.7;margin-top:8px">Linkle: önce sen çözersin, sonra linki arkadaşına gönderirsin. O an aktif olması gerekmez.</div>' + (yonetici() ? '' : '<div style="font-size:12px;font-weight:700;opacity:.7;margin-top:6px">🔒 Her düellodan sonra yenisi için 10 soruluk bir testi geçmen gerekir.</div>'));
       if (live) { onlineLoop(ov); ov.querySelector('#mey-on').onclick = e => { const b = e.target.closest('[data-du]'); if (b) ask({ id: b.dataset.du, nm: b.dataset.nm, av: b.dataset.av, x: b.dataset.x }, { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value }); }; }
       ov.querySelector('#mey-x').onclick = closeSheet;
       ov.querySelector('.bot-g').onclick = e => { const b = e.target.closest('[data-bot]'); if (b && !b.disabled) botMatch(+b.dataset.bot, { v: 1, s: (Math.random() * 4294967295) >>> 0, m: $('mey-m').value, vb: $('mey-v').value, n: +$('mey-n').value }); };
@@ -15848,9 +15888,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const ov = sheet('<div style="text-align:center"><div style="font-size:56px">⚔️</div><div style="font-size:12px;font-weight:900;letter-spacing:.1em;color:#be123c">MEYDAN OKUMA</div><div style="font-size:20px;font-weight:900;margin:4px 0">' + from + ' sana meydan okuyor!</div>' +
         '<div style="font-size:13px;font-weight:700;opacity:.8;line-height:1.6">' + esc(md ? md[1] : o.m) + '<br>' + (o.vb === 'all' ? 'Tüm fiiller' : esc(window.VERBS[o.vb].name)) + ' • ' + o.n + ' soru' + (o.te ? ' • ⏱️ ' + o.d + ' sn' : '') + '</div>' +
         (o.ok != null ? '<div style="margin:12px 0;padding:10px;border-radius:14px;background:#fff1f2;color:#9f1239;font-weight:900;font-size:15px">Yenmen gereken sonuç: ' + o.ok + ' / ' + o.n + ' doğru</div>' : '') +
-        '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="mey-acc" class="pk-btn" style="flex:1;padding:.9rem">🔥 Kabul Ediyorum</button><button type="button" id="mey-no" class="pk-btn alt" style="padding:.9rem 1rem">Sonra</button></div></div>');
+        (kilitli() ? '<div style="margin:12px 0;font-size:13px;font-weight:800;line-height:1.5">🔒 Kabul etmek için önce 10 soruluk bir testi geç (en az 7 doğru). Test bitince bu davet seni bekliyor olacak.</div>' : '') +
+        '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="mey-acc" class="pk-btn" style="flex:1;padding:.9rem">' + (kilitli() ? '📝 Teste Başla' : '🔥 Kabul Ediyorum') + '</button><button type="button" id="mey-no" class="pk-btn alt" style="padding:.9rem 1rem">Sonra</button></div></div>');
       ov.querySelector('#mey-no').onclick = closeSheet;
-      ov.querySelector('#mey-acc').onclick = () => play(o, 'accept');
+      ov.querySelector('#mey-acc').onclick = () => { if (kilitli()) { sira = o; kilitTest(); } else play(o, 'accept'); };
     }
     // ---- sonuç ----
     function share(o, text) {
@@ -15910,7 +15951,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       return '<h4>🤖 Bota karşı düello</h4><div class="bot-g">' + BOTS.map((b, i) => '<button type="button" data-bot="' + i + '"' + (i > got ? ' disabled' : '') + '><span>' + (i > got ? '🔒' : b[1]) + '</span><b>' + b[0] + '</b><small>' + (i < got ? '✅ Yendin' : i > got ? 'Önce ' + BOTS[i - 1][0] : 'Seviye ' + (i + 1)) + '</small></button>').join('') + '</div>';
     }
     function botMatch(i, c) {
-      if (D && D.st !== 'done') return; const b = BOTS[i];
+      if (D && D.st !== 'done') return; if (kilitli()) return kilitSheet(); const b = BOTS[i];
       let t = 0; const run = Array.from({ length: c.n }, () => { t += b[3] * (.7 + Math.random() * .6); return { at: t, ok: Math.random() < b[2] }; });
       const my = D = { st: 'wait', side: 'a', g: 'bot' + Date.now().toString(36), slot: '', bot: { i, run }, op: { id: 'bot', nm: b[0], av: b[1], x: '' }, c };
       begin(my);
@@ -15931,15 +15972,15 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         setTimeout(() => { if (D === my) flyEmo(my.res === 'win' ? 5 : 4, my.op.nm); }, 1400);
       }
       const c = old || document.createElement('div'), win = my.res === 'win'; c.id = 'mey-card'; c.className = win ? 'win' : '';
-      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">🤖 BOT DÜELLOSU</div><div style="font-size:26px;font-weight:900;margin:4px 0">' + (win ? '🏆 Kazandın!' : '💪 Bu sefer kaybettin') + '</div><div class="vs"><div>' + face({ av: avatar(), x: myLook() }, 56) + '<b>' + my.ok + '/' + my.tot + '</b><small>Sen • ' + my.sec + ' sn</small></div><span>⚔️</span><div>' + face(my.op, 56) + '<b>' + my.th + '/' + my.tot + '</b><small>' + esc(my.op.nm) + ' • ' + my.bs + ' sn</small></div></div>' + (my.ok === my.th ? '<div style="font-size:12px;font-weight:700">Doğrular eşit: hızlı olan kazandı.</div>' : '') + '<div class="bt"><button type="button" id="mc-bot">🔁 Tekrar Oyna</button>' + (win && BOTS[my.bot.i + 1] ? '<button type="button" id="mc-next" class="alt">⏭️ Sıradaki Bot</button>' : '') + '</div>';
+      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">🤖 BOT DÜELLOSU</div><div style="font-size:26px;font-weight:900;margin:4px 0">' + (win ? '🏆 Kazandın!' : '💪 Bu sefer kaybettin') + '</div><div class="vs"><div>' + face({ av: avatar(), x: myLook() }, 56) + '<b>' + my.ok + '/' + my.tot + '</b><small>Sen • ' + my.sec + ' sn</small></div><span>⚔️</span><div>' + face(my.op, 56) + '<b>' + my.th + '/' + my.tot + '</b><small>' + esc(my.op.nm) + ' • ' + my.bs + ' sn</small></div></div>' + (my.ok === my.th ? '<div style="font-size:12px;font-weight:700">Doğrular eşit: hızlı olan kazandı.</div>' : '') + '<div class="bt">' + (kilitli() ? KBT : '<button type="button" id="mc-bot">🔁 Tekrar Oyna</button>' + (win && BOTS[my.bot.i + 1] ? '<button type="button" id="mc-next" class="alt">⏭️ Sıradaki Bot</button>' : '')) + '</div>';
       if (!old) { const h = document.querySelector('#result-screen > div') || $('result-screen'); h.insertBefore(c, h.firstChild); }
       const again = i => () => { D = null; mine = null; botMatch(i, Object.assign({}, my.c, { s: (Math.random() * 4294967295) >>> 0 })); };
-      c.querySelector('#mc-bot').onclick = again(my.bot.i); const nx = c.querySelector('#mc-next'); if (nx) nx.onclick = again(my.bot.i + 1);
+      const q = (k, f) => { const b = c.querySelector(k); if (b) b.onclick = f; }; q('#mc-bot', again(my.bot.i)); q('#mc-next', again(my.bot.i + 1)); q('[data-kt]', kilitTest); son = null;
     }
     function resultCard() {
       const old = $('mey-card');
       const meta = typeof quizCustomMeta !== 'undefined' ? quizCustomMeta : null;
-      if (!(meta && meta.id === 'meydan' && ch)) { if (old) old.remove(); return; }
+      if (!(meta && meta.id === 'meydan' && ch)) return kilitKart(old);
       if (role === 'live') return liveCard();
       if (role === 'bot') return botCard();
       const tot = questions.length, ok = correctCount, pts = score || 0, c = old || document.createElement('div');
@@ -15947,10 +15988,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (role === 'create') {
         const o = Object.assign({}, ch, { f: me, av: avatar(), ok, p: pts });
         c.id = 'mey-card'; c.className = '';
-        c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ MEYDAN OKUMA HAZIR</div><div style="font-size:34px;font-weight:900;margin:6px 0">' + ok + ' / ' + tot + '</div><div style="font-size:13px;font-weight:700;opacity:.9">Şimdi linki arkadaşına gönder; aynı soruları çözüp seni geçmeye çalışsın.</div><div class="bt"><button type="button" id="mc-send">📤 Linki Gönder</button><button type="button" id="mc-new" class="alt">🆕 Yeni Meydan Okuma</button></div>';
+        c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ MEYDAN OKUMA HAZIR</div><div style="font-size:34px;font-weight:900;margin:6px 0">' + ok + ' / ' + tot + '</div><div style="font-size:13px;font-weight:700;opacity:.9">Şimdi linki arkadaşına gönder; aynı soruları çözüp seni geçmeye çalışsın.</div><div class="bt"><button type="button" id="mc-send">📤 Linki Gönder</button>' + (kilitli() ? KBT : '<button type="button" id="mc-new" class="alt">🆕 Yeni Meydan Okuma</button>') + '</div>';
         if (!old) host.insertBefore(c, host.firstChild);
         c.querySelector('#mc-send').onclick = () => share(o, '⚔️ Sana meydan okuyorum! ' + ok + '/' + tot + ' yaptım, geçebilir misin?');
-        c.querySelector('#mc-new').onclick = () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); };
+        (c.querySelector('#mc-new') || {}).onclick = () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); }; (c.querySelector('[data-kt]') || {}).onclick = kilitTest; son = null;
       } else {
         const theirs = ch.ok == null ? null : ch.ok, tp = ch.p || 0;
         const res = theirs == null ? 'draw' : ok > theirs || (ok === theirs && pts > tp) ? 'win' : ok === theirs && pts === tp ? 'draw' : 'lose';
@@ -15958,9 +15999,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ MEYDAN OKUMA SONUCU</div><div style="font-size:30px;font-weight:900;margin:4px 0">' + (res === 'win' ? '🏆 Kazandın!' : res === 'draw' ? '🤝 Berabere' : '💪 Bu sefer kaybettin') + '</div>' +
           '<div class="vs"><div><b>' + ok + '/' + tot + '</b><small>Sen</small></div><span>⚔️</span><div><b>' + (theirs == null ? '—' : theirs + '/' + tot) + '</b><small>' + esc((ch.av || '') + ' ' + (ch.f || 'Rakibin')) + '</small></div></div>' +
           (ok === theirs && theirs != null ? '<div style="font-size:12px;font-weight:700;opacity:.9">Doğru sayısı eşit; puana bakıldı: ' + pts + ' – ' + tp + '</div>' : '') +
-          '<div class="bt"><button type="button" id="mc-back">🔁 Karşı Meydan Oku</button></div>';
+          '<div class="bt">' + (kilitli() ? KBT : '<button type="button" id="mc-back">🔁 Karşı Meydan Oku</button>') + '</div>';
         if (!old) host.insertBefore(c, host.firstChild);
-        c.querySelector('#mc-back').onclick = () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); };
+        (c.querySelector('#mc-back') || {}).onclick = () => { try { goToHome(); } catch (e) {} setTimeout(() => createSheet(ch), 80); }; (c.querySelector('[data-kt]') || {}).onclick = kilitTest; son = null;
         if (lastQ !== questions) {
           lastQ = questions;
           try { window.dispatchEvent(new CustomEvent('siga:meydan', { detail: { res, ok, tot } })); } catch (e) {}
@@ -16022,7 +16063,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function getDuel(id) { const r = await fetch(api('/duels/' + id), { cache: 'no-store' }); if (r.status === 404) return null; if (r.status === 403) off = 'rules'; if (!r.ok) throw new Error('sunucu ' + r.status); return dec(await r.json()); }
     const taken = d => !!d && ((d.st === 'wait' && sNow() - d.t < ASK) || (d.st === 'ok' && (d.ar === -1 || d.br === -1) && sNow() - d.t < HOLD));
     async function beat(force) {
-      if (!on()) return; const hid = document.visibilityState === 'hidden', b = hid ? 2 : busy() ? 1 : 0;
+      if (!on()) return; const hid = document.visibilityState === 'hidden', b = hid ? 2 : busy() || kilitli() ? 1 : 0; // kilitliyken de istek gelmesin
       if (!force && b === beatB && Date.now() - beatT < 60e3) return; if (hid && beatB < 0) return;
       const pb = beatB, pt = beatT; beatB = b; beatT = Date.now();
       try { const id = await me(); if (!await commit('/presence/' + id, { nm: String(window.__lbLabel(code())).slice(0, 40), av: String(avatar()).slice(0, 8), x: myLook(), b }, null, hid)) { beatB = pb; beatT = pt + 20e3; } } catch (e) { beatB = pb; }
@@ -16042,7 +16083,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
           if (!navigator.onLine) put('<div class="on-em">📡 İnternet bağlantın yok.</div>');
           else try {
             await beat(); const L = await online(); cnt.textContent = L.length ? '(' + L.length + ')' : '';
-            put(L.map(x => '<div class="on-r">' + face(x, 42) + '<b>' + esc(x.nm) + deco(x) + ttl(x) + '</b>' + (x.b ? '<span class="on-b">Oyunda</span>' : '<button type="button" data-du="' + esc(x.id) + '" data-nm="' + esc(x.nm) + '" data-av="' + esc(String(x.av || '🌱').slice(0, 8)) + '" data-x="' + esc(String(x.x || '').slice(0, 12)) + '">⚔️ Düello</button>') + '</div>').join('') || '<div class="on-em">Şu an başka aktif kimse yok. Aşağıdan linkle meydan okuyabilirsin.</div>');
+            put(L.map(x => '<div class="on-r">' + face(x, 42) + '<b>' + esc(x.nm) + deco(x) + ttl(x) + '</b>' + (x.b ? '<span class="on-b">Meşgul</span>' : '<button type="button" data-du="' + esc(x.id) + '" data-nm="' + esc(x.nm) + '" data-av="' + esc(String(x.av || '🌱').slice(0, 8)) + '" data-x="' + esc(String(x.x || '').slice(0, 12)) + '">⚔️ Düello</button>') + '</div>').join('') || '<div class="on-em">Şu an başka aktif kimse yok. Aşağıdan linkle meydan okuyabilirsin.</div>');
           } catch (e) { if (!off) put('<div class="on-em">⚠️ Liste alınamadı, tekrar deneniyor…</div>'); }
           if (off) continue;
         }
@@ -16051,7 +16092,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     // ---- istek gönderme ----
     async function ask(op, c) {
-      if (D && D.st !== 'done') return; if (cool[op.id] > Date.now()) { showToast('⏳ Bu kişiye biraz sonra tekrar istek gönderebilirsin.'); return; }
+      if (D && D.st !== 'done') return; if (kilitli()) return kilitSheet(); if (cool[op.id] > Date.now()) { showToast('⏳ Bu kişiye biraz sonra tekrar istek gönderebilirsin.'); return; }
       const g = Math.random().toString(36).slice(2, 12) + Date.now().toString(36), my = D = { st: 'wait', side: 'a', slot: op.id, g, op, c };
       const ov = sheet('<div style="text-align:center">' + face(op, 96) + '<div style="font-size:19px;font-weight:900;margin-top:8px">' + esc(op.nm) + deco(op) + ttl(op) + '</div><div style="font-size:14px;font-weight:700;opacity:.8;margin:6px 0 14px">İstek gönderildi, cevap bekleniyor…</div><button type="button" id="mey-cx" class="pk-btn alt" style="width:100%;padding:.85rem">İsteği geri çek</button></div>');
       ov.querySelector('#mey-cx').onclick = closeSheet;
@@ -16066,7 +16107,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         await sleep(2000); try { d = await getDuel(op.id); } catch (e) { d = null; }
         if (d && d.g !== g) return end('⏳ İsteğin süresi doldu.');
         if (d && d.st === 'ok') { ov.remove(); return begin(my); }
-        if (d && d.st === 'no') { cool[op.id] = Date.now() + 30e3; return end('🙅 ' + op.nm + ' şu an düello istemiyor.'); }
+        if (d && d.st === 'no') { cool[op.id] = Date.now() + 30e3; return end('🙅 ' + op.nm + ' şu an düelloya müsait değil.'); }
         const late = Date.now() - t0 > ASK;
         if (!ov.isConnected || late) {
           // cevap tam bu anda gelmiş olabilir: geri çekme yalnızca belge değişmediyse geçer
@@ -16081,6 +16122,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       let d; try { d = await getDuel(await me()); } catch (e) { return; }
       if (!d || d.st !== 'wait' || d.g === seenG || sNow() - d.t > ASK - 5000 || inGame()) return;
       const c = { v: 1, s: d.s, m: d.m, vb: d.vb, n: d.n }; seenG = d.g; if (!valid(c)) return;
+      if (kilitli()) { commit('/duels/' + await me(), { st: 'no' }, { updateTime: d._u }).catch(() => {}); showToast('⚔️ ' + d.an + ' seni düelloya çağırdı. Kabul edebilmek için önce 10 soruluk bir testi geç.'); return; }
       invite(d, c);
     }
     async function invite(d, c) {
@@ -16135,13 +16177,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     function drawLive(my) {
       const old = $('mey-card'), c = old || document.createElement('div'), r = my.res; c.id = 'mey-card'; c.className = r === 'win' || r === 'left' ? 'win' : r === 'lose' ? '' : 'draw';
-      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ DÜELLO</div><div style="font-size:26px;font-weight:900;margin:4px 0">' + ({ win: '🏆 Kazandın!', draw: '🤝 Berabere', lose: '💪 Bu sefer kaybettin', left: '🏳️ Rakibin bıraktı', none: '⌛ Sonuç gelmedi' }[r] || '⏳ Rakibin çözüyor…') + '</div><div class="vs"><div>' + face({ av: avatar(), x: myLook() }, 56) + '<b>' + my.ok + '/' + my.tot + '</b><small>Sen • ' + my.p + ' puan</small></div><span>⚔️</span><div>' + face(my.op, 56) + '<b>' + (my.th >= 0 ? my.th + '/' + my.tot : '—') + '</b><small>' + esc(my.op.nm) + (my.th >= 0 ? ' • ' + my.tp + ' puan' : '') + '</small></div></div>' + (r ? '<div class="bt"><button type="button" id="mc-re">🔁 Rövanş İste</button></div>' : '');
+      c.innerHTML = '<div style="font-size:11px;font-weight:900;letter-spacing:.12em;opacity:.85">⚔️ DÜELLO</div><div style="font-size:26px;font-weight:900;margin:4px 0">' + ({ win: '🏆 Kazandın!', draw: '🤝 Berabere', lose: '💪 Bu sefer kaybettin', left: '🏳️ Rakibin bıraktı', none: '⌛ Sonuç gelmedi' }[r] || '⏳ Rakibin çözüyor…') + '</div><div class="vs"><div>' + face({ av: avatar(), x: myLook() }, 56) + '<b>' + my.ok + '/' + my.tot + '</b><small>Sen • ' + my.p + ' puan</small></div><span>⚔️</span><div>' + face(my.op, 56) + '<b>' + (my.th >= 0 ? my.th + '/' + my.tot : '—') + '</b><small>' + esc(my.op.nm) + (my.th >= 0 ? ' • ' + my.tp + ' puan' : '') + '</small></div></div>' + (r ? '<div class="bt">' + (kilitli() ? KBT : '<button type="button" id="mc-re">🔁 Rövanş İste</button>') + '</div>' : '');
       if (!old) { const h = document.querySelector('#result-screen > div') || $('result-screen'); h.insertBefore(c, h.firstChild); }
-      const re = c.querySelector('#mc-re'); if (re) re.onclick = () => ask(my.op, Object.assign({}, my.c, { s: (Math.random() * 4294967295) >>> 0 }));
+      son = my; (c.querySelector('[data-kt]') || {}).onclick = kilitTest;
+      const re = c.querySelector('#mc-re'); if (re) re.onclick = () => ask(my.op, Object.assign({}, my.c, { s: rnd32() }));
     }
     setInterval(beat, 5000); setInterval(inbox, 8000);
     document.addEventListener('visibilitychange', () => beat(true)); window.addEventListener('pagehide', () => { if (beatB >= 0 && beatB < 2) beat(true); });
-    window.__duello = { state: () => D, online, beat, inbox, off: () => off };
+    window.__duello = { state: () => D, online, beat, inbox, off: () => off, kilitli };
     window.__meydan = { create: createSheet, link, makeQs, rng, state: () => ({ ch, role }) };
   })();
   </script>
@@ -16155,6 +16198,9 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     html.dark #lnc-ov{background:linear-gradient(180deg,#0c0a09,#052e2b);color:#f5f5f4}
     @keyframes lncIn{from{opacity:0}to{opacity:1}}
     html.anim-calm #lnc-ov{animation:none}
+    /* açılış ya da giriş ekranı açıkken alttaki sayfa kaymaz ve görünmez (tarayıcı çubuğu kapanırken alttan sızıyordu) */
+    html.tam-on,html.tam-on body{overflow:hidden!important;overscroll-behavior:none}
+    html.tam-on body>:is([id$="-screen"],#aa-nav,#app-menu,#app-strip,#aa-install){visibility:hidden!important}
     .lnc-w{width:100%;max-width:400px;text-align:center}
     .lnc-w .em{font-size:56px;line-height:1.1}
     .lnc-w h1{font-size:26px;font-weight:900;margin-top:6px}
@@ -16198,6 +16244,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       } catch (e) { console.error(e); }
     }
     let done = /[#&](gorev|meydan)=/.test(location.hash), shown = false;
+    const tam = () => document.documentElement.classList.toggle('tam-on', !!($('lnc-ov') || $('siga-gate'))); tam(); new MutationObserver(tam).observe(document.body, { childList: true });
     const call = (fn, ...a) => { try { const f = typeof fn === 'string' ? fn.split('.').reduce((o, k) => o && o[k], window) : fn; if (typeof f === 'function') return f(...a); showToast('⚠️ Bu özellik şu an açılamadı.'); } catch (e) { console.error(e); } };
     // ---- açılış seçimi ----
     function pick(tab) { const o = $('lnc-ov'); if (o) o.remove(); window.__lncOn = false; try { goToHome(tab); } catch (e) { try { openWelcomeHub(tab); } catch (e2) {} } try { render(); } catch (e) {} }
@@ -16503,7 +16550,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         '<div class="me">' + window.__avHtml(myAv(), lk, 96) + '<div style="flex:1;min-width:0"><b>' + esc(nm) + (L.badge ? ' ' + L.badge : '') + '</b>' + (L.title ? '<small style="color:#fcd34d">' + esc(L.title) + '</small>' : '') + act + '</div></div>' + pvw(i, lk, nm) +
         '<div class="tb">' + TB.map(t => '<button type="button" data-tb="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div><div class="gr' + (tab === 'ui' ? ' ui' : '') + '">' + (tab === 'box' ? Object.keys(BOX).map(boxCell).join('') : buy.map(cell).join('')) + '</div>' + (win.length ? '<h3>Yalnızca başarıyla kazanılır</h3><div class="gr">' + win.map(cell).join('') + '</div>' : '') +
         (tab === 'box' ? '<div class="nt">Kutudan yalnız o kutunun değer aralığında, sende olmayan bir eşya çıkar. Aynı eşya iki kez çıkmaz. Arayüzler kutudan çıkmaz.</div>' : tab === 'kos' ? '<div class="nt">Kostümler en güzel 🦊 🐼 🦁 🐯 avatarlarında durur. Avatarını ana sayfadaki avatar düğmesinden değiştirebilirsin.</div>' : tab === 'ui' ? '<div class="nt">Bir arayüze dokun, bütün ekran hemen o görünüme geçer. Satın almadan çıkarsan eski görünümün geri gelir.</div>' : tab === 'theme' ? '<div class="nt">Puanla açılan diğer temalar ana sayfadaki avatar düğmesinde.</div>' : '') +
-        '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Her yeni rütbede Kupa Yolu sandığı (sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
+        '<div class="nt"><b>Dirhem nasıl kazanılır?</b><br>Her doğru cevap 1 • Günlük hedef 10 • Düello kazanmak 10, kaybetmek 3 (bunlar günde en fazla ' + CAP + ')<br>Yolculuk’ta her yeni yıldız ' + STAR + ' • Her 7 günlük seri 25<br>Faydalı geri bildirim 25–100 (⋮ menüsü, sınıra dahil değil)<br>Her yeni rütbede Kupa Yolu sandığı; sandık sorusunu bilirsen ödül 2 kat (sınıra dahil değil)<br>Harcadığında puanın ve sıralaman azalmaz.</div></div>';
       ov.scrollTop = top ? 0 : y; const t = ov.querySelector('.tb'); if (t) t.scrollLeft = tx;
     }
     function changed() { const o = load(); o.ot = Date.now(); save(o); try { window.__ui.apply(); } catch (e) {} try { window.__skin.apply(); } catch (e) {} try { window.__lbPush(); } catch (e) {} try { window.__duello.beat(true); } catch (e) {} chip(); clearTimeout(changed.t); changed.t = setTimeout(() => { try { window.__backup.cloudAuto(); } catch (e) {} }, 4000); }
@@ -16537,7 +16584,11 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function reward(id, amt) { const add = earn('f:' + id, amt, 'Geri bildirim', true); if (add) changed(); return add; }
     const opened = i => load().e['c:' + i] != null;
     function chest(i, amt) { const add = earn('c:' + i, amt, 'Sandık', true); if (add) changed(); return add; }
-    window.__mkt = { box, boxes: BOX, boxPool, opened, chest, reward, open, close, buy, wear, owns, balance: () => balance(), look: on => look(on), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
+    // Sandık sorusu: sonuç bir kez yazılır (1 yanlış, 2 doğru); doğruysa sandığın ödülü kadar ek ödeme ayrı anahtara işlenir
+    const soru = i => +load().c['q:' + i] || 0;
+    function soruYaz(i, ok) { if (!isMember() || soru(i)) return; const o = load(); o.c['q:' + i] = ok ? 2 : 1; save(o); changed(); }
+    function chestEk(i, amt) { const add = soru(i) === 2 ? earn('cs:' + i, amt, 'Sandık sorusu', true) : 0; if (add) changed(); return add; }
+    window.__mkt = { box, boxes: BOX, boxPool, opened, chest, chestEk, soru, soruYaz, reward, open, close, buy, wear, owns, balance: () => balance(), look: on => look(on), merge, settle, earnDay, fx: () => { const o = load(); return o.own[o.on.fx] != null ? o.on.fx : ''; }, sig: () => { const o = load(), s = x => Object.values(x).reduce((a, v) => a + (+v || 0), 0); return Math.round(s(o.e) + s(o.c) * 7 + Object.keys(o.own).length * 1000 + (o.ot % 1e9)); }, state: load, items: IT };
     try { window.__skin.apply(); } catch (e) {}
     setTimeout(settle, 3500); setInterval(chip, 4000); chip();
   })();
@@ -17191,7 +17242,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     const it = $('app-menu-anim'); if (it && pref() === 'auto') { const t = '🎞️ Animasyon: Otomatik (' + LV[S.lv] + ')'; if (it.textContent !== t) it.textContent = t; }
   }
   decide(); if (isKv()) job(textures); let dq = 0, dAt = 0; const later = () => { if (dq) return; dq = 1; const run = () => requestAnimationFrame(() => { dq = 0; dAt = performance.now(); dress(); }), w = 150 - (performance.now() - dAt); if (w > 0) setTimeout(run, w); else run(); }; dress(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  function reset() { gen++; sprP = null; sqK = ''; S.shopC = null; S.H = null; document.querySelectorAll('.kv-top,#kvo,.hm2-top>canvas').forEach(e => e.remove()); document.querySelectorAll('#mkt-ov .me>canvas,#mkt-ov .kv-lp').forEach(e => e.remove()); if (!isKv()) { document.querySelectorAll('.kv-duel').forEach(e => e.classList.remove('kv-duel')); return; } job(textures); const y = $('yol-ov'); if (y && y.classList.contains('on') && window.__yol) { y.querySelectorAll('.yl-land').forEach(e => e.remove()); window.__arRoute(); } if (document.querySelector('.kv-duel')) squareBg(); later(); }
+  function reset() { gen++; sprP = null; sqK = ''; S.shopC = null; S.H = null; document.querySelectorAll('.kv-top,#kvo,.hm2-top>canvas').forEach(e => e.remove()); document.querySelectorAll('#mkt-ov .me>canvas,#mkt-ov .kv-lp').forEach(e => e.remove()); if (!isKv()) { document.querySelectorAll('.kv-duel').forEach(e => e.classList.remove('kv-duel')); document.querySelectorAll('#lnc-ov .lnc-b').forEach(e => { e.style.left = e.style.width = e.style.top = ''; }); document.querySelectorAll('#lnc-ov .kv-logo').forEach(e => e.remove()); return; } job(textures); const y = $('yol-ov'); if (y && y.classList.contains('on') && window.__yol) { y.querySelectorAll('.yl-land').forEach(e => e.remove()); window.__arRoute(); } if (document.querySelector('.kv-duel')) squareBg(); later(); }
   let wasD = night(); new MutationObserver(() => { if (night() !== wasD) { wasD = night(); reset(); } }).observe(R, { attributes: true, attributeFilter: ['class'] }); let rw = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === rw) return; clearTimeout(rt); rt = setTimeout(() => { rw = innerWidth; reset(); }, 300); });
   addEventListener('deviceorientation', e => { if (e.gamma != null) S.tilt = cl(e.gamma, -28, 28) * .32; });
   let last = 0, acc = 0; const scr = $('welcome-screen'), OVS = '.skin-ov,#mkt-ov,.nt-ov,#yol-ov.on'; let chk = 0, blk0 = false; (function loop(now) { const O = S.O, H = S.H, oOn = O && O.ready && !O.busy && $('kvo'), hOn = !oOn && !$('lnc-ov') && H && H.e.isConnected && !scr.classList.contains('hidden') && !(now - chk > 250 ? (chk = now, blk0 = !!document.querySelector(OVS)) : blk0); if (!isKv()) { last = 0; setTimeout(() => requestAnimationFrame(loop), 1000); return; } if (!S.lv || document.visibilityState !== 'visible' || (!oOn && !hOn) || (hOn && S.hold)) { last = 0; setTimeout(() => requestAnimationFrame(loop), 180); return; } requestAnimationFrame(loop); const dt = last ? now - last : 16; last = now; sample(dt); acc += dt; const st = Math.min(dt, 60) / 1000; if (oOn) O.t += st; else H.t += st; if (acc < (S.lv === 2 ? (oOn ? 0 : 30) : 62)) return; acc = 0;
@@ -18260,15 +18311,42 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
     function open(i, fresh) {
       if (!can() || $('sd-ov') || i < 1 || window.__mkt.opened(i)) return false;
       const lv = typeof getLevelInfo === 'function' ? getLevelInfo(score()) : { index: 0 }; if (i > lv.index) return false;
+      if (!window.__mkt.soru(i)) try { const q = soruYap(i); if (q) return openSoru(i, fresh, q); } catch (e) { console.error(e); const o = $('sd-ov'); if (o) o.remove(); window.__scrollLock(); }
+      return ac(i, fresh);
+    }
+    // ---- sandık sorusu: sandığın değerine göre soru türü değişir. Soru koda ve rütbeye bağlı: kapatıp açınca değişmez ----
+    const TURU = ['', ['ar_to_siga', 'orta'], ['ayet_hadis', 'kolay'], ['confusables', 'kolay'], ['ar_to_siga', 'zor']];
+    function soruYap(i) {
+      const T = TURU[plan(i).floor], sv = [selectedTestMode, selectedVerb, selectedTense, buildLevel, Math.random, window.__injectQs]; let h = 5381; for (const ch of code() + '?' + i) h = (Math.imul(h, 33) ^ ch.charCodeAt(0)) >>> 0;
+      try { selectedTestMode = T[0]; selectedVerb = 'all'; selectedTense = 'all'; buildLevel = T[1]; window.__injectQs = null; Math.random = window.__meydan.rng(h); return (buildQuestions(1) || [])[0] || null; }
+      finally { [selectedTestMode, selectedVerb, selectedTense, buildLevel, Math.random, window.__injectQs] = sv; }
+    }
+    function openSoru(i, fresh, Q) {
+      const P = plan(i), ov = document.createElement('div'), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); let bitti = false; ov.id = 'sd-ov'; ov.className = 'sq'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Sandık sorusu');
+      ov.style.setProperty('--b1', TONE[P.floor][0]); ov.style.setProperty('--b2', TONE[P.floor][1]); ov.style.setProperty('--c1', ['', '#0d9488', '#2563eb', '#9333ea', '#ea580c'][P.floor]);
+      ov.innerHTML = '<button type="button" class="sd-x" aria-label="Sonra">✕</button><div class="sq-w"><div class="sq-h">' + SVG + '<div><b>' + (fresh ? '🎉 Rütbe atladın!' : '🎁 ' + (blok() ? RB : RN)[P.floor]) + '</b><small>Sandık sorusunu bilirsen ödülün <u>2 katına</u> çıkar.</small></div></div>' +
+        '<div class="sq-k"><p>' + esc(Q.prompt) + '</p><div class="sq-d' + (Q.modeId === 'ayet_hadis' ? ' a' : '') + '">' + Q.displayHtml + '</div><div class="sq-m">' + Q.metaText + '</div></div>' +
+        '<div class="sq-o">' + Q.options.map((o, k) => '<button type="button" class="option-btn" data-k="' + k + '"><span class="opt-letter">' + 'ABCD'[k] + '</span>' + (o.isArabic ? '<span dir="rtl" class="arabic-text">' + o.text + '</span>' + (o.note ? '<span class="n">' + esc(o.note) + '</span>' : '') : '<span class="n">' + esc(o.text) + '</span>') + '</button>').join('') + '</div><div class="sq-r" role="status" aria-live="polite"></div></div>';
+      document.body.appendChild(ov); const shut = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); window.__scrollLock(); };
+      const onKey = e => { if (e.key !== 'Escape' || !ov.isConnected) return; e.preventDefault(); e.stopPropagation(); shut(); }; document.addEventListener('keydown', onKey, true); window.__scrollLock(); ov.querySelector('.sd-x').onclick = shut;
+      ov.querySelector('.sq-o').onclick = e => {
+        const b = e.target.closest('.option-btn'); if (!b || bitti) return; bitti = true; const k = +b.dataset.k, ok = k === Q.correctIdx; window.__mkt.soruYaz(i, ok); tone(ok ? 'correct' : 'wrong');
+        ov.querySelectorAll('.option-btn').forEach((x, n) => { x.disabled = true; const l = x.querySelector('.opt-letter'); if (n === Q.correctIdx) { x.classList.add('border-emerald-600'); l.classList.add('bg-emerald-600'); } else if (n === k) { x.classList.add('border-rose-500'); l.classList.add('bg-rose-600'); } else x.classList.add('opacity-55'); });
+        const r = ov.querySelector('.sq-r'); r.className = 'sq-r on ' + (ok ? 'ok' : 'no'); r.innerHTML = '<b>' + (ok ? '✅ Doğru! Sandıktan 2 kat Dirhem çıkacak.' : '❌ Olmadı. Sandıktan normal ödülün çıkacak.') + '</b><p>' + esc(Q.learnBody || '') + '</p><button type="button" class="sd-ok">🎁 Sandığı Aç</button>';
+        const g = r.querySelector('.sd-ok'); g.onclick = () => { shut(); ac(i, fresh); }; if (!calmFx()) anim(r, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); r.scrollIntoView({ block: 'end', behavior: calmFx() ? 'auto' : 'smooth' });
+      }; return true;
+    }
+    const ekOdul = i => window.__mkt.soru(i) === 2 ? plan(i).amt : 0, IKI = '<em class="sq-2">2 kat ödül</em>';
+    function ac(i, fresh) {
       if (window.__sandik && window.__sandik.izin()) try { return openSahne(i, fresh); } catch (e) { console.error(e); const o = $('sd-ov'); if (o) o.remove(); window.__scrollLock(); }
       return openBasit(i, fresh);
     }
     // Gerçekçi sandık: 3 dokunuş, kilit kopar, ışık ve sikkeler. Ödül son dokunuşta deftere yazılır; uygulama kapansa da kaybolmaz.
     let sahne = null;
     function openSahne(i, fresh) {
-      const P = plan(i), up = [0, 0, 0]; for (let k = 0; k < P.stars - P.floor; k++) up[(k + i) % 3]++; let shown = P.floor, tap = 0, bitti = false; const ui = window.__ui ? window.__ui.get() : 'kervan';
-      const ov = document.createElement('div'); ov.id = 'sd-ov'; ov.className = 'sn'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Rütbe sandığı');
-      ov.innerHTML = '<div class="sn-stage"><button type="button" class="sd-chest" aria-label="Sandığa dokun"></button></div><button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="sn-top"><b>' + (fresh ? '🎉 Rütbe atladın!' : '🎁 Rütbe sandığı') + '</b><small></small><span class="sd-stars"></span></div><div class="sn-odul" aria-hidden="true"><b>+0</b><span>Dirhem</span></div><div class="sn-ip"><p>Sandık hazırlanıyor…</p><div class="sd-dots"><i></i><i></i><i></i></div></div><div class="sn-sr" role="status" aria-live="polite"></div>';
+      const P = plan(i), ek = ekOdul(i), up = [0, 0, 0]; for (let k = 0; k < P.stars - P.floor; k++) up[(k + i) % 3]++; let shown = P.floor, tap = 0, bitti = false; const ui = window.__ui ? window.__ui.get() : 'kervan';
+      const ov = document.createElement('div'); ov.id = 'sd-ov'; ov.className = ek ? 'sn iki' : 'sn'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Rütbe sandığı');
+      ov.innerHTML = '<div class="sn-stage"><button type="button" class="sd-chest" aria-label="Sandığa dokun"></button></div><button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="sn-top"><b>' + (fresh ? '🎉 Rütbe atladın!' : '🎁 Rütbe sandığı') + '</b><small></small><span class="sd-stars"></span>' + (ek ? IKI : '') + '</div><div class="sn-odul" aria-hidden="true"><b>+0</b><span>Dirhem</span></div><div class="sn-ip"><p>Sandık hazırlanıyor…</p><div class="sd-dots"><i></i><i></i><i></i></div></div><div class="sn-sr" role="status" aria-live="polite"></div>';
       document.body.appendChild(ov); const q = c => ov.querySelector(c), ch = q('.sd-chest'), calm = calmFx(), yaz = t => { q('.sn-ip p').textContent = t; }; if (calm) q('.sd-dots').style.display = 'none';
       const paint = () => { q('.sn-top small').textContent = (blok() ? RB : RN)[shown]; q('.sd-stars').textContent = '★'.repeat(shown); }; paint();
       const shut = () => { if (sahne) { sahne.kapat(); sahne = null; } ov.remove(); document.removeEventListener('keydown', onKey, true); window.__scrollLock(); };
@@ -18278,20 +18356,20 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
       const vurus = k => { // k: 0-2; Sakin modda tek dokunuş (-1)
         const son = k < 0 || k === 2; tap = son ? 3 : k + 1; ov.querySelectorAll('.sd-dots i').forEach((d, n) => d.classList.toggle('on', n < tap)); const art = k < 0 ? P.stars - shown : up[k];
         if (art) { shown += art; paint(); if (ui === 'blok') sahne.kademe(BK[shown]); if (!calm) anim(q('.sd-stars'), [{ transform: 'scale(2)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' }); }
-        if (son) { bitti = true; window.__mkt.chest(i, P.amt); q('.sd-x').remove(); q('.sn-ip').style.visibility = 'hidden'; } else yaz(k ? 'Son dokunuş' : 'İki dokunuş kaldı');
+        if (son) { bitti = true; window.__mkt.chest(i, P.amt); if (ek) window.__mkt.chestEk(i, ek); q('.sd-x').remove(); q('.sn-ip').style.visibility = 'hidden'; } else yaz(k ? 'Son dokunuş' : 'İki dokunuş kaldı');
         if (ui === 'blok' && window.__blokSandik) window.__blokSandik(ov, son ? 'son' : k, shown, calm);
       };
       const acildi = () => setTimeout(() => { if (!ov.isConnected) return; ov.classList.add('open'); const b = document.createElement('button'); b.type = 'button'; b.className = 'sd-ok'; b.textContent = 'Al'; b.onclick = take; ov.appendChild(b); }, calm ? 250 : 900);
       const az = (navigator.deviceMemory || 8) <= 2; let ses = false; try { ses = !!soundEnabled; } catch (e) {}
-      sahne = window.__sandik.rutbe({ stage: q('.sn-stage'), tus: ch, kutu: q('.sn-odul'), say: q('.sn-odul b'), duyur: q('.sn-sr'), kad: ui === 'blok' ? BK[shown] : i, kademeler: ui === 'blok' ? BK.slice(P.floor + 1, P.stars + 1) : null, odul: P.amt, ui, koyu: document.documentElement.classList.contains('dark'), har: calm ? 'sakin' : az ? 'hafif' : 'tam', ses: ses && ui !== 'blok', vurus, acildi, hazir: () => yaz(calm ? 'Açmak için dokun' : 'Sandığa dokun') });
+      sahne = window.__sandik.rutbe({ stage: q('.sn-stage'), tus: ch, kutu: q('.sn-odul'), say: q('.sn-odul b'), duyur: q('.sn-sr'), kad: ui === 'blok' ? BK[shown] : i, kademeler: ui === 'blok' ? BK.slice(P.floor + 1, P.stars + 1) : null, odul: P.amt + ek, ui, koyu: document.documentElement.classList.contains('dark'), har: calm ? 'sakin' : az ? 'hafif' : 'tam', ses: ses && ui !== 'blok', vurus, acildi, hazir: () => yaz(calm ? 'Açmak için dokun' : 'Sandığa dokun') });
       const s = sahne; ch.onclick = () => s.vur(); s.p.catch(e => { console.error(e); if (ov.isConnected && !bitti) { shut(); openBasit(i, fresh); } }); return true;
     }
     function openBasit(i, fresh) { // çizim çalışmayan telefonlar için sade sandık
-      const P = plan(i), TAPS = 4; let tap = 0, shown = P.floor, busy = false; // büyük rütbenin sandığı baştan üst seviyede açılır
+      const P = plan(i), ek = ekOdul(i), TAPS = 4; let tap = 0, shown = P.floor, busy = false; // büyük rütbenin sandığı baştan üst seviyede açılır
       // yıldız artışları ilk üç dokunuşa dağıtılır
       const up = [0, 0, 0]; for (let k = 0; k < P.stars - P.floor; k++) up[(k + i) % 3]++;
       const ov = document.createElement('div'); ov.id = 'sd-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Rütbe sandığı');
-      ov.innerHTML = '<button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="sd-top">' + (fresh ? '🎉 Rütbe atladın!' : '🎁 Rütbe sandığı') + '<small></small></div><div class="sd-stars"></div><div class="sd-stage"><div class="sd-glow"></div><button type="button" class="sd-chest" aria-label="Sandığa dokun">' + SVG + '</button></div><div class="sd-dots">' + '<i></i>'.repeat(TAPS) + '</div><div class="sd-hint">Sandığa dokun!</div><div class="sd-flash"></div>';
+      ov.innerHTML = '<button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="sd-top">' + (fresh ? '🎉 Rütbe atladın!' : '🎁 Rütbe sandığı') + '<small></small>' + (ek ? IKI : '') + '</div><div class="sd-stars"></div><div class="sd-stage"><div class="sd-glow"></div><button type="button" class="sd-chest" aria-label="Sandığa dokun">' + SVG + '</button></div><div class="sd-dots">' + '<i></i>'.repeat(TAPS) + '</div><div class="sd-hint">Sandığa dokun!</div><div class="sd-flash"></div>';
       document.body.appendChild(ov);
       const q = c => ov.querySelector(c), ch = q('.sd-chest');
       const paint = () => { ov.style.setProperty('--b1', TONE[shown][0]); ov.style.setProperty('--b2', TONE[shown][1]); ov.style.setProperty('--c1', ['', '#0d9488', '#2563eb', '#9333ea', '#ea580c'][shown]); q('.sd-top small').textContent = (blok() ? RB : RN)[shown]; q('.sd-stars').textContent = '★'.repeat(shown); };
@@ -18303,14 +18381,14 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
       document.addEventListener('keydown', onKey, true); window.__scrollLock();
       { const x = q('.sd-x'); if (x) x.onclick = shut; }
       function reveal() {
-        if (!ov.isConnected) return; const add = window.__mkt.chest(i, P.amt); { const x = q('.sd-x'); if (x) x.remove(); } q('.sd-hint').textContent = ''; q('.sd-dots').innerHTML = '';
+        if (!ov.isConnected) return; const add = window.__mkt.chest(i, P.amt) + (ek ? window.__mkt.chestEk(i, ek) : 0); { const x = q('.sd-x'); if (x) x.remove(); } q('.sd-hint').textContent = ''; q('.sd-dots').innerHTML = '';
         if (idle) idle.cancel();
         anim(q('.sd-flash'), [{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 0 }], { duration: 800 });
         setTimeout(() => {
           ov.classList.add('open'); if (blok() && window.__blokSandik) window.__blokSandik(ov, 'son', shown, calmFx()); else tone('finish'); burst(ov, 36);
           const c = document.createElement('div'); c.className = 'sd-card'; c.innerHTML = '<b>Dirhem</b><span>🪙</span><em>×0</em>'; q('.sd-stage').appendChild(c);
           anim(c, [{ transform: 'translate(-50%,40px) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-14px) scale(1.12)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,0) scale(1)', opacity: 1 }], { duration: 600, easing: 'ease-out' });
-          const em = c.querySelector('em'), t0 = performance.now(), val = add || P.amt; const step = t => { const k = Math.max(0, Math.min(1, (t - t0) / 700)); em.textContent = '×' + Math.round(val * k); if (k < 1 && ov.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); setTimeout(() => { em.textContent = '×' + val; }, 800);
+          const em = c.querySelector('em'), t0 = performance.now(), val = add || P.amt + ek; const step = t => { const k = Math.max(0, Math.min(1, (t - t0) / 700)); em.textContent = '×' + Math.round(val * k); if (k < 1 && ov.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); setTimeout(() => { em.textContent = '×' + val; }, 800);
           const b = document.createElement('button'); b.type = 'button'; b.className = 'sd-ok'; b.textContent = 'Al'; b.onclick = take; ov.appendChild(b);
         }, 260);
       }
@@ -18337,7 +18415,7 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
       open(i, true);
     }
     setInterval(auto, 2500);
-    window.__chest = { open, slot, plan, auto, sahne: () => sahne };
+    window.__chest = { open, slot, plan, auto, soruYap, sahne: () => sahne };
   })();
   </script>
   <style>
@@ -18349,7 +18427,7 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
     #sd-ov .sn-top,#sd-ov .sn-ip p,#sd-ov.sn .sd-x{background:var(--ar-surface,#fff);color:var(--ar-text,#1c1917);border:2px solid var(--ar-edge,#d6d3d1)}
     #sd-ov .sn-top{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 124px);z-index:2;min-width:190px;padding:6px 16px 7px;border-radius:16px;text-align:center;line-height:1.2}#sd-ov .sn-top b{display:block;font-size:17px;font-weight:900;white-space:nowrap}#sd-ov .sn-top small{font-size:14px;font-weight:800}
     #sd-ov.sn .sd-stars{display:inline-block;margin:0 0 0 6px;font-size:17px;letter-spacing:1px;color:var(--ar-gold-lip,#b45309);text-shadow:none}html.dark #sd-ov.sn .sd-stars{color:#fde047}
-    #sd-ov .sn-odul{position:absolute;left:0;right:0;top:calc(88px + env(safe-area-inset-top,0px));z-index:2;text-align:center;opacity:0;pointer-events:none}#sd-ov .sn-odul.on{opacity:1}
+    #sd-ov .sn-odul{position:absolute;left:0;right:0;top:calc(88px + env(safe-area-inset-top,0px));z-index:2;text-align:center;opacity:0;pointer-events:none}#sd-ov .sn-odul.on{opacity:1}#sd-ov.iki .sn-odul{top:calc(98px + env(safe-area-inset-top,0px))}
     #sd-ov .sn-odul b{display:block;font-weight:900;font-size:clamp(44px,min(18vw,10vh),104px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums lining-nums;background:linear-gradient(#FFFDF0 12%,#FFE07A 46%,#F2A21C 78%,#C46E06);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #4A2502) drop-shadow(0 6px 14px rgba(20,8,0,.55))}
     #sd-ov .sn-odul span{display:block;font-weight:900;font-size:clamp(16px,3vh,26px);color:#FFE9A6;text-shadow:0 2px 0 #3A1B02,0 4px 12px rgba(20,8,0,.7)}
     #sd-ov .sn-ip{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:2;display:flex;flex-direction:column;align-items:center;pointer-events:none}#sd-ov .sn-ip p{padding:8px 18px;border-radius:14px;font-weight:800;font-size:16px}#sd-ov.sn .sd-dots i{background:rgba(0,0,0,.35);border:2px solid #fff}#sd-ov.sn .sd-dots i.on{background:#fde047}
@@ -18369,6 +18447,19 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
     #sd-ov .sd-dots{position:relative;display:flex;gap:12px;height:18px;margin-top:8px}#sd-ov .sd-dots i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.28)}#sd-ov .sd-dots i.on{background:#fde047;box-shadow:0 0 10px #fde047}
     #sd-ov .sd-hint{position:relative;font-weight:800;margin-top:14px;min-height:24px}
     #sd-ov .sd-ok{position:relative;margin-top:10px;min-width:180px;padding:14px;border-radius:16px;background:#f59e0b;color:#451a03;font-size:18px;font-weight:900;box-shadow:0 5px 0 #92400e}
+    #sd-ov.sq{display:block;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px))}#sd-ov.sq::before{display:none}
+    #sd-ov.sq .sd-x{top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;z-index:2;background:var(--ar-surface,#fff);color:var(--ar-text,#1c1917);border:2px solid var(--ar-edge,#d6d3d1)}
+    #sd-ov .sq-w{max-width:460px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:12px}#sd-ov .sq-h{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding-left:46px}#sd-ov .sq-h svg{width:78px;height:auto;flex:none;overflow:visible}
+    #sd-ov .sq-h b{display:block;font-size:20px;font-weight:900;line-height:1.2}#sd-ov .sq-h small{display:block;font-size:14px;font-weight:700;line-height:1.35;margin-top:2px}#sd-ov .sq-h u{text-decoration:none;color:#fde047;font-weight:900}
+    #sd-ov .sq-k{background:var(--ar-surface,#fff);color:var(--ar-text,#1c1917);border:var(--u-bw,2.5px) solid var(--ar-edge,#d6d3d1);border-radius:var(--u-rc,16px);padding:12px 14px;text-align:center}#sd-ov .sq-k p{font-size:14px;font-weight:700;color:var(--ar-muted,#57534e)}
+    #sd-ov .sq-d .arabic-text{font-size:clamp(34px,10.5vw,46px)!important;line-height:1.75!important;color:inherit!important}#sd-ov .sq-d.a .arabic-text{font-size:clamp(23px,6.9vw,32px)!important;line-height:2!important}
+    #sd-ov .sq-m{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;font-size:13px;font-weight:700;color:var(--ar-muted,#57534e)}#sd-ov .sq-m *{color:inherit!important}
+    #sd-ov .sq-o{display:grid;gap:9px}#sd-ov .sq-o .option-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left}#sd-ov .sq-o .opt-letter{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:10px;font-size:15px;font-weight:900;background:var(--ar-surface-2,#f5f5f4)}#sd-ov .sq-o .n{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.3}#sd-ov .sq-o .arabic-text{flex:1;text-align:center;font-weight:700}
+    #sd-ov .sq-r{display:none}#sd-ov .sq-r.on{display:block;background:var(--ar-ok-bg,#dcfce7);color:var(--ar-ok-t,#052e16);border:var(--u-bw,2.5px) solid var(--ar-ok-f,#15803d);border-radius:var(--u-rc,16px);padding:12px 14px;text-align:center}#sd-ov .sq-r.no{background:var(--ar-err-bg,#fee2e2);color:var(--ar-err-t,#450a0a);border-color:var(--ar-err,#b91c1c)}
+    #sd-ov .sq-r b{display:block;font-size:16px;font-weight:900}#sd-ov .sq-r p{font-size:14px;font-weight:600;line-height:1.45;margin-top:3px}#sd-ov .sq-r .sd-ok{width:100%;margin-top:10px}
+    #sd-ov .sq-2{display:inline-block;font-style:normal;font-size:13px;font-weight:900;padding:1px 9px;margin-left:7px;border-radius:99px;background:#fde047;color:#451a03;vertical-align:2px}#sd-ov .sd-top .sq-2{margin:4px 0 0}#sd-ov .sn-top .sq-2{position:absolute;left:50%;bottom:-15px;margin:0;transform:translateX(-50%);white-space:nowrap;border:2px solid var(--ar-edge,#451a03);line-height:1.3}
+    html[data-ui=murekkep] #sd-ov .sq-o .is-ok{padding-right:50px!important}
+    @media (max-height:640px){#sd-ov .sq-w{gap:8px}#sd-ov .sq-h svg{width:58px}#sd-ov .sq-h{min-height:48px}#sd-ov .sq-h b{font-size:18px}#sd-ov .sq-k{padding:8px 12px}#sd-ov .sq-o{gap:7px}#sd-ov .sq-o .option-btn{min-height:50px!important;padding:6px 10px!important}}
     #sd-ov .sd-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
     #sd-ov .sd-sp{position:absolute;left:50%;top:55%;width:10px;height:10px;margin:-5px;border-radius:3px;background:#fde68a;box-shadow:0 0 8px #fff;pointer-events:none}
     #ky-ov .ky-sd{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:900;background:#f59e0b;color:#451a03}
