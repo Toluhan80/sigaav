@@ -12547,9 +12547,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.24-4';
+    const APP_VERSION = '2026.12.24-5';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.24-5', d: '2026-12-24', t: 'Sıralamada yalnız adı yazılı olanlar', items: ['📛 Adını yazmamış oyuncular sıralamada gösterilmiyor. Puanları silinmedi, adını yazan listeye geri döner.'] },
       { v: '2026.12.24-4', d: '2026-12-24', t: 'Kolay kapatma', items: ['✕ Sıralama ve Fikir verenler pencerelerinin üstüne kapatma işareti eklendi.'] },
       { v: '2026.12.24-3', d: '2026-12-24', t: 'Yeni fiiller bölümünün adı', items: ['🌟 Yeni Fiiller bölümünün adı artık Bilmediğin Fiillerle Kendini Dene.'] },
       { v: '2026.12.24-2', d: '2026-12-24', t: 'Yeni Fiiller ve düzgün duran karakterler', items: ['🌟 Yeni Fiiller: derste olmayan 50 fiille kendini dene. Açık olan bölüme göre sülâsî mücerred, mezîd ya da karışık sorulur', '🧭 Blok Atölyesi karakterleri artık kesilmiyor ve kutulara gömülmüyor, kendi zeminlerinde duruyor', '🧱 Blok Atölyesi’nde Profil, Arkadaş Odası, Geri bildirim, Güncellemeler ve sonuç kutuları yenilendi', '🌙 Koyu temada okunmayan “Kapat” düğmesi ve tarihler düzeltildi'] },
@@ -13067,7 +13068,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const TABS = [['w', 'Bu hafta'], ['m', 'Bu ay'], ['t', 'Tüm zamanlar']];
       const draw = () => {
         const wk = isoWeek(), mo = monthKey(), val = x => tab === 'w' ? (x.wk === wk ? x.w : 0) : tab === 'm' ? (x.mo === mo ? x.m : 0) : x.tot;
-        const list = rows.map(x => Object.assign({}, x, { v: val(x) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+        const list = rows.map(x => Object.assign({}, x, { v: val(x) })).filter(x => x.v > 0 && (x.lbl !== 'İsimsiz oyuncu' || x.id === myId)).sort((a, b) => b.v - a.v);
         const myIdx = list.findIndex(x => x.id === myId), top = list[0] ? list[0].v : 1;
         const trendH = x => { const t = trend(x, tab); return t.includes('🔥') ? '<span class="lb-fire" title="Bu hafta çok iyi gidiyor">🔥</span>' : t.includes('🔻') ? '<span class="lb-down" title="Geçen haftaya göre düşüşte">🔻</span>' : ''; };
         const badgeH = (x, d) => badges(x).map((b, k) => `<span class="lb-badge" style="animation-delay:${d + .15 * k}s" title="${esc(b[1])}">${b[0]}</span>`).join('');
