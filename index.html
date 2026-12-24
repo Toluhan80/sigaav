@@ -11802,7 +11802,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     ['live', '📱 Canlı oyun menüsü (PIN ile katılım linki yine çalışır)', '#aa-nav [data-k="live"],#live-card,[data-ft-card="live"]'],
     ['yol', '🗺️ Yolculuk', '#home-yol-btn,[data-ft-card="yol"]'],
     ['mey', '⚔️ Meydan Oku', '#home-mey-btn,#hm2-gm'],
-    ['yeni', '🌟 Yeni Fiiller (derste olmayan)', '[data-ft-card="yeni"]'],
+    ['yeni', '🌟 Bilmediğin Fiillerle Kendini Dene', '[data-ft-card="yeni"]'],
     ['wheel', '🎡 Arkadaş Odası', '[data-ft-card="wheel"]'],
     ['mkt', '🛍️ Market (Dirhem)', '#mkt-chip,#mkt-gain,#sk-mkt,[data-ft-card="mkt"]'],
     ['rank', '🏆 Sıralama', '#nt-lb-pill'],
@@ -12547,9 +12547,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.24-2';
+    const APP_VERSION = '2026.12.24-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.24-3', d: '2026-12-24', t: 'Yeni fiiller bölümünün adı', items: ['🌟 Yeni Fiiller bölümünün adı artık Bilmediğin Fiillerle Kendini Dene.'] },
       { v: '2026.12.24-2', d: '2026-12-24', t: 'Yeni Fiiller ve düzgün duran karakterler', items: ['🌟 Yeni Fiiller: derste olmayan 50 fiille kendini dene. Açık olan bölüme göre sülâsî mücerred, mezîd ya da karışık sorulur', '🧭 Blok Atölyesi karakterleri artık kesilmiyor ve kutulara gömülmüyor, kendi zeminlerinde duruyor', '🧱 Blok Atölyesi’nde Profil, Arkadaş Odası, Geri bildirim, Güncellemeler ve sonuç kutuları yenilendi', '🌙 Koyu temada okunmayan “Kapat” düğmesi ve tarihler düzeltildi'] },
       { v: '2026.12.24-1', d: '2026-12-24', t: 'Fikir verenler için ayrı düğme', items: ['💡 Oyun sayfasında kupanın yanına “Fikir verenler” düğmesi geldi: geri bildirimde bulunanlar ve eklenen fikirleri orada', '🏆 Sıralama düğmesi büyüdü, ikisi ekranın ortasında yan yana'] },
       { v: '2026.12.23-21', d: '2026-12-23', t: 'Üç boyutlu kaleler ve Blok Atölyesi karakterleri', items: ['🏰 Krallıklar Savaşı artık üç boyutlu: iki taş kale, dalgalı deniz, ormanlı bir ada', '🚩 Bayrak dikince toprak takım rengine döner; ev, tarla, gözcü kulesi ve sınır duvarı kurulur', '💥 Kale kuşatılınca kuleleri yıkılır, kazanan takımın kalesine yakından bakılır', '📱 Telefonda bayrağı gerçek haritanın üstünde dikersin', '🧭 Blok Atölyesi’ne karakterler geldi: Seyyah, Kemer Bekçi, Attar, Koyun, Bal Arısı, Hokka, Baykuş ve ötekiler'] },
@@ -16241,7 +16242,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       st.insertBefore(top, st.children[1] || null);
       $('hm2-go').onclick = () => { if (nx) call(window.__yol && window.__yol.play, nx); else call('quickStartNow'); };
       const srs = $('srs-card'); if (srs && srs.parentNode !== st) { const g0 = st.querySelector('.grid'); if (g0) st.insertBefore(srs, g0); }
-      const sg = st.querySelector('.grid'); if (sg) { sg.querySelectorAll('.hm2-added').forEach(e => e.remove()); sg.insertBefore(card('🗺️', 'Yolculuk', 'Fiil fiil istasyonları geç, yıldız topla', () => call('__yol.open'), 'yol'), sg.firstChild); sg.appendChild(card('🌟', 'Yeni Fiiller', 'Derste olmayan fiillerle kendini dene', () => call('__ek.ac'), 'yeni')); }
+      const sg = st.querySelector('.grid'); if (sg) { sg.querySelectorAll('.hm2-added').forEach(e => e.remove()); sg.insertBefore(card('🗺️', 'Yolculuk', 'Fiil fiil istasyonları geç, yıldız topla', () => call('__yol.open'), 'yol'), sg.firstChild); sg.appendChild(card('🌟', 'Bilmediğin Fiillerle Kendini Dene', 'Derste olmayan 50 fiille test çöz', () => call('__ek.ac'), 'yeni')); }
       // Oyun Oyna: Meydan Oku + oyunlar
       let gt = $('hm2-gm'); if (gt) gt.remove();
       gt = document.createElement('div'); gt.id = 'hm2-gm'; gt.className = 'hm2-top hm2-gm';
@@ -19070,7 +19071,7 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
       return q.map(x => { const v = EK[x.verbId]; x.ekId = v.id; delete x.verbId; delete x.sigaKey; // tekrar kutuları ve zayıf sîga listesi yalnız ders fiillerini izler
         x.metaText = '<span>' + escapeHtml(v.name) + ': ' + escapeHtml(v.sub.toLocaleLowerCase('tr').replace('müslüman', 'Müslüman')) + ' (' + escapeHtml(getBabLabel(v.bab)) + ')</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">' + v.arRoot + '</span>'; return x; });
     }
-    function basla(o) { const q = sorular(o); if (!q.length) { showToast('⚠️ Bu seçimde soru yok.'); return; } gameMode = 'single'; startQuiz(null, { questions: q, meta: { icon: '🌟', title: 'Yeni Fiiller • ' + TUR[o.t] }, replay: () => basla(o) }); }
+    function basla(o) { const q = sorular(o); if (!q.length) { showToast('⚠️ Bu seçimde soru yok.'); return; } gameMode = 'single'; startQuiz(null, { questions: q, meta: { icon: '🌟', title: 'Bilmediğin Fiiller • ' + TUR[o.t] }, replay: () => basla(o) }); }
     function ac() {
       const A = acik(), izin = A.m && A.z ? ['m', 'z', 'k'] : [A.z ? 'z' : 'm']; let o = { t: izin[0], s: 'ar_to_siga', c: 'all', n: 10 }; try { Object.assign(o, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
       if (!izin.includes(o.t)) o.t = izin[0]; if (!SORU.some(x => x[0] === o.s)) o.s = 'ar_to_siga'; if (!CEK.some(x => x[0] === o.c)) o.c = 'all'; if (![10, 20].includes(o.n)) o.n = 10;
@@ -19078,7 +19079,7 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
       const kapa = () => { ov.remove(); document.removeEventListener('keydown', tus); }, tus = e => { if (e.key === 'Escape') kapa(); }; document.addEventListener('keydown', tus); ov.onclick = e => { if (e.target === ov) kapa(); };
       const ciz = () => {
         const sec = (ad, k, L) => '<h3 id="yf-h-' + k + '">' + ad + '</h3><div class="yf-s" role="group" aria-labelledby="yf-h-' + k + '">' + L.map(x => '<button type="button" data-k="' + k + '" data-d="' + x[0] + '" aria-pressed="' + (String(o[k]) === String(x[0])) + '">' + x[1] + '</button>').join('') + '</div>', V = Object.values(EK).filter(v => turUy(v, o.t)), ack = ov.querySelector('details')?.open, us = ov.firstChild ? ov.firstChild.scrollTop : 0;
-        ov.innerHTML = '<div class="nt-card yf" role="dialog" aria-modal="true" aria-label="Yeni Fiiller"><div class="yf-b"><h2>🌟 Yeni Fiiller</h2><button type="button" class="yf-x" aria-label="Kapat">✕</button></div><p>Derste işlemediğin fiillerle kendini dene. Kalıpları biliyorsan bunları da çözersin.</p>'
+        ov.innerHTML = '<div class="nt-card yf" role="dialog" aria-modal="true" aria-label="Bilmediğin Fiillerle Kendini Dene"><div class="yf-b"><h2>🌟 Bilmediğin Fiillerle Kendini Dene</h2><button type="button" class="yf-x" aria-label="Kapat">✕</button></div><p>Derste işlemediğin fiillerle kendini dene. Kalıpları biliyorsan bunları da çözersin.</p>'
           + (izin.length > 1 ? sec('Hangi fiiller?', 't', izin.map(k => [k, TUR[k]])) : '<p><b>' + TUR[o.t] + '</b> fiilleri soruluyor.</p>') + sec('Soru türü', 's', SORU) + sec('Çekim', 'c', CEK) + sec('Kaç soru?', 'n', [[10, '10'], [20, '20']])
           + '<details' + (ack ? ' open' : '') + '><summary>' + V.length + ' fiili gör</summary><div class="yf-l">' + V.map(v => '<div><span dir="rtl" class="arabic-text">' + v.arRoot + '</span><b>' + escapeHtml(v.sub) + '</b><small>' + escapeHtml(getBabLabel(v.bab)) + '</small></div>').join('') + '</div></details><button type="button" class="yf-go">▶ Başla</button></div>';
         ov.firstChild.scrollTop = us; ov.querySelector('.yf-x').onclick = kapa; ov.querySelector('.yf-go').onclick = () => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} kapa(); basla(o); };
