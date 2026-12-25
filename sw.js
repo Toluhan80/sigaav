@@ -1,5 +1,6 @@
 // Sîga Avı — çevrimdışı önbellek (Service Worker v3)
 //  • Uygulama dosyaları (aynı site): AĞ ÖNCELİKLİ — her açılışta en güncel sürüm; internet yoksa son görülen sürüm.
+//    Sayfa 3 saniyede bütünüyle inmezse son görülen sürüm açılır; yenisi arkada iner, sonraki açılışta gelir.
 //  • Google Fonts: ÖNBELLEK ÖNCELİKLİ — yazı tipleri değişmez; bir kez inince internetsiz de Arapça doğru görünür.
 //  • CDN kütüphaneleri (Tailwind, PeerJS, QR): AĞ ÖNCELİKLİ, internet yoksa önbellekteki kopya.
 //  • Adres sonundaki ?v=... gibi ekler önbellekte ayrı kopya oluşturmaz.
@@ -46,6 +47,22 @@ function networkFirst(r, cacheName) {
     return Response.error();
   });
 }
+// Sayfa açılışı: ağ ile süre yarışır. Kayıtlı kopya yoksa (ilk ziyaret) süre sınırı yoktur.
+const NAV_MS = 3000;
+async function navigate(e) {
+  const r = e.request, ch = await caches.open(SHELL), base = new URL('./', self.location.href).href;
+  const hit = (await ch.match(keyFor(r))) || (await ch.match(base)) || (await ch.match(base + 'index.html'));
+  if (!hit) return networkFirst(r, SHELL);
+  const net = fetch(r).then(async res => {
+    if (res.status >= 500) throw new Error('sunucu ' + res.status); // site geçici arızalıysa son görülen sürüm açılır
+    const copy = res.clone(), body = await res.clone().arrayBuffer(); // yarım inen sayfa açılmasın: gövdenin tamamı beklenir
+    if (storable(res) && body.byteLength) await ch.put(keyFor(r), copy).catch(() => {});
+    return res;
+  });
+  e.waitUntil(net.catch(() => {})); // süre dolsa da indirme sürer, kopya yenilenir
+  let t; const late = new Promise(ok => { t = setTimeout(ok, NAV_MS, hit); });
+  return Promise.race([net.catch(() => hit), late]).finally(() => clearTimeout(t));
+}
 async function cacheFirst(r, cacheName) {
   const ch = await caches.open(cacheName);
   const hit = await ch.match(r.url);
@@ -61,6 +78,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.origin === self.location.origin && r.mode === 'navigate') return e.respondWith(navigate(e));
   if (u.origin === self.location.origin) return e.respondWith(networkFirst(r, SHELL));
   if (FONT_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(cacheFirst(r, FONTS));
   if (CDN_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(networkFirst(r, SHELL));

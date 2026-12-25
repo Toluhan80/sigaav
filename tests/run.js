@@ -1147,6 +1147,45 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   await yp.evaluate(() => { goToHome(); __yol.open(); }); await yp.waitForTimeout(300);
   ok('ikinci istasyon açıldı', await yp.evaluate(() => document.querySelectorAll('.yl-node:not(.lock)').length === 2));
   ok('ilerleme yedeğe dahil', await yp.evaluate(() => { const b = __backup.buildBackup(); return !!(b.extra && b.extra.yol); }));
+  console.log('Açılış perdesi');
+  for (const uye of [false, true]) {
+    const oc = await b.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true }); await oc.addInitScript(UCYOK);
+    let birak; const kapi = new Promise(r => { birak = r; }), oh = uye ? page0 : page0.replace("apiKey: ''", "apiKey: 'deneme'"), yari = oh.indexOf('<!-- MARKET: Dirhem'); // giriş kapısı yalnız anahtar varken açılır
+    const osrv = require('http').createServer(async (q, s) => { if (q.url !== '/') { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); s.write(oh.slice(0, yari)); await kapi; s.end(oh.slice(yari)); });
+    await new Promise(r => osrv.listen(0, '127.0.0.1', r)); await oc.route(/^https?:/, r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
+    await oc.addInitScript(u => {
+      if (u) sessionStorage.setItem('siga_role', 'member'); window.__kay = 0;
+      new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__kay += e.value; })).observe({ type: 'layout-shift', buffered: true });
+    }, uye);
+    const op = await oc.newPage(); op.goto('http://127.0.0.1:' + osrv.address().port + '/').catch(() => {});
+    await op.waitForFunction(() => document.getElementById('welcome-screen') && document.getElementById('aa-nav'), null, { timeout: 15000 }); await op.waitForTimeout(1700);
+    ok((uye ? 'üye: ' : 'yeni kullanıcı: ') + 'sayfa inerken perde durur, yarım ana sayfa görünmez', await op.evaluate(() => getComputedStyle(document.getElementById('aa-splash')).display === 'flex' && getComputedStyle(document.getElementById('welcome-screen')).visibility === 'hidden'));
+    birak(); await op.waitForFunction(() => !document.getElementById('aa-splash'), null, { timeout: 10000 }).catch(() => {}); await op.waitForTimeout(1200);
+    const od = await op.evaluate(u => ({ p: !!document.getElementById('aa-splash') || document.documentElement.classList.contains('bekle'), e: !!document.getElementById(u ? 'lnc-ov' : 'siga-gate'), k: window.__kay }), uye);
+    ok((uye ? 'üye: karşılama' : 'yeni kullanıcı: giriş') + ' ekranı kaymadan gelir', !od.p && od.e && od.k < 0.1, JSON.stringify(od));
+    if (uye) { await op.evaluate(() => document.getElementById('lnc-s').click()); await op.waitForTimeout(300); ok('seçimden sonra ana sayfa görünür', await op.evaluate(() => getComputedStyle(document.getElementById('welcome-screen')).visibility === 'visible')); }
+    await oc.close(); osrv.close();
+  }
+
+  console.log('Yavaş internette açılış (sw.js)');
+  {
+    let hal = 'hizli', surum = 'bir'; const sws = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), bekleyen = [];
+    const ssrv = require('http').createServer((q, s) => {
+      if (/sw\.js/.test(q.url)) { s.writeHead(200, { 'Content-Type': 'text/javascript' }); return s.end(sws); }
+      if (q.url.split('?')[0] !== '/') { s.writeHead(404); return s.end(); }
+      if (hal === 'bozuk') { s.writeHead(503); return s.end('bozuk'); }
+      const g = '<title>' + surum + '</title><p>' + 'x'.repeat(5000) + '</p>'; s.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
+      if (hal === 'yarim') { s.write(g.slice(0, 2000)); bekleyen.push(() => s.end(g.slice(2000))); } else s.end(g);
+    });
+    await new Promise(r => ssrv.listen(0, '127.0.0.1', r)); const SU = 'http://127.0.0.1:' + ssrv.address().port + '/', sc = await b.newContext(), sp = await sc.newPage();
+    const ac = async () => { const t = Date.now(); await sp.goto(SU, { timeout: 15000 }); return { b: await sp.title(), ms: Date.now() - t }; };
+    await ac(); await sp.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })); });
+    surum = 'iki'; let a = await ac(); ok('internet iyiyse en yeni sürüm açılır', a.b === 'iki' && a.ms < 2500, JSON.stringify(a));
+    surum = 'uc'; hal = 'yarim'; a = await ac(); ok('sayfa 3 sn içinde inmezse kayıtlı sürüm açılır', a.b === 'iki' && a.ms >= 2500 && a.ms < 6000, JSON.stringify(a));
+    bekleyen.forEach(f => f()); await sp.waitForTimeout(500); hal = 'bozuk'; a = await ac(); ok('arkada inen yeni sürüm kaydedilir, site arızalıyken o açılır', a.b === 'uc' && a.ms < 2500, JSON.stringify(a));
+    ssrv.closeAllConnections(); ssrv.close(); a = await ac(); ok('internet yokken kayıtlı sürüm açılır', a.b === 'uc', JSON.stringify(a)); await sc.close();
+  }
+
   await b.close();
   console.log(fails ? '\n' + fails + ' TEST BAŞARISIZ' : '\nTüm testler geçti'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -639,19 +639,19 @@
     html{-webkit-tap-highlight-color:transparent}
     body{touch-action:manipulation;-webkit-font-smoothing:antialiased}
     #aa-nav,#aa-install,#aa-splash{display:none}
-    @keyframes aaSplash{0%,70%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
     @keyframes aaPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
     @keyframes aaRipple{to{transform:scale(3.2);opacity:0}}
     .aa-ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:aaRipple .55s ease-out forwards}
+    /* Açılış perdesi: ilk ekran (giriş, karşılama ya da ana sayfa) son hâlini alana kadar html.bekle durur; yarım sayfa görünüp kaymaz */
+    html.bekle #aa-splash{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#064e3b,#0f766e);color:#fff}
+    html.bekle :is(#welcome-screen,#aa-nav,#app-menu,#theme-controls-dock),html.tam-on #welcome-screen{visibility:hidden!important}
+    #aa-splash .lg{min-width:96px;height:112px;padding:0 34px;border-radius:30px;background:#fff;color:#065f46;display:flex;align-items:center;justify-content:center;
+      font:700 58px/1.6 'Amiri',serif;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:aaPop .5s cubic-bezier(.2,.9,.3,1.3)}
+    #aa-splash b{font:800 22px/1 Inter,system-ui,sans-serif;letter-spacing:.3px}
+    #aa-splash span{font:600 12px Inter,system-ui,sans-serif;opacity:.75}
     @media (max-width:767px),(display-mode:standalone){
       html,body{overscroll-behavior-y:none}
       button,[role=button],.cursor-pointer{-webkit-user-select:none;user-select:none;position:relative;overflow:hidden}
-      #aa-splash{display:flex;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-        background:linear-gradient(160deg,#064e3b,#0f766e);color:#fff;animation:aaSplash 1.2s ease forwards;pointer-events:none}
-      #aa-splash .lg{min-width:96px;height:112px;padding:0 34px;border-radius:30px;background:#fff;color:#065f46;display:flex;align-items:center;justify-content:center;
-        font:700 58px/1.6 'Amiri',serif;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:aaPop .5s cubic-bezier(.2,.9,.3,1.3)}
-      #aa-splash b{font:800 22px/1 Inter,system-ui,sans-serif;letter-spacing:.3px}
-      #aa-splash span{font:600 12px Inter,system-ui,sans-serif;opacity:.75}
     }
     @media (max-width:767px){
       /* Mobilde yoğun bulanıklaştırma (backdrop-filter) kapalı: kaydırma ve geçişler daha akıcı */
@@ -806,7 +806,17 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
 </head>
 <body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
   <div id="aa-splash" aria-hidden="true"><div class="lg" dir="rtl">نَصَرَ</div><b>Nasara</b><span>Sîga Avı • Arapça Sarf Platformu</span></div>
-  <script>(function(){function h(){var e=document.getElementById('aa-splash');if(e&&e.parentNode)e.parentNode.removeChild(e)}window.__noSplash=h;setTimeout(h,1500);document.addEventListener('touchstart',h,{once:true,passive:true});document.addEventListener('pointerdown',h,{once:true});document.addEventListener('DOMContentLoaded',function(){setTimeout(h,1800)})})();</script>
+  <script>
+  // Perdeyi kaldıran tek yer. __noSplash: karşılama/kaldığın yer hazır; sayfa inmeden çağrılırsa yalnız __ilkEkran (tema betiğinin sonu) ya da sayfanın bitmesi kaldırır.
+  (function () {
+    var R = document.documentElement, indi = false; R.classList.add('bekle');
+    function kaldir() { R.classList.remove('bekle'); var e = document.getElementById('aa-splash'); if (e) e.remove(); }
+    window.__noSplash = function () { if (indi) kaldir(); };
+    window.__ilkEkran = function () { if (document.getElementById('lnc-ov')) requestAnimationFrame(kaldir); };
+    document.addEventListener('DOMContentLoaded', function () { indi = true; setTimeout(kaldir, 200); }); // giriş kapısı ve tema yerleşsin
+    setTimeout(kaldir, 8000); // bağlantı takılırsa perdede kalınmaz
+  })();
+  </script>
 
   <!-- ========================================================= -->
   <!-- 0. KARŞILAMA / GİRİŞ EKRANI                               -->
@@ -13452,9 +13462,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.24-11';
+    const APP_VERSION = '2026.12.25-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.25-1', d: '2026-12-25', t: 'Daha düzgün açılış', items: ['🚪 Uygulama açılırken ekran artık kaymıyor: ilk ekran hazır olunca bir kerede gelir', '📶 İnternet çok yavaşsa uygulama beklemeden telefonundaki kayıtlı sürümle açılır'] },
       { v: '2026.12.24-11', d: '2026-12-24', t: 'Sancak Fethi (Bireysel + Takımlı + Canlı Oyun)', items: ['⚔️ Yeni oyun: 15 bölgelik haritada kaleni kur, sayı tahminiyle toprak kazan, soru bilerek rakip sancaklara sefere çık', '🏰 Rakip kalenin 3 burcunu yıkan bütün topraklarını alır', '🤺 Botlara karşı tek başına: Acemi Sipahi, Usta Akıncı ya da Başyeniçeri; doğruların profiline puan yazar', '👥 Aynı cihazda 2 veya 3 takım: sırayla gizli cevap ya da akıllı tahtada aynı anda dokunuş', '📱 Telefonlarla canlı oda: sancağının yarısı bilirse kazanırsınız, kaptanlık her seçimde başka arkadaşa geçer', '🎡 Arkadaş Odası’ndan da kurulur'] },
       { v: '2026.12.24-10', d: '2026-12-24', t: 'Market üç boyutlu oldu', items: ['🛍️ Marketteki bütün eşyalar artık üç boyutlu: şapkalar, gözlükler, pelerinler, çerçeveler, rozetler, unvanlar, temalar ve kutular', '🔄 Bir eşyaya dokununca yerinde döner, her yanını görürsün', '🦊 Taktığın şapka, gözlük ve pelerin avatarında da üç boyutlu görünür'] },
       { v: '2026.12.24-9', d: '2026-12-24', t: 'Telafi düzeltmesi, sandık soruları ve düello şartı', items: ['🎯 Zayıf Sîgalar: bazı sîgalarda telafi testi açılmıyordu, düzeltildi. Test artık her sîgayı iki kez sorar; ikisini de bilirsen o sîga listeden hemen çıkar', '🎁 Rütbe sandığından önce bir sandık sorusu gelir: bilirsen ödül 2 katına çıkar, bilemezsen normal ödülünü alırsın', '⚔️ Her düellodan sonra yenisi için 10 soruluk bir testi geçmek gerekir (en az 7 doğru)', '📱 Açılış ekranı yukarı kaydırılınca alttan uygulamanın görünmesi düzeltildi'] },
@@ -18141,6 +18152,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     const it = $('app-menu-anim'); if (it && pref() === 'auto') { const t = '🎞️ Animasyon: Otomatik (' + LV[S.lv] + ')'; if (it.textContent !== t) it.textContent = t; }
   }
   decide(); if (isKv()) job(textures); let dq = 0, dAt = 0; const later = () => { if (dq) return; dq = 1; const run = () => requestAnimationFrame(() => { dq = 0; dAt = performance.now(); dress(); }), w = 150 - (performance.now() - dAt); if (w > 0) setTimeout(run, w); else run(); }; dress(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  if (isKv() && window.__ilkEkran) window.__ilkEkran(); // karşılama ekranı temasını aldı: kalan betikler inerken gösterilir
   function reset() { gen++; sprP = null; sqK = ''; S.shopC = null; S.H = null; document.querySelectorAll('.kv-top,#kvo,.hm2-top>canvas').forEach(e => e.remove()); document.querySelectorAll('#mkt-ov .me>canvas,#mkt-ov .kv-lp').forEach(e => e.remove()); if (!isKv()) { document.querySelectorAll('.kv-duel').forEach(e => e.classList.remove('kv-duel')); document.querySelectorAll('#lnc-ov .lnc-b').forEach(e => { e.style.left = e.style.width = e.style.top = ''; }); document.querySelectorAll('#lnc-ov .kv-logo').forEach(e => e.remove()); return; } job(textures); const y = $('yol-ov'); if (y && y.classList.contains('on') && window.__yol) { y.querySelectorAll('.yl-land').forEach(e => e.remove()); window.__arRoute(); } if (document.querySelector('.kv-duel')) squareBg(); later(); }
   let wasD = night(); new MutationObserver(() => { if (night() !== wasD) { wasD = night(); reset(); } }).observe(R, { attributes: true, attributeFilter: ['class'] }); let rw = innerWidth, rt; addEventListener('resize', () => { if (innerWidth === rw) return; clearTimeout(rt); rt = setTimeout(() => { rw = innerWidth; reset(); }, 300); });
   addEventListener('deviceorientation', e => { if (e.gamma != null) S.tilt = cl(e.gamma, -28, 28) * .32; });
