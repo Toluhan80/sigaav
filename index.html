@@ -10262,25 +10262,27 @@ precision mediump float;void main(){}`;
   }
   function rrOnJoy(c, m) {
     if (!H || H.phase !== 'rr_minigame') return; const p = players.get(c.__key); if (!p) return; const now = Date.now(); if (now - p.lastJ < 40) return; p.lastJ = now;
-    const dx = +m.dx, dy = +m.dy; if (!isFinite(dx) || !isFinite(dy)) return; RRScene.arenaJoy(p.key, Math.max(-1, Math.min(1, dx)), Math.max(-1, Math.min(1, dy)));
+    const dx = +m.dx, dy = +m.dy; if (!isFinite(dx) || !isFinite(dy)) return; if (Math.hypot(dx, dy) > .1) p.mgMv = 1; RRScene.arenaJoy(p.key, Math.max(-1, Math.min(1, dx)), Math.max(-1, Math.min(1, dy)));
   }
+  const RR_SAFE = .8;
   function rrMini(done) {
     const R = H.rr; R.minis = (R.minis || 0) + 1; const n = R.minis, cnt = Math.max(1, online().length);
     const nz = Math.min(cnt, n === 1 ? 1 : n === 2 ? 2 : 3), caps = [], base = Math.floor(cnt / nz), rem = cnt % nz; for (let i = 0; i < nz; i++) caps.push(base + (i < rem ? 1 : 0));
     const bars = n < 3 ? 0 : (n < 5 ? 1 : 2), sec = 14;
     rrSync(); H.phase = 'rr_minigame'; R.mini = { n, done, sec, t0: Date.now(), okSince: 0, res: null, resAt: 0, caps, bars }; R.lastT = Date.now();
-    players.forEach(p => { p.zoneIn = 0; });
+    players.forEach(p => { p.zoneIn = 0; p.mgMv = 0; });
     RRScene.arenaStart({ caps, bars, spawnY: bars ? .38 : .86 }); bcast({ t: 'rr_phase', phase: 'minigame', sec, zones: caps });
     const f = $('rr-feed'); if (f) f.textContent = '🛡️ Güvenli Bölge Mini Oyunu — yeşil dairelere koşun!';
   }
   function rrMiniTick() {
     const R = H.rr, M = R.mini, now = Date.now(); R.endAt += now - R.lastT; R.lastT = now;     // mini oyun toplam oyun süresinden düşmez
     if (M.res === null) {
-      const info = RRScene.arenaInfo(), el = now - M.t0; let valid = true, any = false;
-      players.forEach(p => { if (!p.conn) return; const z = info.inZone[p.key]; if (z === undefined || z === -2) return; any = true; if (z < 0) { valid = false; p.zoneIn = 0; } else if (!p.zoneIn && info.counts[z] <= info.caps[z]) p.zoneIn = el; else if (info.counts[z] > info.caps[z]) p.zoneIn = 0; });
-      if (info.counts.some((c, i) => c > info.caps[i])) valid = false; if (!any) valid = false;
+      const info = RRScene.arenaInfo(), el = now - M.t0; let nOn = 0, nMv = 0;
+      players.forEach(p => { if (!p.conn) return; const z = info.inZone[p.key]; if (z === undefined || z === -2) return; nOn++; if (p.mgMv || z >= 0) nMv++; if (z < 0) p.zoneIn = 0; else if (!p.zoneIn && info.counts[z] <= info.caps[z]) p.zoneIn = el; else if (info.counts[z] > info.caps[z]) p.zoneIn = 0; });
+      // Tur, sayılan oyuncuların %80'i dairelere sığınca geçilir; dolan dairenin fazlası güvende sayılmaz. 5 sn sonra hiç kıpırdamayan telefonlar sayılmaz (en az sınıfın yarısı hep sayılır)
+      const say = el < 5000 ? nOn : Math.max(nMv, Math.ceil(nOn / 2)), need = Math.max(1, Math.ceil(say * RR_SAFE - 1e-9)), safe = info.counts.reduce((t, c, i) => t + Math.min(c, info.caps[i]), 0), valid = nOn > 0 && safe >= need;
       if (valid) { if (!M.okSince) M.okSince = now; } else M.okSince = 0;
-      const left = M.sec * 1000 - el, f = $('rr-feed'); if (f) f.textContent = '🛡️ Güvenli Bölge — ' + Math.max(0, Math.ceil(left / 1000)) + ' sn' + (M.okSince ? ' · sabit kal!' : '');
+      const left = M.sec * 1000 - el, f = $('rr-feed'); if (f) f.textContent = '🛡️ Güvenli Bölge — ' + Math.max(0, Math.ceil(left / 1000)) + ' sn · güvende ' + safe + ', gereken ' + need + (M.okSince ? ' · sabit kal!' : '');
       if (M.okSince && now - M.okSince >= 1500) return miniResolve(true);
       if (left <= 0) return miniResolve(valid);
     } else if (now >= M.resAt) miniFinish();
@@ -11499,7 +11501,7 @@ precision mediump float;void main(){}`;
     P.mg = { end: Date.now() + sec * 1000 };
     set(pCard(`<div class="text-base font-extrabold text-emerald-800">🏃 Yeşil Güvenli Bölgeye Koş! Kapasite sınırına dikkat et!</div>
       <div class="flex items-center justify-between">${me()}<span class="text-xl font-extrabold">⏱ <span id="mg-t">${sec}</span></span></div>
-      <div class="text-xs font-bold text-stone-600">Bölgeler: ${caps.map(c => '👥 ' + c).join(' · ')}</div>
+      <div class="text-xs font-bold text-stone-600">Bölgeler: ${caps.map(c => '👥 ' + c).join(' · ')}. Ekibin %80’i girince tur geçilir.</div>
       <div class="flex justify-center py-2"><div id="joy" style="touch-action:none;position:relative;width:230px;height:230px;border-radius:50%;border:4px solid #94a3b8;background:rgba(148,163,184,.15);user-select:none;-webkit-user-select:none"><div id="joy-k" style="position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#2563eb);box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none"></div></div></div>
       <div class="text-[11px] text-stone-500">Bilgisayarda ok tuşları veya WASD</div>`));
     const joy = $('joy'), knob = $('joy-k'), RMAX = 70; let cur = { x: 0, y: 0 }, last = { x: 0, y: 0 }, lastAt = 0, active = false, kv = { x: 0, y: 0 }; const keys = new Set();
@@ -13462,9 +13464,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.25-1';
+    const APP_VERSION = '2026.12.26-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.26-1', d: '2026-12-26', t: 'Robot Run Güvenli Bölge', items: ['🛡️ Robot Run: Güvenli Bölge turunda ekibin %80\'i dairelere girince tur geçiliyor', '📵 Telefonunu bırakan oyuncu artık ekibe can kaybettirmiyor'] },
       { v: '2026.12.25-1', d: '2026-12-25', t: 'Daha düzgün açılış', items: ['🚪 Uygulama açılırken ekran artık kaymıyor: ilk ekran hazır olunca bir kerede gelir', '📶 İnternet çok yavaşsa uygulama beklemeden telefonundaki kayıtlı sürümle açılır'] },
       { v: '2026.12.24-11', d: '2026-12-24', t: 'Sancak Fethi (Bireysel + Takımlı + Canlı Oyun)', items: ['⚔️ Yeni oyun: 15 bölgelik haritada kaleni kur, sayı tahminiyle toprak kazan, soru bilerek rakip sancaklara sefere çık', '🏰 Rakip kalenin 3 burcunu yıkan bütün topraklarını alır', '🤺 Botlara karşı tek başına: Acemi Sipahi, Usta Akıncı ya da Başyeniçeri; doğruların profiline puan yazar', '👥 Aynı cihazda 2 veya 3 takım: sırayla gizli cevap ya da akıllı tahtada aynı anda dokunuş', '📱 Telefonlarla canlı oda: sancağının yarısı bilirse kazanırsınız, kaptanlık her seçimde başka arkadaşa geçer', '🎡 Arkadaş Odası’ndan da kurulur'] },
       { v: '2026.12.24-10', d: '2026-12-24', t: 'Market üç boyutlu oldu', items: ['🛍️ Marketteki bütün eşyalar artık üç boyutlu: şapkalar, gözlükler, pelerinler, çerçeveler, rozetler, unvanlar, temalar ve kutular', '🔄 Bir eşyaya dokununca yerinde döner, her yanını görürsün', '🦊 Taktığın şapka, gözlük ve pelerin avatarında da üç boyutlu görünür'] },
