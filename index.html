@@ -13464,9 +13464,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.26-1';
+    const APP_VERSION = '2026.12.27-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.27-1', d: '2026-12-27', t: 'Ad onayı', items: ['Öğretmen, sıralamada bir isme dokunup adını düzeltmesini isteyebilir ya da kaydını silebilir.', 'Adını düzeltmesi istenen öğrenci, yeni adı öğretmen onaylayana kadar sıralamada görünmez.', 'Onaylanan adı öğrenci kendisi değiştiremez.'] },
       { v: '2026.12.26-1', d: '2026-12-26', t: 'Robot Run Güvenli Bölge', items: ['🛡️ Robot Run: Güvenli Bölge turunda ekibin %80\'i dairelere girince tur geçiliyor', '📵 Telefonunu bırakan oyuncu artık ekibe can kaybettirmiyor'] },
       { v: '2026.12.25-1', d: '2026-12-25', t: 'Daha düzgün açılış', items: ['🚪 Uygulama açılırken ekran artık kaymıyor: ilk ekran hazır olunca bir kerede gelir', '📶 İnternet çok yavaşsa uygulama beklemeden telefonundaki kayıtlı sürümle açılır'] },
       { v: '2026.12.24-11', d: '2026-12-24', t: 'Sancak Fethi (Bireysel + Takımlı + Canlı Oyun)', items: ['⚔️ Yeni oyun: 15 bölgelik haritada kaleni kur, sayı tahminiyle toprak kazan, soru bilerek rakip sancaklara sefere çık', '🏰 Rakip kalenin 3 burcunu yıkan bütün topraklarını alır', '🤺 Botlara karşı tek başına: Acemi Sipahi, Usta Akıncı ya da Başyeniçeri; doğruların profiline puan yazar', '👥 Aynı cihazda 2 veya 3 takım: sırayla gizli cevap ya da akıllı tahtada aynı anda dokunuş', '📱 Telefonlarla canlı oda: sancağının yarısı bilirse kazanırsınız, kaptanlık her seçimde başka arkadaşa geçer', '🎡 Arkadaş Odası’ndan da kurulur'] },
@@ -13852,17 +13853,19 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const label = c => { try { const n = window.__sigaName && window.__sigaName.get(c); if (n && localStorage.getItem('siga_lb_name_ok_' + c) === '1') return n; } catch (e) {} return 'İsimsiz oyuncu'; };
     function dayStreak() { try { if (typeof window.__streakDays === 'function') return window.__streakDays(); } catch (e) {} return 0; }
     let pushT = null, noLook = false;
+    window.__adDurum = c => { try { const o = JSON.parse(localStorage.getItem('siga_fl_ad_' + c) || 'null'); return o && (o.k === 'name' || o.k === 'ok') ? o : null; } catch (e) { return null; } };
     function lbPush() {
       clearTimeout(pushT); pushT = setTimeout(async () => {
         const c = codeNow(), f = FB(); if (!c || !f || !f.apiKey || sessionStorage.getItem('siga_role') === 'admin') return;
-        const d = roll(lbLoad()); wr(LBK(), d); const id = await sha(c);
+        const d = roll(lbLoad()); wr(LBK(), d); const ad = window.__adDurum(c); if (ad && ad.k === 'name') return; // onaylı ad yokken sıralamaya yazılmaz
+        const id = await sha(c);
         const I = v => ({ integerValue: String(Math.max(0, Math.min(10000000, Math.round(+v || 0)))) }), S = v => ({ stringValue: String(v).slice(0, 40) });
-        const body = { fields: { lbl: S(label(c)), w: I(d.w), wk: S(d.wk), m: I(d.m), mo: S(d.mo), pw: I(d.pw), best: I(d.best), ds: I(dayStreak()), tot: I((userProfile && userProfile.totalScore) || 0), rk: S(getLevelInfo((userProfile && userProfile.totalScore) || 0).label), t: { integerValue: String(Date.now()) } } };
+        const body = { fields: { lbl: S(ad ? ad.nm : label(c)), w: I(d.w), wk: S(d.wk), m: I(d.m), mo: S(d.mo), pw: I(d.pw), best: I(d.best), ds: I(dayStreak()), tot: I((userProfile && userProfile.totalScore) || 0), rk: S(getLevelInfo((userProfile && userProfile.totalScore) || 0).label), t: { integerValue: String(Date.now()) } } };
         const put = () => fetch(lbUrl(id) + '?key=' + f.apiKey, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         if (window.__mkt && !noLook) { const a = $('skin-av'); body.fields.av = { stringValue: ((a && a.dataset.av) || '🌱').slice(0, 8) }; body.fields.x = S(window.__mkt.look()); }
         // yeni alanlar kurallarda yoksa (403) sıralama durmasın: onlarsız yaz
         const nf = window.__news && window.__news.fields(); if (nf) Object.assign(body.fields, nf);
-        try { let r = await put(); if (r.status === 403 && body.fields.ev) { delete body.fields.ev; delete body.fields.et; r = await put(); } if (r.status === 403 && body.fields.x) { delete body.fields.av; delete body.fields.x; const r2 = await put(); if (r2.ok) noLook = true; } } catch (e) {}
+        try { let r = await put(); if (r.status === 403 && body.fields.ev) { delete body.fields.ev; delete body.fields.et; r = await put(); } if (r.status === 403 && body.fields.x) { delete body.fields.av; delete body.fields.x; const r2 = await put(); if (r2.ok) noLook = true; else r = r2; } if (r.status === 403 && window.__flagPull) window.__flagPull(); } catch (e) {}
       }, 1200);
     }
     window.__lbPush = lbPush; window.__lbId = sha; window.__lbLabel = label;
@@ -13965,7 +13968,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       }
     }
     // Sıralamadaki kişinin profili: yalnızca sıralamada zaten herkese açık olan bilgilerden kurulur
-    function whoOpen(x, place, per, me) {
+    function whoOpen(x, place, per, me, bitti) {
       if (me && window.__prof) { document.querySelectorAll('.nt-ov').forEach(e => { if (e.querySelector('.lb-card')) e.remove(); }); return window.__prof.open(); }
       const L = window.__lookOf ? window.__lookOf(x.x) : {}, nf = n => (+n || 0).toLocaleString('tr-TR'), wk = x.wk === isoWeek() ? x.w : 0, mo = x.mo === monthKey() ? x.m : 0, B = badges(x);
       const t = (a, b) => `<div style="padding:10px;border-radius:14px;background:rgba(120,113,108,.1);text-align:left"><div style="font-size:12px;font-weight:700;opacity:.8">${a}</div><b style="font-size:17px;font-weight:900">${b}</b></div>`;
@@ -13974,7 +13977,18 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         ${B.length ? '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">' + B.map(b => '<div style="padding:9px 12px;border-radius:12px;background:#fef3c7;color:#78350f;font-size:13px;font-weight:800;text-align:left">' + b[0] + ' ' + esc(b[1]) + '</div>').join('') + '</div>' : ''}
         <button type="button" data-close style="display:block;width:100%;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Kapat</button></div>`);
       ov.querySelector('[data-close]').onclick = () => ov.remove();
+      if (yonetici() && window.__adAd) { // yalnız öğretmende: ad düzelttirme ve kayıt silme
+        const k = document.createElement('div'); k.id = 'lb-adm'; k.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-bottom:8px';
+        const dg = (yazi, renk) => `<button type="button" style="display:block;width:100%;padding:12px;border-radius:14px;font-weight:800;background:${renk};color:#fff">${yazi}</button>`;
+        const ciz = sor => {
+          k.innerHTML = sor ? `<p style="font-size:13px;font-weight:700;line-height:1.45;color:#be123c">${esc(x.lbl)} silinsin mi? Puanı, Dirhemleri, test sonuçları ve yedeği kalıcı silinir. Geri alınamaz.</p>` + dg('Evet, sil', '#be123c') + dg('Vazgeç', '#57534e') : dg('📛 Adını düzelttir', '#b45309') + dg('🗑️ Kaydını sil', '#be123c');
+          const b = k.querySelectorAll('button'), yap = async tur => { b.forEach(e => e.disabled = true); try { await window.__adAd.yap(x.id, tur, x.lbl); if (window.showToast) window.showToast(tur === 'del' ? '🗑️ Kayıt silindi.' : '📛 Sıralamadan kaldırıldı. Yeni adını onaylayınca görünecek.'); ov.remove(); bitti && bitti(x.id); } catch (e) { b.forEach(q => q.disabled = false); if (window.showToast) window.showToast('⚠️ ' + e.message); } };
+          if (sor) { b[0].onclick = () => yap('del'); b[1].onclick = () => ciz(false); } else { b[0].onclick = () => yap('name'); b[1].onclick = () => ciz(true); }
+        };
+        ciz(false); const kapat = ov.querySelector('[data-close]'); kapat.parentNode.insertBefore(k, kapat);
+      }
     }
+    const yonetici = () => { try { return sessionStorage.getItem('siga_role') === 'admin'; } catch (e) { return false; } };
     // İçeriği sonradan dolan pencerelerde (Sıralama, Fikir verenler) üstteki ✕ her zaman durur
     function carpiKoy(ov) {
       const card = ov.firstChild; if (!card || card.querySelector('.nt-xtop')) return;
@@ -13988,12 +14002,14 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const card = ov.querySelector('.nt-card'); card.classList.add('lb-card'); carpiKoy(ov);
       const myId = codeNow() ? await sha(codeNow()) : '';
       lbPush();
+      const bekle = yonetici() && window.__adAd ? window.__adAd.bekleyen().catch(e => { console.warn(e); return []; }) : null;
       let rows; try { rows = await lbFetch(); } catch (e) { card.innerHTML = `<div style="text-align:center"><div style="font-size:34px">📡</div><p style="font-weight:800;margin:8px 0">${esc(e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message)}</p><button type="button" data-close style="padding:11px 18px;border-radius:12px;background:#f5f5f4;font-weight:800">Kapat</button></div>`; card.querySelector('[data-close]').onclick = () => ov.remove(); carpiKoy(ov); return; }
-      let firstDraw = true;
+      let firstDraw = true, onay = [];
       const TABS = [['w', 'Bu hafta'], ['m', 'Bu ay'], ['t', 'Tüm zamanlar']];
       const draw = () => {
         const wk = isoWeek(), mo = monthKey(), val = x => tab === 'w' ? (x.wk === wk ? x.w : 0) : tab === 'm' ? (x.mo === mo ? x.m : 0) : x.tot;
-        const list = rows.map(x => Object.assign({}, x, { v: val(x) })).filter(x => x.v > 0 && (x.lbl !== 'İsimsiz oyuncu' || x.id === myId)).sort((a, b) => b.v - a.v);
+        const benimAd = codeNow() ? window.__adDurum(codeNow()) : null, gizli = !!benimAd && benimAd.k === 'name';
+        const list = rows.map(x => Object.assign({}, x, { v: val(x) })).filter(x => x.v > 0 && (x.lbl !== 'İsimsiz oyuncu' || x.id === myId) && !(gizli && x.id === myId)).sort((a, b) => b.v - a.v);
         const myIdx = list.findIndex(x => x.id === myId), top = list[0] ? list[0].v : 1;
         const trendH = x => { const t = trend(x, tab); return t.includes('🔥') ? '<span class="lb-fire" title="Bu hafta çok iyi gidiyor">🔥</span>' : t.includes('🔻') ? '<span class="lb-down" title="Geçen haftaya göre düşüşte">🔻</span>' : ''; };
         const badgeH = (x, d) => badges(x).map((b, k) => `<span class="lb-badge" style="animation-delay:${d + .15 * k}s" title="${esc(b[1])}">${b[0]}</span>`).join('');
@@ -14014,19 +14030,21 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
             <b style="font-size:15px" data-cu="${x.v}" data-cd="${d + .15}">0</b></div>`;
         let mine = '';
         if (myIdx >= 0) { const above = list[myIdx - 1]; mine = `<div class="lb-mine"><span style="font-size:26px">${myIdx < 3 ? ['🥇', '🥈', '🥉'][myIdx] : '🎯'}</span><div style="flex:1"><div style="font-size:12px;opacity:.9">Senin sıran</div><b>${myIdx + 1}.</b> <span style="font-size:13px;font-weight:700">/ ${list.length} · <span data-cu="${list[myIdx].v}" data-cd=".4">0</span> puan</span></div><div style="text-align:right;font-size:12px;font-weight:800;max-width:9rem">${above ? '⬆️ Bir üst sıraya<br><b style="font-size:15px">' + (above.v - list[myIdx].v + 1).toLocaleString('tr-TR') + '</b> puan' : '👑 Zirvedesin!'}</div></div>`; }
+        else if (gizli && !yonetici()) mine = '<div class="nt-sub" style="text-align:center;font-size:13px;font-weight:700;color:#b45309;margin-bottom:8px">⏳ Adın öğretmen onayı bekliyor. Onaylanınca sıralamada görünürsün.</div>';
         else if (codeNow()) mine = '<div class="nt-sub" style="text-align:center;font-size:12px;color:#78716c;margin-bottom:8px">Bu dönemde henüz puanın yok. Bir test çöz, listeye gir! 🚀</div>';
         const ti = TABS.findIndex(t => t[0] === tab);
         card.innerHTML = `<div style="text-align:center"><div class="lb-trophy">🏆</div><h2 class="lb-title">Sıralama</h2></div>
           <div class="lb-tabs"><span class="lb-pill" style="transform:translateX(${ti * 100}%)"></span>${TABS.map(t => `<button type="button" data-tab="${t[0]}" class="${tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
-          <div class="lb-body">${mine}${podium}
+          <div class="lb-body">${onay.length ? '<div id="lb-onay" style="margin-bottom:10px;padding:10px;border-radius:14px;background:#fef3c7;color:#78350f;text-align:left"><b style="font-size:13px;font-weight:900">📛 Onay bekleyen adlar (' + onay.length + ')</b>' + onay.map(o => `<div style="margin-top:8px"><div style="font-weight:900;overflow-wrap:anywhere">${esc(o.name)}</div><div style="font-size:12px">Eski adı: ${esc(o.eski)}</div><div style="display:flex;gap:6px;margin-top:5px"><button type="button" data-ok="${esc(o.id)}" style="flex:1;padding:9px;border-radius:10px;background:#047857;color:#fff;font-weight:800">✅ Onayla</button><button type="button" data-red="${esc(o.id)}" style="flex:1;padding:9px;border-radius:10px;background:#78716c;color:#fff;font-weight:800">↩️ Reddet</button></div></div>`).join('') + '</div>' : ''}${mine}${podium}
           ${rest.map((x, k) => rowH(x, k + 3, Math.min(1.6, .9 + k * .05))).join('')}
           ${myIdx >= 50 ? '<div style="text-align:center;margin:4px 0">⋮</div>' + rowH(list[myIdx], myIdx, .9) : ''}
           ${!list.length ? '<div style="text-align:center;padding:20px 0"><div style="font-size:40px" class="lb-fire">🌱</div><p class="nt-sub" style="color:#78716c;font-size:13px;font-weight:700">Bu dönemde henüz kimse puan almadı.<br>İlk sen ol!</p></div>' : ''}
           <div class="nt-sub" style="font-size:11px;color:#78716c;margin-top:12px;line-height:1.5">👤 Profilini görmek için arkadaşına dokun · 🔥 bu hafta çok iyi gidiyor · 🔻 geçen haftaya göre düşüşte · 🥉🥈🥇 10/20/30+ doğru seri · 🗓️ 7+ gün aralıksız.</div></div>
           <button type="button" data-close style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Kapat</button>`;
-        card.querySelectorAll('[data-who]').forEach(b => { const go = () => { const i = list.findIndex(x => x.id === b.dataset.who); if (i >= 0) whoOpen(list[i], i + 1, TABS[ti][1], b.dataset.who === myId); }; b.onclick = go; b.onkeydown = e => { if (e.key === 'Enter') go(); }; });
+        card.querySelectorAll('[data-who]').forEach(b => { const go = () => { const i = list.findIndex(x => x.id === b.dataset.who); if (i >= 0) whoOpen(list[i], i + 1, TABS[ti][1], b.dataset.who === myId, id => { rows = rows.filter(x => x.id !== id); draw(); }); }; b.onclick = go; b.onkeydown = e => { if (e.key === 'Enter') go(); }; });
         card.querySelectorAll('[data-cu]').forEach(el => countUp(el, +el.dataset.cu, 1100, (+el.dataset.cd || 0) * 1000));
         setTimeout(() => card.querySelectorAll('.lb-row').forEach(r => { const f = r.querySelector('.lb-fill'); if (f) f.style.width = r.dataset.w + '%'; }), 250);
+        card.querySelectorAll('[data-ok],[data-red]').forEach(b => b.onclick = async () => { const id = b.dataset.ok || b.dataset.red, o = onay.find(q => q.id === id); b.disabled = true; try { await window.__adAd.yap(id, b.dataset.ok ? 'ok' : 'red', o.name); onay = onay.filter(q => q.id !== id); if (window.showToast) window.showToast(b.dataset.ok ? '✅ Onaylandı. Öğrenci uygulamayı açınca görünecek.' : '↩️ Reddedildi, yeniden yazacak.'); } catch (e) { if (window.showToast) window.showToast('⚠️ ' + e.message); } draw(); });
         const pill = card.querySelector('.lb-pill');
         card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === tab) return; const ni = TABS.findIndex(t => t[0] === b.dataset.tab); pill.style.transform = `translateX(${ni * 100}%)`; card.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); tab = b.dataset.tab; setTimeout(draw, 220); });
         card.querySelector('[data-close]').onclick = () => ov.remove(); carpiKoy(ov);
@@ -14036,6 +14054,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         firstDraw = false;
       };
       draw();
+      if (bekle) bekle.then(l => { if (l.length && ov.isConnected) { onay = l; draw(); } });
     }
     window.openLeaderboard = lbOpen;
     // ---- En çok katkıda bulunanlar: önce uygulamaya giren fikir, sonra derecelerin toplamı ----
@@ -14194,6 +14213,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const chgKey = c => 'siga_ad_degisti_' + c, CHG = 7 * 864e5;
     window.__nameEdit = () => { // profilden isteyerek değiştirme: haftada bir
       const c = codeNow(); if (!c || role() !== 'member') return; let t = 0; try { t = +localStorage.getItem(chgKey(c)) || 0; } catch (e) {}
+      const ad = window.__adDurum(c); if (ad) { if (window.showToast) window.showToast(ad.k === 'ok' ? '🔒 Adını öğretmenin onayladı. Değiştirmek için öğretmenine söyle.' : '⏳ Adın öğretmen onayı bekliyor.'); return; }
       const k = Math.ceil((t + CHG - Date.now()) / 864e5); if (t && k > 0) { if (window.showToast) window.showToast('⏳ Adını yeni değiştirdin. ' + k + ' gün sonra yeniden değiştirebilirsin.'); return; }
       askName(window.__sigaName.get(c), null, true);
     };
@@ -14208,7 +14228,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <button id="rs-name-go" type="button" style="display:block;width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:900;font-size:16px">Kaydet</button>${ed ? '<button id="rs-name-no" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:14px;background:#f5f5f4;color:#1c1917;font-weight:800">Vazgeç</button>' : ''}
         <p style="font-size:12px;line-height:1.45;margin:10px 0 0;opacity:.8">Adın sıralamada ve aktif kişiler listesinde diğer öğrencilere de görünür.</p></div>`;
       document.body.appendChild(ov); if (bad) $('rs-name-in').value = bad;
-      const go = () => { const v = $('rs-name-in').value, er = nameErr(v) || (fl && plain(nameTidy(v)) === plain(bad) ? 'Öğretmenin bu adı kabul etmedi, gerçek adını yaz.' : ''); if (er) { $('rs-name-err').textContent = er; return; } const n = nameTidy(v), c = codeNow(); if (ed && n === bad) return ov.remove(); mark(c); if (fl) flDone(c, fl.t); window.__sigaName.set(c, n); if (ed) try { localStorage.setItem(chgKey(c), String(Date.now())); } catch (e) {} ov.remove(); if (ed) document.dispatchEvent(new Event('siga:ad')); if (window.showToast) window.showToast(ed ? '✅ Adın değişti: ' + n : '✅ Teşekkürler, ' + n.split(' ')[0] + '!'); };
+      const go = () => { const v = $('rs-name-in').value, er = nameErr(v) || (fl && plain(nameTidy(v)) === plain(bad) ? 'Öğretmenin bu adı kabul etmedi, gerçek adını yaz.' : ''); if (er) { $('rs-name-err').textContent = er; return; } const n = nameTidy(v), c = codeNow(); if (ed && n === bad) return ov.remove(); mark(c); if (fl) flDone(c, fl.t); window.__sigaName.set(c, n); if (ed) try { localStorage.setItem(chgKey(c), String(Date.now())); } catch (e) {} ov.remove(); if (ed) document.dispatchEvent(new Event('siga:ad')); if (window.showToast) window.showToast(ed ? '✅ Adın değişti: ' + n : fl ? '✅ Adın öğretmenine gönderildi. Onaylayınca sıralamada görünürsün.' : '✅ Teşekkürler, ' + n.split(' ')[0] + '!'); };
       if (ed) $('rs-name-no').onclick = () => ov.remove();
       $('rs-name-go').onclick = go; $('rs-name-in').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('rs-name-in') && $('rs-name-in').focus(), 80);
     }
@@ -14228,13 +14248,21 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const f = FB(); if (!f || !f.apiKey || !navigator.onLine) return null;
       try { const r = await fetch(BASE() + '/flags/' + await sha(c) + '?key=' + f.apiKey, { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j && j.fields ? val(j.fields) : null; } catch (e) { return null; }
     }
-    window.__flagGet = flagGet;
+    window.__flagGet = flagGet; window.__flagPull = () => flagPull(true);
     async function flagPull(force) {
       const c = codeNow(); if (!c || role() !== 'member' || document.visibilityState === 'hidden' || (!force && Date.now() - flAt < 240000)) return; flAt = Date.now();
       const x = await flagGet(c); if (codeNow() !== c) return;
       let done = 0; try { done = +localStorage.getItem(flKey(c)) || 0; } catch (e) {}
       FL = x && (x.k === 'del' || (x.k === 'name' && x.t > done)) ? Object.assign(x, { c }) : null;
-      if (FL && FL.k === 'name' && plain(window.__sigaName.get(c)) !== plain(FL.nm)) flDone(c, FL.t); // adını zaten değiştirmiş
+      if (FL && FL.k === 'name' && window.__sigaName.get(c) && plain(window.__sigaName.get(c)) !== plain(FL.nm)) flDone(c, FL.t); // yeni adını zaten yazmış, onay bekliyor
+      // sıralama durumu: 'name' = onaylı ad yok, sıralamada görünmez • 'ok' = yalnız öğretmenin onayladığı adla görünür
+      if (x && (x.k === 'name' || x.k === 'ok')) {
+        const yeni = JSON.stringify({ k: x.k, nm: x.nm }), once = localStorage.getItem('siga_fl_ad_' + c);
+        if (yeni !== once) {
+          try { localStorage.setItem('siga_fl_ad_' + c, yeni); } catch (e) {}
+          if (x.k === 'ok') { mark(c); if (window.__sigaName.get(c) !== x.nm) window.__sigaName.set(c, x.nm); if (once && window.showToast) window.showToast('✅ Öğretmenin adını onayladı: ' + x.nm); try { window.__lbPush && window.__lbPush(); } catch (e) {} }
+        }
+      }
     }
     async function wipe(c) { // bu cihazdan yalnızca bu kodun kayıtları temizlenir
       const id = await sha(c); window.__sigaCode.logout();
@@ -14249,7 +14277,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function nameCheck() {
       const c = codeNow(); if (!c || role() !== 'member' || $('siga-gate') || $('siga-panel') || /katil=/.test(location.hash) || document.querySelector('.nt-ov')) return;
       if (['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'fetih-screen', 'live-screen', 'tablefill-screen'].some(id => { const e = $(id); return e && !e.classList.contains('hidden'); })) return; // oyunun ortasında değil, bitince
-      if (FL && FL.c === c) { if (FL.k === 'del') { FL = null; wipe(c); return; } return askName(window.__sigaName.get(c), FL); }
+      if (FL && FL.c === c) { if (FL.k === 'del') { FL = null; wipe(c); return; } return askName(FL.nm || window.__sigaName.get(c), FL); }
       const n = window.__sigaName.get(c); if (nameErr(n)) return askName(n);
       let ok = false; try { ok = localStorage.getItem(okKey(c)) === '1' && localStorage.getItem(warnKey(c)) === '1'; } catch (e) {} if (!ok) nameWarn(c);
     }
@@ -14485,8 +14513,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     // Ad kontrolü: aynı adı kullananlar ve gerçek ad gibi görünmeyenler
     const twins = s => { const k = plain(nameTidy(s.name || '')); return k ? DATA.students.filter(x => plain(nameTidy(x.name || '')) === k).length : 0; };
-    const nmTag = s => { const f = (P.fl || {})[s.id]; if (f && f.k === 'name') return plain(f.nm) === plain(s.name || '') ? ['amb', 'Düzeltme bekleniyor'] : null; return nameErr(s.name) ? ['red', 'Ad uygun değil'] : twins(s) > 1 ? ['red', 'Aynı ad'] : null; };
-    const RULES = 'Bu işlem için Firestore kurallarını güncellemen gerekiyor (2026.12.22-11 kural dosyası).', whyNot = e => e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : /reddedildi/.test(e.message) ? RULES : e.message;
+    const nmTag = s => { const f = (P.fl || {})[s.id]; if (f && f.k === 'name') return plain(f.nm) === plain(s.name || '') ? ['amb', 'Düzeltme bekleniyor'] : ['red', 'Onay bekliyor']; if (f && f.k === 'ok' && f.nm === s.name) return null; return nameErr(s.name) ? ['red', 'Ad uygun değil'] : twins(s) > 1 ? ['red', 'Aynı ad'] : null; };
+    const RULES = 'Bu işlem için Firestore kurallarını güncellemen gerekiyor (2026.12.27-1 kural dosyası).', whyNot = e => e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : /reddedildi/.test(e.message) ? RULES : e.message;
     async function loadFlags() { const o = {}; let tok = ''; for (let i = 0; i < 10; i++) { const j = await authFetch(BASE() + '/flags?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')); ((j && j.documents) || []).forEach(d => { o[d.name.split('/').pop()] = tidy(val(d.fields), ['k', 'nm'], ['t']); }); tok = (j && j.nextPageToken) || ''; if (!tok) break; } return o; }
     const docN = p => BASE().split('/v1/')[1] + '/' + p, commitA = writes => authFetch(BASE() + ':commit', { method: 'POST', body: JSON.stringify({ writes }) });
     const flagW = (id, k, nm) => ({ update: { name: docN('flags/' + id), fields: { k: S(k), nm: S(nm, 40), t: TS(Date.now()) } } });
@@ -14511,7 +14539,30 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try { await commitA([{ delete: docN('owners/' + sid) }, { delete: docN('owners/' + bid) }]); if (window.showToast) window.showToast('📱 Telefonlar sıfırlandı.'); }
       catch (e) { if (window.showToast) window.showToast('⚠️ ' + whyNot(e)); }
     }
-    async function askFix(s) { await commitA([flagW(s.id, 'name', s.name || '')]); P.fl = Object.assign({}, P.fl, { [s.id]: { k: 'name', nm: s.name || '', t: Date.now() } }); }
+    const flYaz = (id, k, nm) => { P.fl = Object.assign({}, P.fl, { [id]: { k, nm, t: Date.now() } }); };
+    // ad düzelttirme: işaret konur ve sıralama kaydı silinir; öğrenci onaylanana kadar geri yazamaz
+    async function askFix(s) { await commitA([flagW(s.id, 'name', s.name || ''), { delete: docN('leaderboard/' + s.id) }]); flYaz(s.id, 'name', s.name || ''); }
+    const stuGet = async id => { try { const j = await authFetch(BASE() + '/students/' + id); const o = tidy(val(j.fields), ['name', 'code'], []); o.id = id; return o; } catch (e) { if (/404/.test(e.message)) return null; throw e; } };
+    async function adKarar(id, ok, beklenen) { // öğrenci bu arada adını değiştirdiyse onaylanmaz
+      const s = await stuGet(id); if (!s || s.name !== beklenen) throw new Error('Ad bu arada değişmiş. Listeyi yenileyip yeniden bak.');
+      await commitA([flagW(id, ok ? 'ok' : 'name', s.name)]); flYaz(id, ok ? 'ok' : 'name', s.name);
+    }
+    window.__adAd = {
+      async yap(id, tur, ad) {
+        try {
+          if (tur === 'ok' || tur === 'red') return await adKarar(id, tur === 'ok', ad);
+          const s = (await stuGet(id)) || { id, name: ad, code: '' };
+          if (tur === 'name') return await askFix(s);
+          const bos = !DATA; if (bos) DATA = { students: [], results: [] };
+          try { await delStu(s); } finally { if (bos) DATA = null; }
+        } catch (e) { throw new Error(whyNot(e)); }
+      },
+      async bekleyen() {
+        const fl = await loadFlags(), out = [];
+        for (const id of Object.keys(fl)) if (fl[id].k === 'name') { const s = await stuGet(id); if (s && plain(s.name) !== plain(fl[id].nm)) out.push({ id, name: s.name, eski: fl[id].nm }); }
+        return out;
+      }
+    };
     async function delStu(s) {
       const bid = s.code ? await window.__backup.cloudId(s.code) : '', del = p => ({ delete: docN(p) });
       // tek seferde: önce işaret konur ki öğrencinin telefonu kaydı yeniden yükleyemesin
@@ -14531,7 +14582,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function stAct(id, k) {
       const s = DATA && DATA.students.find(x => x.id === id); if (!s || P.act) return; P.act = k; P.ask = ''; const ls = () => { const e = $('ap-list'); if (e) e.innerHTML = stHtml(); };
       P.stMsg = { id, t: k === 'del' ? '⏳ Siliniyor…' : '⏳ Gönderiliyor…' }; ls();
-      try { if (k === 'del') { await delStu(s); P.stMsg = null; if (window.showToast) window.showToast('🗑️ ' + (s.name || 'Öğrenci') + ' silindi.'); } else { await askFix(s); P.stMsg = { id, t: '✅ İstendi. Uygulamayı açınca yeni adını yazmadan devam edemeyecek.' }; } }
+      try { if (k === 'del') { await delStu(s); P.stMsg = null; if (window.showToast) window.showToast('🗑️ ' + (s.name || 'Öğrenci') + ' silindi.'); } else if (k === 'ok' || k === 'red') { await adKarar(id, k === 'ok', s.name); P.stMsg = { id, t: k === 'ok' ? '✅ Onaylandı. Uygulamayı açınca sıralamada görünecek.' : '↩️ Reddedildi, yeniden yazacak.' }; } else { await askFix(s); P.stMsg = { id, t: '✅ İstendi ve sıralamadan kaldırıldı. Yeni adını onaylayana kadar görünmeyecek.' }; } }
       catch (e) { const gone = !DATA.students.includes(s); P.stMsg = gone ? null : { id, t: '⚠️ ' + whyNot(e) }; if (gone && window.showToast) window.showToast('⚠️ Kayıt silindi ama bazı test sonuçları kaldı: ' + whyNot(e)); }
       P.act = ''; if (P.tab === 'stu') draw();
     }
@@ -14572,7 +14623,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         return `<div class="st${on ? ' on' : ''}"><button type="button" data-tg="${esc(s.id)}" aria-expanded="${on}"><span class="t"><span style="overflow-wrap:anywhere;min-width:0">${esc(s.name || '(adsız)')}</span>${pcTag(p)}</span><small${idle(s) ? ' class="old"' : ''}>${(s.tot || 0).toLocaleString('tr-TR')} puan • ${s.n || 0} test • ${ago(s.last)}</small>${nt ? `<span class="tag ${nt[0]}" style="display:inline-block;margin-top:6px">📛 ${nt[1]}</span>` : ''}<div class="bar"><i style="width:${p}%;background:${pc(p)}"></i></div></button>` +
           (on ? `<div class="mr"><small>${esc(s.code || '')} • ${esc(s.rk || '')}</small><div style="margin-top:6px">⏱️ ${s.tm ? 'Bugün ' + window.__time.fmt(s.tm.today) + ' • Son 7 gün ' + window.__time.fmt(s.tm.week) + ' • Toplam ' + window.__time.fmt(s.tm.total) : 'Süre bilgisi henüz yok'}</div><div style="margin-top:6px">${wl.length ? 'Zayıf: ' + wl.slice(0, 3).map(w => esc(w.s)).join(', ') : 'Kayıtlı zayıf sîgası yok.'}</div><div class="two"><button type="button" class="btn" data-hw="${esc(s.id)}"${wl.length ? '' : ' disabled'}>🎯 Görev hazırla</button><button type="button" class="btn w" data-dt="${esc(s.id)}">Ayrıntılar</button></div>` +
             (P.ask === s.id ? `<div class="cd" role="alert" style="margin-top:8px"><b class="old">${esc(s.name || '(adsız)')} silinsin mi?</b><p style="margin:4px 0 0;font-weight:600;line-height:1.45">Puanı, rütbesi, Dirhemleri, yıldızları, test sonuçları ve bulut yedeği kalıcı olarak silinir. Kodu bir daha çalışmaz. <b>Geri alınamaz.</b></p><div class="two"><button type="button" class="btn w" data-dno="1">Vazgeç</button><button type="button" class="btn" data-dyes="${id}" style="background:#be123c!important;border-color:#be123c;color:#fff!important">Evet, sil</button></div></div>`
-              : `<div class="two" style="margin-top:8px"><button type="button" class="btn w" data-fix="${id}"${P.act || (nt && nt[0] === 'amb') ? ' disabled' : ''}>📛 Adını düzeltmesini iste</button><button type="button" class="btn w" data-dask="${id}"${P.act ? ' disabled' : ''}><span class="old">🗑️ Kaydını sil</span></button></div><button type="button" class="btn w" data-dev="${id}" style="margin-top:8px">📱 Kayıtlı telefonları sıfırla</button>`) +
+              : (nt && nt[1] === 'Onay bekliyor' ? `<div class="two" style="margin-top:8px"><button type="button" class="btn" data-adok="${id}"${P.act ? ' disabled' : ''}>✅ Adı onayla</button><button type="button" class="btn w" data-adred="${id}"${P.act ? ' disabled' : ''}>↩️ Reddet</button></div>` : '') + `<div class="two" style="margin-top:8px"><button type="button" class="btn w" data-fix="${id}"${P.act || (nt && (nt[0] === 'amb' || nt[1] === 'Onay bekliyor')) ? ' disabled' : ''}>📛 Adını düzeltmesini iste</button><button type="button" class="btn w" data-dask="${id}"${P.act ? ' disabled' : ''}><span class="old">🗑️ Kaydını sil</span></button></div><button type="button" class="btn w" data-dev="${id}" style="margin-top:8px">📱 Kayıtlı telefonları sıfırla</button>`) +
             (ms ? `<p role="status" style="margin:8px 0 0">${esc(ms)}</p>` : '') + '</div>' : '') + '</div>'; }).join('') || '<div class="cd" style="text-align:center;font-weight:700;font-size:14px">Bu ölçüte uyan öğrenci yok.</div>';
     }
     function vStu() {
@@ -14727,7 +14778,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (d.f) { P.filt = d.f; return draw(); }
         if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
         if (d.jok) return joinAct(d.jok, true); if (d.jno) return joinAct(d.jno, false); if (d.dev) return resetDev(d.dev);
-        if (d.fix) return stAct(d.fix, 'name'); if (d.dyes) return stAct(d.dyes, 'del');
+        if (d.fix) return stAct(d.fix, 'name'); if (d.dyes) return stAct(d.dyes, 'del'); if (d.adok) return stAct(d.adok, 'ok'); if (d.adred) return stAct(d.adred, 'red');
         if (d.dask || d.dno) { P.ask = d.dask || ''; P.stMsg = null; $('ap-list').innerHTML = stHtml(); return; }
         if (d.st) { P.openSt = d.st; P.filt = 'need'; query = ''; pTab('stu'); const el = document.querySelector('#ap-list .st.on'); if (el) el.scrollIntoView({ block: 'center' }); return; }
         if (d.dt) return detail(d.dt);
