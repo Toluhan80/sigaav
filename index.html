@@ -11591,7 +11591,7 @@ precision mediump float;void main(){}`;
     clearInterval(pTimer); if (kind === 'end' || kind === 'lost' || kind === 'wait') { try { clearOverlays(); } catch (e) {} clearTimeout(rrNextT); clearInterval(holdT); holdT = null; stopJoy(); }
     if (kind === 'wait') {
       set(pCard(`<div class="text-5xl">⏳</div>${me()}<h2 class="text-xl font-extrabold">Oyuna katıldın!</h2><p class="text-sm text-stone-600">Öğretmenin başlatınca soru gelecek.</p>${P && P.game === 'rr' ? rrAvatars() : ''}`));
-      document.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { const a = +b.dataset.av; P.av = a; P.color = AV[a][2]; try { conn.send({ t: 'avatar', avatar: a }); } catch (e) {} pView('wait'); });
+      document.querySelectorAll('.cn-kah [data-av]').forEach(b => b.onclick = () => { if (!P) return; const a = +b.dataset.av; P.av = a; P.color = AV[a][2]; try { conn.send({ t: 'avatar', avatar: a }); } catch (e) {} pView('wait'); });
     }
     else if (kind === 'lost') { set(pCard(`<div class="text-5xl">📡</div><h2 class="text-xl font-extrabold">Bağlantı koptu</h2>${btn('lp-re', 'Yeniden bağlan')}`)); $('lp-re').onclick = () => connectTo(lastPin); }
     else if (kind === 'q') {
@@ -13514,9 +13514,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.28-3';
+    const APP_VERSION = '2026.12.28-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.28-4', d: '2026-12-28', t: 'Profil düğmesi düzeltmesi', items: ['👤 Canlı oyuna katıldıktan sonra profil simgesine dokununca bir şey açılmıyordu, düzeltildi'] },
       { v: '2026.12.28-3', d: '2026-12-28', t: '3 Canlı’da yeni puan kuralı', items: ['❤️ 3 Canlı Oyun’da bir soru en çok 20 puan eder; hızlı süre seçmek puanı artırmaz', '📅 Bu oyundan günde en çok 1.500 puan alınır. Doldurunca puansız oynamaya devam edebilirsin', '💾 Bugüne kadar kazandığın puanlar aynen duruyor', '🚪 Uygulama açılırken Nasara yazısı artık çıkmıyor, doğrudan ana menü geliyor'] },
       { v: '2026.12.28-2', d: '2026-12-28', t: 'Bozkır’ın kartalı', items: ['🦅 Bozkır haritasında kartal daha sık geçiyor', '✨ Animasyon ayarı “Tam” iken telefonun hareketleri kapalı olsa da harita canlanır'] },
       { v: '2026.12.28-1', d: '2026-12-28', t: 'Yepyeni Sîga Avı', items: ['🗺️ Yedi dünya geldi: her birinin kahramanı, haritası ve eşyaları ayrı. Orman ücretsiz, diğerleri Market’te', '💾 Puanın, rütben, yıldızların ve test geçmişin aynen duruyor', '🪙 Eski kostüm, arayüz ve diğer eşyalara ödediğin Dirhemin tamamı hesabına geri döndü', '🎯 Günün Avı ve Günlük Fermanlar: her gün yeni sorular, görevler ve sandık', '🔥 Üst üste doğru yaptıkça puanın 1,5 ya da 2 katına çıkar', '📖 Emsile Kitabı ve bütün çalışmalar kahramanının kuşağındaki defterde'] },
@@ -14400,12 +14401,16 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     window.addEventListener('online', () => { flush(); pushSummary(); });
 
     // ---------- HATA KAYDI (öğrenci cihazından → errors; yalnızca yönetici okur) ----------
+    // Uygulama içi tarayıcıların (WhatsApp, Instagram gibi) sayfaya eklediği kodun hataları: bize ait değildir, oyunu etkilemez
+    const YABANCI = /Java object is gone|WebViewJavascriptBridge/i;
+    // Nedeni giderilen hataların eski sürümlerden kalan kayıtları panelde gösterilmez; yeni sürümde yine olursa görünür
+    const DUZELEN = [[/Cannot set properties of null \(setting 'av'\)/, '2026.12.28-4']], sNo = v => String(v || '').split(/[.-]/).reduce((a, x) => a * 1000 + (+x || 0), 0);
     const ERR_SEEN = new Set(); let errSent = 0;
     function logErr(msg, src) {
       try {
         const f = FB(); if (!f || !f.apiKey || role() === 'admin' || !navigator.onLine) return;
         msg = String(msg || '').replace(/\s+/g, ' ').slice(0, 200); src = String(src || '').slice(0, 120);
-        if (!msg || /^script error\.?$/i.test(msg) || /ResizeObserver loop/i.test(msg) || /extension:\/\//i.test(src)) return;
+        if (!msg || /^script error\.?$/i.test(msg) || /ResizeObserver loop/i.test(msg) || /extension:\/\//i.test(src) || YABANCI.test(msg)) return;
         if (ERR_SEEN.has(msg) || errSent >= 5) return; ERR_SEEN.add(msg); errSent++;
         const scr = (document.querySelector('[id$="-screen"]:not(.hidden)') || {}).id || '';
         const ua = (navigator.userAgent.match(/(Edg|OPR|Firefox|Chrome|Safari)\/[\d.]+/) || [''])[0] + ' ' + (/Android/.test(navigator.userAgent) ? 'Android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Windows/.test(navigator.userAgent) ? 'Windows' : /Mac/.test(navigator.userAgent) ? 'Mac' : '');
@@ -14414,7 +14419,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         fetch(BASE() + '/errors?key=' + f.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
       } catch (e) {}
     }
-    window.__errLog = logErr;
+    window.__errLog = logErr; window.__hataSuz = () => loadErrors().then(l => l.map(x => x.m)); // deneme betiği için; yönetici oturumu olmadan sonuç vermez
     window.addEventListener('error', e => { logErr(e.message, (e.filename ? e.filename.split('/').pop() : '') + (e.lineno ? ':' + e.lineno : '')); });
     window.addEventListener('unhandledrejection', e => { const r = e.reason; logErr('söz: ' + ((r && r.message) || r), ''); });
 
@@ -14478,7 +14483,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let DATA = null, sortBy = 'tot', query = '', ERRS = null;
     async function loadErrors() {
       const rq = await authFetch(BASE() + ':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'errors' }], orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 200 } }) });
-      return (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => tidy(val(x.document.fields), ['m', 's', 'v', 'ua', 'scr'], ['t']));
+      return (Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => tidy(val(x.document.fields), ['m', 's', 'v', 'ua', 'scr'], ['t'])).filter(x => !YABANCI.test(x.m) && !DUZELEN.some(d => d[0].test(x.m) && sNo(x.v) < sNo(d[1])));
     }
     function shell(inner) {
       let ov = $('rs-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'rs-ov'; document.body.appendChild(ov); if (!$('rs-css')) { const st = document.createElement('style'); st.id = 'rs-css'; st.textContent = CSS; document.head.appendChild(st); } }
@@ -21201,26 +21206,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.28-3">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.28-3">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.28-3">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.28-3">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.28-3">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.28-4">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.28-4">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.28-4">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.28-4">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.28-4">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.28-3"></script>
-<script src="dunya/sahne.js?v=2026.12.28-3"></script>
-<script src="dunya/kusam.js?v=2026.12.28-3"></script>
-<script src="dunya/dunya.js?v=2026.12.28-3"></script>
-<script src="dunya/kovala.js?v=2026.12.28-3"></script>
-<script src="dunya/fetih.js?v=2026.12.28-3"></script>
-<script src="dunya/menu.js?v=2026.12.28-3"></script>
-<script src="dunya/uyum.js?v=2026.12.28-3"></script>
-<script src="dunya/calis.js?v=2026.12.28-3"></script>
-<script src="dunya/canli.js?v=2026.12.28-3"></script>
-<script src="dunya/yonetim.js?v=2026.12.28-3"></script>
-<script src="dunya/kitap.js?v=2026.12.28-3"></script>
-<script src="dunya/kkitap.js?v=2026.12.28-3"></script>
-<script src="dunya/gunluk.js?v=2026.12.28-3"></script>
+<script src="dunya/giris.js?v=2026.12.28-4"></script>
+<script src="dunya/sahne.js?v=2026.12.28-4"></script>
+<script src="dunya/kusam.js?v=2026.12.28-4"></script>
+<script src="dunya/dunya.js?v=2026.12.28-4"></script>
+<script src="dunya/kovala.js?v=2026.12.28-4"></script>
+<script src="dunya/fetih.js?v=2026.12.28-4"></script>
+<script src="dunya/menu.js?v=2026.12.28-4"></script>
+<script src="dunya/uyum.js?v=2026.12.28-4"></script>
+<script src="dunya/calis.js?v=2026.12.28-4"></script>
+<script src="dunya/canli.js?v=2026.12.28-4"></script>
+<script src="dunya/yonetim.js?v=2026.12.28-4"></script>
+<script src="dunya/kitap.js?v=2026.12.28-4"></script>
+<script src="dunya/kkitap.js?v=2026.12.28-4"></script>
+<script src="dunya/gunluk.js?v=2026.12.28-4"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;
