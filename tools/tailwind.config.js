@@ -1,5 +1,5 @@
 // Tailwind v3.4 yapılandırması (index.html içindeki eski CDN ayarıyla aynı)
-module.exports = Object.assign({ content: ['./index.html'] }, {
+module.exports = Object.assign({ content: ['./index.html', './dunya/*.js'] }, {
       theme: {
         extend: {
           colors: {

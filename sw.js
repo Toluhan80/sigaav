@@ -74,11 +74,20 @@ async function cacheFirst(r, cacheName) {
   } catch (e) { return Response.error(); }
 }
 
+// Dünya resimleri: kayıtlı kopya hemen gösterilir, haftada bir arkada yenilenir. İnternetsiz de açılır, öğrencinin paketini az harcar.
+const RESIM_MS = 7 * 864e5;
+async function resim(e) {
+  const r = e.request, ch = await caches.open(SHELL), key = keyFor(r), hit = await ch.match(key); if (!hit) return networkFirst(r, SHELL);
+  const t = Date.parse(hit.headers.get('date') || '') || 0; if (Date.now() - t > RESIM_MS) e.waitUntil(networkFirst(new Request(r.url, { cache: 'no-cache' }), SHELL).catch(() => {}));
+  return hit;
+}
+
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === self.location.origin && r.mode === 'navigate') return e.respondWith(navigate(e));
+  if (u.origin === self.location.origin && /\/dunya\/.+\.(webp|woff2)$/.test(u.pathname)) return e.respondWith(resim(e));
   if (u.origin === self.location.origin) return e.respondWith(networkFirst(r, SHELL));
   if (FONT_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(cacheFirst(r, FONTS));
   if (CDN_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(networkFirst(r, SHELL));
