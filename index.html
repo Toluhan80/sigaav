@@ -8286,9 +8286,10 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const yeniSonuc = new WeakSet(), bekleyen = []; window.__sonucYeni = r => !!r && yeniSonuc.has(r);
     // Telefona yazılamayan sonuçlar bellekte bekler; yer açılınca bütün etkileriyle bir kez işlenir
     window.__bekleyen = { var: id => bekleyen.some(x => x.r.rid === id), dene: () => { const x = bekleyen.find(x => x.c === ownerNow()); if (x) return window.CloudAuth.saveQuizResult(x.r); return null; } };
-    // 3 Canlı Oyun'dan bir günde en çok bu kadar puan alınır. Sayaç profildedir (sg), başka cihazda oynananlar geçmişten sayılır; büyüğü geçerlidir.
-    const SURV_GUN = 1500, gunNo = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-    window.__survKalan = () => { const g = gunNo(Date.now()), s = userProfile.sg, h = quizHistory.reduce((a, x) => a + (x.modeId === 'survival' && x.createdAt && gunNo(x.createdAt) === g ? +x.score || 0 : 0), 0); return Math.max(0, SURV_GUN - Math.max(h, s && s.g === g ? +s.p || 0 : 0)); };
+    // 3 Canlı Oyun'dan ve Büyük Kaçış'tan ayrı ayrı günde en çok bu kadar puan alınır. Sayaç profildedir (sg, sk), başka cihazda oynananlar geçmişten sayılır; büyüğü geçerlidir.
+    const GUN_SINIR = 1500, SINIRLI = { survival: 'sg', robot_kacis: 'sk' }, gunNo = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+    window.__gunKalan = m => { const g = gunNo(Date.now()), s = userProfile[SINIRLI[m]], h = quizHistory.reduce((a, x) => a + (x.modeId === m && x.createdAt && gunNo(x.createdAt) === g ? +x.score || 0 : 0), 0); return Math.max(0, GUN_SINIR - Math.max(h, s && s.g === g ? +s.p || 0 : 0)); };
+    window.__survKalan = () => window.__gunKalan('survival');
     async function saveQuizResult(result) {
       if (!result) return false;
       // rid: test oturumu kimliği. Aynı sonuç iki kez eklenmez; taslak ancak profil telefona yazılınca silinir.
@@ -8296,7 +8297,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const bitir = ok => { const i = bekleyen.findIndex(x => x.r.rid === rid); if (ok && i >= 0) bekleyen.splice(i, 1); if (!ok && i < 0) bekleyen.push({ r: result, c: ownerNow() }); if (ok && window.__draft) window.__draft.done(rid); return ok; };
       tazele(); if ((userProfile.rids || []).includes(rid)) return bitir(true);
       const onceP = JSON.stringify(userProfile), onceH = quizHistory.slice();
-      if (result.modeId === 'survival') { const k = window.__survKalan(); result.score = Math.min(+result.score || 0, k); userProfile.sg = { g: gunNo(Date.now()), p: SURV_GUN - k + result.score }; }
+      if (SINIRLI[result.modeId]) { const k = window.__gunKalan(result.modeId); result.score = Math.min(+result.score || 0, k); userProfile[SINIRLI[result.modeId]] = { g: gunNo(Date.now()), p: GUN_SINIR - k + result.score }; }
       isle(result, rid);
       const saved = saveLocalCache();
       if (saved) { yeniSonuc.add(result); benim.push({ r: result, c: ownerNow(), t: Date.now() }); if (benim.length > 20) benim.shift(); setTimeout(onar, 1200); setTimeout(onar, 4000); } else { userProfile = mergeProfile(JSON.parse(onceP)); quizHistory = onceH; }
@@ -12699,6 +12700,7 @@ precision mediump float;void main(){}`;
     $('esc-end-emoji').textContent = won ? '🚀' : '💥';
     $('esc-end-title').textContent = won ? 'İstasyondan Kaçtın!' : 'Yakalandın!';
     $('esc-end-sub').textContent = won ? `Kaçış kapsülüne ulaştın! ${asked} soruda ${correct} doğru • robotla aranda ${gap} adım kaldı • +${bonus} kaçış bonusu.` : `Robot seni ${pos}. aşamada yakaladı (${correct} doğru / ${asked} soru). Bir dahaki sefere daha hızlı koş!`;
+    if (result.score < score) $('esc-end-sub').textContent += result.score ? ` Bugünkü 1.500 puanın doldu: profiline +${result.score} eklendi.` : ' Bugünkü 1.500 puanın dolmuştu; yarın yine puan kazanırsın.';
     $('esc-end-score').textContent = score; $('esc-end-correct').textContent = correct + ' / ' + asked; $('esc-end-total').textContent = after;
     const a = getLevelInfo(before), b = getLevelInfo(after), lv = $('esc-end-level');
     lv.textContent = b.level > a.level ? `🎉 Seviye atladın: ${b.label}!` : (b.next ? `${b.label} • ${b.next} seviyesine ${b.remaining} puan kaldı.` : `${b.label} • En üst seviyedesin!`);
@@ -13517,7 +13519,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const APP_VERSION = '2026.12.28-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
-      { v: '2026.12.28-4', d: '2026-12-28', t: 'Profil düğmesi düzeltmesi', items: ['👤 Canlı oyuna katıldıktan sonra profil simgesine dokununca bir şey açılmıyordu, düzeltildi'] },
+      { v: '2026.12.28-4', d: '2026-12-28', t: 'Büyük Kaçış’ta günlük sınır', items: ['🏃 Büyük Kaçış’tan da günde en çok 1.500 puan alınır. Doldurunca puansız oynamaya devam edebilirsin', '💾 Bugüne kadar kazandığın puanlar aynen duruyor', '👤 Canlı oyuna katıldıktan sonra profil simgesine dokununca bir şey açılmıyordu, düzeltildi'] },
       { v: '2026.12.28-3', d: '2026-12-28', t: '3 Canlı’da yeni puan kuralı', items: ['❤️ 3 Canlı Oyun’da bir soru en çok 20 puan eder; hızlı süre seçmek puanı artırmaz', '📅 Bu oyundan günde en çok 1.500 puan alınır. Doldurunca puansız oynamaya devam edebilirsin', '💾 Bugüne kadar kazandığın puanlar aynen duruyor', '🚪 Uygulama açılırken Nasara yazısı artık çıkmıyor, doğrudan ana menü geliyor'] },
       { v: '2026.12.28-2', d: '2026-12-28', t: 'Bozkır’ın kartalı', items: ['🦅 Bozkır haritasında kartal daha sık geçiyor', '✨ Animasyon ayarı “Tam” iken telefonun hareketleri kapalı olsa da harita canlanır'] },
       { v: '2026.12.28-1', d: '2026-12-28', t: 'Yepyeni Sîga Avı', items: ['🗺️ Yedi dünya geldi: her birinin kahramanı, haritası ve eşyaları ayrı. Orman ücretsiz, diğerleri Market’te', '💾 Puanın, rütben, yıldızların ve test geçmişin aynen duruyor', '🪙 Eski kostüm, arayüz ve diğer eşyalara ödediğin Dirhemin tamamı hesabına geri döndü', '🎯 Günün Avı ve Günlük Fermanlar: her gün yeni sorular, görevler ve sandık', '🔥 Üst üste doğru yaptıkça puanın 1,5 ya da 2 katına çıkar', '📖 Emsile Kitabı ve bütün çalışmalar kahramanının kuşağındaki defterde'] },
