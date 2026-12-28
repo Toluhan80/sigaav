@@ -1855,7 +1855,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
             <div class="text-3xl">❤️❤️❤️</div>
             <h3 class="text-lg sm:text-xl font-extrabold text-stone-900">3 Can Hakkıyla Kesintisiz Seri Yap!</h3>
             <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              Her soruda <strong>seçtiğiniz süre</strong> kadar zamanınız var (varsayılan 10 sn). Yanlış cevap veya süre dolumu <strong>1 can</strong> götürür. Arka arkaya doğru bildikçe seri çarpanıyla yüksek puan toplayın!
+              Her soruda <strong>seçtiğiniz süre</strong> kadar zamanınız var (varsayılan 10 sn). Yanlış cevap veya süre dolumu <strong>1 can</strong> götürür. Arka arkaya bildikçe soru 20 puana kadar çıkar. Bu oyundan günde en çok 1.500 puan alınır.
             </p>
           </div>
 
@@ -7733,15 +7733,15 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       if (isCorrect) {
         survStreak++;
         if (survStreak > survRunMaxStreak) survRunMaxStreak = survStreak;
-        const bonus = Math.min(20, Math.floor(survStreak / 3) * 5);
-        const pts = Math.round((10 + bonus) * (window.speedMult ? window.speedMult(SURVIVAL_TURN_SEC) : 1));
+        const bonus = Math.min(10, Math.floor(survStreak / 3) * 5), kalan = window.__survKalan ? window.__survKalan() - survScore : 1e9;
+        const pts = Math.max(0, Math.min(10 + bonus, kalan)); // soru en çok 20 puan; süre seçimi puanı değiştirmez; günlük sınır dolunca oyun puansız sürer
         window.__survN = (window.__survN || 0) + 1; window.__survOk = (window.__survOk || 0) + 1; if (window.__runTrack) window.__runTrack(true); survStat(survQuestion, true);
         survScore += pts;
         saveSurvivalBest();
         playTone('correct');
         if (fb) {
           fb.className = 'min-h-[42px] flex items-center justify-center text-center text-xs sm:text-sm font-extrabold px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 border border-emerald-300';
-          fb.textContent = `🔥 Harika! +${pts} Puan (Seri: ${survStreak})`;
+          fb.textContent = pts ? `🔥 Harika! +${pts} Puan (Seri: ${survStreak})` : `🔥 Harika! Seri: ${survStreak} (günlük puan doldu)`;
         }
         updateSurvivalHud();
         survNextTimeout = setTimeout(() => nextSurvivalQuestion(), 700);
@@ -7817,8 +7817,8 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const sub = document.getElementById('surv-gameover-sub');
       if (sub) {
         sub.textContent = survScore > 0
-          ? `3 can hakkıyla toplam ${survScore} puan ve ${survRunMaxStreak} seri yaptınız!`
-          : 'Bir sonraki turda daha yüksek seri yakalayabilirsiniz!';
+          ? `3 can hakkıyla toplam ${survScore} puan ve ${survRunMaxStreak} seri yaptınız!` + (window.__survKalan && survScore >= window.__survKalan() ? ' Bu oyundan bugünkü 1.500 puanın doldu.' : '')
+          : window.__survKalan && window.__survKalan() <= 0 ? 'Bu oyundan bugünkü 1.500 puanın dolmuştu. Yarın yine puan kazanırsın.' : 'Bir sonraki turda daha yüksek seri yakalayabilirsiniz!';
       }
       try {
         const n = window.__survN || 0, ok = window.__survOk || 0;
@@ -8286,13 +8286,18 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const yeniSonuc = new WeakSet(), bekleyen = []; window.__sonucYeni = r => !!r && yeniSonuc.has(r);
     // Telefona yazılamayan sonuçlar bellekte bekler; yer açılınca bütün etkileriyle bir kez işlenir
     window.__bekleyen = { var: id => bekleyen.some(x => x.r.rid === id), dene: () => { const x = bekleyen.find(x => x.c === ownerNow()); if (x) return window.CloudAuth.saveQuizResult(x.r); return null; } };
+    // 3 Canlı Oyun'dan bir günde en çok bu kadar puan alınır. Sayaç profildedir (sg), başka cihazda oynananlar geçmişten sayılır; büyüğü geçerlidir.
+    const SURV_GUN = 1500, gunNo = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+    window.__survKalan = () => { const g = gunNo(Date.now()), s = userProfile.sg, h = quizHistory.reduce((a, x) => a + (x.modeId === 'survival' && x.createdAt && gunNo(x.createdAt) === g ? +x.score || 0 : 0), 0); return Math.max(0, SURV_GUN - Math.max(h, s && s.g === g ? +s.p || 0 : 0)); };
     async function saveQuizResult(result) {
       if (!result) return false;
       // rid: test oturumu kimliği. Aynı sonuç iki kez eklenmez; taslak ancak profil telefona yazılınca silinir.
       const rid = result.rid = result.rid || window.__rid || Date.now().toString(36) + Math.random().toString(36).slice(2, 10); window.__rid = null;
       const bitir = ok => { const i = bekleyen.findIndex(x => x.r.rid === rid); if (ok && i >= 0) bekleyen.splice(i, 1); if (!ok && i < 0) bekleyen.push({ r: result, c: ownerNow() }); if (ok && window.__draft) window.__draft.done(rid); return ok; };
       tazele(); if ((userProfile.rids || []).includes(rid)) return bitir(true);
-      const onceP = JSON.stringify(userProfile), onceH = quizHistory.slice(); isle(result, rid);
+      const onceP = JSON.stringify(userProfile), onceH = quizHistory.slice();
+      if (result.modeId === 'survival') { const k = window.__survKalan(); result.score = Math.min(+result.score || 0, k); userProfile.sg = { g: gunNo(Date.now()), p: SURV_GUN - k + result.score }; }
+      isle(result, rid);
       const saved = saveLocalCache();
       if (saved) { yeniSonuc.add(result); benim.push({ r: result, c: ownerNow(), t: Date.now() }); if (benim.length > 20) benim.shift(); setTimeout(onar, 1200); setTimeout(onar, 4000); } else { userProfile = mergeProfile(JSON.parse(onceP)); quizHistory = onceH; }
       renderProgressUI();
@@ -13512,7 +13517,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const APP_VERSION = '2026.12.28-3';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
-      { v: '2026.12.28-3', d: '2026-12-28', t: 'Doğrudan ana menü', items: ['🚪 Uygulama açılırken Nasara yazısı artık çıkmıyor, doğrudan ana menü geliyor'] },
+      { v: '2026.12.28-3', d: '2026-12-28', t: '3 Canlı’da yeni puan kuralı', items: ['❤️ 3 Canlı Oyun’da bir soru en çok 20 puan eder; hızlı süre seçmek puanı artırmaz', '📅 Bu oyundan günde en çok 1.500 puan alınır. Doldurunca puansız oynamaya devam edebilirsin', '💾 Bugüne kadar kazandığın puanlar aynen duruyor', '🚪 Uygulama açılırken Nasara yazısı artık çıkmıyor, doğrudan ana menü geliyor'] },
       { v: '2026.12.28-2', d: '2026-12-28', t: 'Bozkır’ın kartalı', items: ['🦅 Bozkır haritasında kartal daha sık geçiyor', '✨ Animasyon ayarı “Tam” iken telefonun hareketleri kapalı olsa da harita canlanır'] },
       { v: '2026.12.28-1', d: '2026-12-28', t: 'Yepyeni Sîga Avı', items: ['🗺️ Yedi dünya geldi: her birinin kahramanı, haritası ve eşyaları ayrı. Orman ücretsiz, diğerleri Market’te', '💾 Puanın, rütben, yıldızların ve test geçmişin aynen duruyor', '🪙 Eski kostüm, arayüz ve diğer eşyalara ödediğin Dirhemin tamamı hesabına geri döndü', '🎯 Günün Avı ve Günlük Fermanlar: her gün yeni sorular, görevler ve sandık', '🔥 Üst üste doğru yaptıkça puanın 1,5 ya da 2 katına çıkar', '📖 Emsile Kitabı ve bütün çalışmalar kahramanının kuşağındaki defterde'] },
       { v: '2026.12.27-2', d: '2026-12-27', t: 'Sınıf raporu düğmeleri', items: ['Karanlık görünümde sınıf raporunun düğme yazıları artık okunuyor.'] },
@@ -18573,7 +18578,7 @@ function lantern(g, x, y, t, k) { const sw = Math.sin(t * 1.1 + k * 2) * .045; g
     function save(r, late) {
       const n = Object.assign({}, r, { partial: true, percent: Math.round((r.correct || 0) / r.total * 100) });
       let p; try { p = window.CloudAuth.saveQuizResult(n); } catch (e) { console.error(e); return; }
-      Promise.resolve(p).then(ok => { if (ok !== false && window.__sonucYeni(n) && r.score > 0) showToast('💾 ' + (late ? 'Yarım kalan testin puanı eklendi' : 'Puanın kaydedildi') + ': +' + r.score); }).catch(e => console.error(e));
+      Promise.resolve(p).then(ok => { if (ok !== false && window.__sonucYeni(n) && n.score > 0) showToast('💾 ' + (late ? 'Yarım kalan testin puanı eklendi' : 'Puanın kaydedildi') + ': +' + n.score); }).catch(e => console.error(e));
     }
     function commit() {
       if (!cur) return; if (cur.c !== code()) { birak(); cur = null; return; } // hesap değiştiyse taslak sahibinde kalır, o girince eklenir
