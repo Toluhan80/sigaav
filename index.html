@@ -8290,6 +8290,14 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     const GUN_SINIR = 1500, SINIRLI = { survival: 'sg', robot_kacis: 'sk' }, gunNo = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
     window.__gunKalan = m => { const g = gunNo(Date.now()), s = userProfile[SINIRLI[m]], h = quizHistory.reduce((a, x) => a + (x.modeId === m && x.createdAt && gunNo(x.createdAt) === g ? +x.score || 0 : 0), 0); return Math.max(0, GUN_SINIR - Math.max(h, s && s.g === g ? +s.p || 0 : 0)); };
     window.__survKalan = () => window.__gunKalan('survival');
+    // Teşvik: öğretmenin panelden seçtiği öğrencinin puanı pazartesi-cuma (Türkiye saati) 1,5 kat yazılır. Ayarda ad değil, öğrenci kimliğinin özeti durur.
+    const tvK = new Map(), tvHaz = () => { const c = ownerNow(); if (!c) return ''; if (!tvK.has(c) && window.__own) { tvK.set(c, ''); window.__own.ids(c).then(x => { tvK.set(c, x[0]); if (window.__tesvik.var() && window.__dunya && window.__dunya.profil) window.__dunya.profil(); }).catch(() => tvK.delete(c)); } return tvK.get(c) || ''; };
+    window.__tesvik = {
+      var() { try { const t = (JSON.parse(localStorage.getItem('siga_cfg_v1') || 'null') || {}).tv, k = tvHaz(); return !!(k && t && t.on && Array.isArray(t.ids) && t.ids.includes(k)); } catch (e) { return false; } },
+      gun: () => { const g = new Date(Date.now() + 108e5).getUTCDay(); return g > 0 && g < 6; },
+      carpan() { return this.gun() && this.var() ? 1.5 : 1; }
+    };
+    setTimeout(tvHaz, 0); setInterval(tvHaz, 2000);
     async function saveQuizResult(result) {
       if (!result) return false;
       // rid: test oturumu kimliği. Aynı sonuç iki kez eklenmez; taslak ancak profil telefona yazılınca silinir.
@@ -8297,6 +8305,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
       const bitir = ok => { const i = bekleyen.findIndex(x => x.r.rid === rid); if (ok && i >= 0) bekleyen.splice(i, 1); if (!ok && i < 0) bekleyen.push({ r: result, c: ownerNow() }); if (ok && window.__draft) window.__draft.done(rid); return ok; };
       tazele(); if ((userProfile.rids || []).includes(rid)) return bitir(true);
       const onceP = JSON.stringify(userProfile), onceH = quizHistory.slice();
+      const ham = +result.score || 0, tv = window.__tesvik.carpan(); if (tv > 1 && ham > 0 && !result.tv) { result.tv = tv; result.score = Math.round(ham * tv); } // tv: yeniden denenen kayıt ikinci kez çarpılmaz
       if (SINIRLI[result.modeId]) { const k = window.__gunKalan(result.modeId); result.score = Math.min(+result.score || 0, k); userProfile[SINIRLI[result.modeId]] = { g: gunNo(Date.now()), p: GUN_SINIR - k + result.score }; }
       isle(result, rid);
       const saved = saveLocalCache();
@@ -8681,7 +8690,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
         if (box) {
           let msg, cls;
           if (after.level > before.level) { msg = `🎉 Tebrikler! Seviye atladın: ${after.label}` + (after.next ? ` • Sıradaki: ${after.next} için ${after.remaining} puan.` : ''); cls = 'bg-amber-100 text-amber-900 border-amber-300'; }
-          else if (after.next) { msg = `⭐ ${after.next} seviyesine ${after.remaining} puan kaldı. (+${r && r.score ? r.score : 0} puan kazandın)`; cls = 'bg-emerald-50 text-emerald-900 border-emerald-200'; }
+          else if (after.next) { msg = `⭐ ${after.next} seviyesine ${after.remaining} puan kaldı. (+${r && r.score ? r.score : 0} puan kazandın${r && r.tv && r.score ? ', teşvik 1,5 kat' : ''})`; cls = 'bg-emerald-50 text-emerald-900 border-emerald-200'; }
           else { msg = '👑 En yüksek seviyedesin!'; cls = 'bg-amber-100 text-amber-900 border-amber-300'; }
           box.className = 'text-xs sm:text-sm font-extrabold rounded-2xl px-4 py-2.5 mt-2 border ' + cls;
           box.textContent = msg;
@@ -12972,7 +12981,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     if (role !== 'member') return;
     try {
       const fresh = await fetchCfg(); let cached = null; try { cached = JSON.parse(ls.get(CFG_KEY) || 'null'); } catch (e) {}
-      if (norm(fresh) === norm(cached)) return;
+      if (norm(fresh) === norm(cached)) { if (JSON.stringify((fresh || {}).tv) !== JSON.stringify((cached || {}).tv)) { ls.set(CFG_KEY, JSON.stringify(Object.assign({ verbs: [] }, cached, { tv: (fresh || {}).tv }))); if (window.__dunya && window.__dunya.profil) window.__dunya.profil(); } return; } // teşvik listesi sessizce yenilenir
       ls.set(CFG_KEY, JSON.stringify(fresh || { verbs: [] }));
       if ($('siga-upd')) return;
       const u = document.createElement('div'); u.id = 'siga-upd';
@@ -13516,9 +13525,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.28-4';
+    const APP_VERSION = '2026.12.29-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.29-1', d: '2026-12-29', t: 'Küçük düzenlemeler', items: ['🛠️ Öğretmen panelinde düzenleme yapıldı'] },
       { v: '2026.12.28-4', d: '2026-12-28', t: 'Büyük Kaçış’ta günlük sınır', items: ['🏃 Büyük Kaçış’tan da günde en çok 1.500 puan alınır. Doldurunca puansız oynamaya devam edebilirsin', '💾 Bugüne kadar kazandığın puanlar aynen duruyor', '👤 Canlı oyuna katıldıktan sonra profil simgesine dokununca bir şey açılmıyordu, düzeltildi'] },
       { v: '2026.12.28-3', d: '2026-12-28', t: '3 Canlı’da yeni puan kuralı', items: ['❤️ 3 Canlı Oyun’da bir soru en çok 20 puan eder; hızlı süre seçmek puanı artırmaz', '📅 Bu oyundan günde en çok 1.500 puan alınır. Doldurunca puansız oynamaya devam edebilirsin', '💾 Bugüne kadar kazandığın puanlar aynen duruyor', '🚪 Uygulama açılırken Nasara yazısı artık çıkmıyor, doğrudan ana menü geliyor'] },
       { v: '2026.12.28-2', d: '2026-12-28', t: 'Bozkır’ın kartalı', items: ['🦅 Bozkır haritasında kartal daha sık geçiyor', '✨ Animasyon ayarı “Tam” iken telefonun hareketleri kapalı olsa da harita canlanır'] },
@@ -14565,7 +14575,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const idle = s => Date.now() - (s.last || 0) >= WEEK;
     const idleTxt = s => s.last ? Math.floor((Date.now() - s.last) / 864e5) + ' gündür girmedi' : 'Son girişi bilinmiyor';
     const dirty = () => !!(P.d && P.base !== JSON.stringify(P.d));
-    const cfgOf = c => { const all = Object.keys(VERBS), feat = Object.assign({}, c && c.feat); window.__adm.FEATS.concat(window.__adm.arayuz()).forEach(f => { feat[f[0]] = feat[f[0]] !== false; }); return { verbs: all.filter(v => !(c && Array.isArray(c.verbs) && c.verbs.length) || c.verbs.includes(v)), feat, note: (c && c.note) || '' }; };
+    const cfgOf = c => { const all = Object.keys(VERBS), feat = Object.assign({}, c && c.feat); window.__adm.FEATS.concat(window.__adm.arayuz()).forEach(f => { feat[f[0]] = feat[f[0]] !== false; }); return { verbs: all.filter(v => !(c && Array.isArray(c.verbs) && c.verbs.length) || c.verbs.includes(v)), feat, note: (c && c.note) || '', tv: { on: !!(c && c.tv && c.tv.on), ids: c && c.tv && Array.isArray(c.tv.ids) ? c.tv.ids.slice().sort() : [] } }; };
     async function pLoadCfg() {
       P.cfgErr = ''; P.d = null;
       try { P.d = cfgOf(await window.__adm.fetchCfg()); P.base = JSON.stringify(P.d); } catch (e) { P.cfgErr = 'Mevcut ayar okunamadı: ' + (e.name === 'AbortError' ? 'bağlantı zaman aşımına uğradı.' : e.message); }
@@ -14797,7 +14807,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (P.tab === 'fb') draw();
     }
     // yeni yüz (dunya/yonetim.js) panelin verisini buradan okur; yoksa eski görünüm çizilir
-    const YC = { get P() { return P; }, get D() { return DATA; }, get hata() { return ERRS; }, get fb() { return FBK; }, get q() { return query; }, get sira() { return sortBy; }, get WEEK() { return WEEK; }, stRows, nmTag, idle, drop, idleTxt, classWeak, vName, ago, dt, FBR, fbName, num: u => window.__own.num(u), FEATS: () => window.__adm.FEATS, arayuz: () => window.__adm.arayuz(), draw: () => draw() }, yv = () => window.__yon && window.__yon.acik() ? window.__yon : null;
+    const YC = { get P() { return P; }, get D() { return DATA; }, get hata() { return ERRS; }, get fb() { return FBK; }, get q() { return query; }, get sira() { return sortBy; }, get WEEK() { return WEEK; }, stRows, nmTag, idle, drop, idleTxt, classWeak, vName, ago, dt, FBR, fbName, num: u => window.__own.num(u), FEATS: () => window.__adm.FEATS, arayuz: () => window.__adm.arayuz(), draw: () => draw(), foot: () => foot() }, yv = () => window.__yon && window.__yon.acik() ? window.__yon : null;
     const stYaz = () => { const y = yv(); if (y) return y.listele(); const l = $('ap-list'); if (l) l.innerHTML = stHtml(); };
     function foot() { // kaydet çubuğu + sekmeler; içerik yeniden çizilmeden güncellenebilir
       const f = $('ap-foot'); if (!f) return; const dr = dirty(), Y = yv(); if (Y) { f.innerHTML = Y.alt(YC, dr); return; }
@@ -14818,7 +14828,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     async function pSave(btn) {
       if (!P.d.verbs.length) { P.msg = 'En az bir fiil açık olmalı.'; foot(); return; }
       const sent = JSON.stringify(P.d), all = Object.keys(VERBS).length; btn.disabled = true; btn.textContent = 'Yayınlanıyor…';
-      try { await window.__adm.publishCfg({ v: 1, verbs: P.d.verbs.length === all ? [] : P.d.verbs, feat: P.d.feat, note: P.d.note.trim(), t: new Date().toISOString() }); P.base = sent; P.msg = '✅ Yayınlandı.'; }
+      try { await window.__adm.publishCfg({ v: 1, verbs: P.d.verbs.length === all ? [] : P.d.verbs, feat: P.d.feat, note: P.d.note.trim(), tv: P.d.tv, t: new Date().toISOString() }); P.base = sent; P.msg = '✅ Yayınlandı.'; }
       catch (e) { P.msg = '⚠️ ' + e.message; }
       foot();
     }
@@ -21208,26 +21218,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.28-4">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.28-4">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.28-4">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.28-4">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.28-4">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-1">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-1">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-1">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-1">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-1">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.28-4"></script>
-<script src="dunya/sahne.js?v=2026.12.28-4"></script>
-<script src="dunya/kusam.js?v=2026.12.28-4"></script>
-<script src="dunya/dunya.js?v=2026.12.28-4"></script>
-<script src="dunya/kovala.js?v=2026.12.28-4"></script>
-<script src="dunya/fetih.js?v=2026.12.28-4"></script>
-<script src="dunya/menu.js?v=2026.12.28-4"></script>
-<script src="dunya/uyum.js?v=2026.12.28-4"></script>
-<script src="dunya/calis.js?v=2026.12.28-4"></script>
-<script src="dunya/canli.js?v=2026.12.28-4"></script>
-<script src="dunya/yonetim.js?v=2026.12.28-4"></script>
-<script src="dunya/kitap.js?v=2026.12.28-4"></script>
-<script src="dunya/kkitap.js?v=2026.12.28-4"></script>
-<script src="dunya/gunluk.js?v=2026.12.28-4"></script>
+<script src="dunya/giris.js?v=2026.12.29-1"></script>
+<script src="dunya/sahne.js?v=2026.12.29-1"></script>
+<script src="dunya/kusam.js?v=2026.12.29-1"></script>
+<script src="dunya/dunya.js?v=2026.12.29-1"></script>
+<script src="dunya/kovala.js?v=2026.12.29-1"></script>
+<script src="dunya/fetih.js?v=2026.12.29-1"></script>
+<script src="dunya/menu.js?v=2026.12.29-1"></script>
+<script src="dunya/uyum.js?v=2026.12.29-1"></script>
+<script src="dunya/calis.js?v=2026.12.29-1"></script>
+<script src="dunya/canli.js?v=2026.12.29-1"></script>
+<script src="dunya/yonetim.js?v=2026.12.29-1"></script>
+<script src="dunya/kitap.js?v=2026.12.29-1"></script>
+<script src="dunya/kkitap.js?v=2026.12.29-1"></script>
+<script src="dunya/gunluk.js?v=2026.12.29-1"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;

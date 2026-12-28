@@ -75,8 +75,32 @@
     if (S.cfg === 'fiil') g = '<div class="yn-alt"><span>' + on.size + ' / ' + hep.length + ' fiil açık</span>' + dg('data-a="vnone"', 'Hiçbiri') + dg('data-a="vall"', 'Hepsi') + '</div><div class="dm-k cl-k"><div class="cl-s yn-fi">' + BAB_GROUPS.map(b => { const L = Object.values(VERBS).filter(v => v.bab === b.bab); return L.length ? '<div><small>' + e(b.title) + '</small><div>' + L.map(v => '<button type="button" class="cl-c" data-v="' + e(v.id) + '" aria-pressed="' + on.has(v.id) + '">' + e(v.name) + '</button>').join('') + '</div></div>' : ''; }).join('') + '</div></div>';
     else if (S.cfg === 'bolum') g = '<p class="yn-not">Kapattığın bölüm öğrencilerde görünmez.</p><div class="dm-k cl-k"><div class="cl-s">' + anah(C.FEATS()) + '</div></div>';
     else if (S.cfg === 'aray') g = '<p class="yn-not">Kapattığın arayüz markette görünmez; satın almış olan kullanmaya devam eder. Kervan Yolu hep açıktır.</p><div class="dm-k cl-k"><div class="cl-s">' + anah(C.arayuz()) + '</div></div>';
+    else if (S.cfg === 'tesvik') g = tesvik();
     else g = '<div class="dm-k cl-k yn-nt">' + sim('rapor', 'b') + '<h3>Öğrencilere not</h3><p>Uygulamanın ana sayfasında görünür. Boş bırakırsan not çıkmaz.</p><input id="ap-note" type="text" maxlength="80" placeholder="Örnek: 3. hafta, nasara ve ketebe" value="' + e(P.d.note) + '"></div>';
-    return bas + '<div class="dm-ic">' + sek('cfg', [['fiil', 'Fiiller'], ['bolum', 'Bölümler'], ['aray', 'Arayüzler'], ['not', 'Not']], S.cfg) + g + '</div>';
+    return bas + '<div class="dm-ic">' + sek('cfg', [['fiil', 'Fiiller'], ['bolum', 'Bölümler'], ['aray', 'Arayüz'], ['not', 'Not'], ['tesvik', 'Teşvik']], S.cfg) + g + '</div>';
+  }
+
+  // ---- TEŞVİK: hafta içi 1,5 kat puan alacak öğrenciler. Yapıştırılan adlar yalnız bu ekranda eşleştirilir; ayara ad değil öğrenci kimliği yazılır
+  const duz = s => String(s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z ]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  function uzak(a, b) { let o = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, o[j] + 1, o[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); o = n; } return o[b.length]; }
+  function esle(metin) {
+    const O = C.D.students.map(s => ({ s, k: duz(s.name) })), tam = [], yok = [], L = [...new Set(metin.split(/[\n,;]+/).map(x => x.replace(/^[\s\d.)-]+/, '').trim()).filter(Boolean))];
+    L.forEach(ad => { const k = duz(ad), j = k.join(' '); if (!k.length) return; const T = O.filter(o => o.k.join(' ') === j); if (T.length) return tam.push(...T.map(o => o.s.id));
+      const Y = O.map(o => { const n = o.k.join(' '), ort = k.filter(w => o.k.includes(w)).length, kisa = Math.min(k.length, o.k.length); return { o, p: ort >= 2 && ort === kisa ? 0 : uzak(j, n) }; }).filter(x => x.o.k.length && x.p <= Math.max(2, Math.floor(j.length / 5))).sort((a, b) => a.p - b.p); yok.push({ ad, y: Y.length ? Y[0].o.s : null }); });
+    return { n: L.length, bul: L.length - yok.length, tam, yok };
+  }
+  const tvYaz = ids => { const P = C.P; P.d.tv = { on: P.d.tv.on, ids: [...new Set(ids)].sort() }; P.msg = ''; };
+  function tesvik() {
+    const P = C.P, V = P.d.tv, on = new Set(V.ids); if (!C.D) return bekle(); S.tvo = S.tvo || new Set(V.ids); const O = C.D.students.slice().sort((a, b) => S.tvo.has(b.id) - S.tvo.has(a.id) || String(a.name || '').localeCompare(String(b.name || ''), 'tr')), sec = O.filter(s => on.has(s.id)).length;
+    if (S.tvg === 'yap') return '<div class="dm-k cl-k yn-tv"><h3>Adları yapıştır</h3><p>Her satıra bir ad soyad.</p><textarea id="ap-tv" aria-label="Öğrenci adları" autocomplete="off" spellcheck="false">' + e(S.tvm || '') + '</textarea></div><div class="cl-iki yn-dar">' + dg('data-y="tv:kapat"', 'Vazgeç') + dg('data-y="tv:esle"', 'Öğrencileri bul', 'a') + '</div>';
+    if (S.tvg === 'son' && S.tvs) return '<p class="yn-not">' + S.tvs.n + ' addan ' + S.tvs.bul + ' tanesi bulundu ve seçildi.' + (S.tvs.yok.length ? ' Kalanlara sen karar ver:' : '') + '</p>' + (S.tvs.yok.length ? liste(S.tvs.yok.map(x => x.y ? satir('data-y="tv:' + e(x.y.id) + '" aria-pressed="' + on.has(x.y.id) + '"', e(x.ad), 'Uygulamada: ' + e(x.y.name), et(0, on.has(x.y.id) ? 'Seçildi' : 'Bu mu?', on.has(x.y.id) ? 'i' : 'o')) : satir('', e(x.ad), 'Bu adla kayıtlı öğrenci yok', et(0, 'Yok', 'z'))).join(''), 'tvs') : bos('kupa', 'Hepsi bulundu', 'Yayınla deyince geçerli olur.')) + dg('data-y="tv:kapat"', 'Listeye dön');
+    return '<div class="yn-an yn-tva"><button type="button" role="switch" data-y="tv:ac" aria-checked="' + V.on + '"><b>Pazartesi-cuma 1,5 kat puan</b><i></i></button></div><div class="yn-alt"><span>' + sec + ' seçili</span>' + (sec ? dg('data-y="tv:sil"', 'Hiçbiri') : '') + dg('data-y="tv:yap"', 'Adları yapıştır', 'a') + '</div>' + liste(O.map(s => satir('data-y="tv:' + e(s.id) + '" aria-pressed="' + on.has(s.id) + '"', e(s.name || 'Adsız'), nf(s.tot) + ' puan, ' + C.ago(s.last), et(0, on.has(s.id) ? '1,5 kat' : 'Normal', on.has(s.id) ? 'i' : 'n'))).join(''), 'tv');
+  }
+  function tvBas(v) {
+    const V = C.P.d.tv, ids = V.ids;
+    if (v === 'ac') { V.on = !V.on; C.P.msg = ''; } else if (v === 'sil') tvYaz([]); else if (v === 'yap') S.tvg = 'yap'; else if (v === 'kapat') { S.tvg = ''; S.tvs = S.tvo = S.n.tv = null; }
+    else if (v === 'esle') { S.tvs = esle(S.tvm || ''); if (S.tvs.n) { if (S.tvs.tam.length) { V.on = true; tvYaz(ids.concat(S.tvs.tam)); } S.tvg = 'son'; S.n.tvs = null; } }
+    else { if (!ids.includes(v)) V.on = true; tvYaz(ids.includes(v) ? ids.filter(x => x !== v) : ids.concat(v)); }
   }
 
   // ---- SİSTEM
@@ -91,12 +115,12 @@
   function html(c) { C = c; const p = $('siga-panel'); p.classList.add('dm', 'dm-dn', 'yn'); p.style.setProperty('--yb', 'url(' + new URL('dunya/img/' + window.__kovala.ozel() + '.webp', document.baseURI).href + ')'); return SAY[c.P.tab](); }
   function alt(c, dr) { C = c; const P = c.P, yeni = c.fb && c.fb.some(x => !x.r); return (P.tab === 'cfg' && (dr || P.msg) ? '<div class="yn-kay" role="status"><span>' + e(sade(P.msg) || 'Yayınlanmamış değişiklik var') + '</span>' + (dr ? dg('data-a="save"', 'Yayınla', 'a') : '') + '</div>' : '') + '<nav class="yn-nv">' + ALT.map(t => '<button type="button" data-tab="' + t[0] + '"' + (P.tab === t[0] ? ' aria-current="page"' : '') + ' class="' + ((t[0] === 'cfg' && dr) || (t[0] === 'fb' && yeni) ? 'nk' : '') + '">' + iz(t[0]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>'; }
   function sigdir() { const p = $('siga-panel'); if (!p || !p.classList.contains('yn')) return; p.querySelectorAll('.cl-s').forEach(k => { let z = 1; k.style.zoom = ''; while (k.scrollHeight > k.clientHeight + 1 && z > .6) { z -= .04; k.style.zoom = z.toFixed(2); } }); p.querySelectorAll('.yn-l').forEach(l => window.__menu.sayfala(l, null, S.n[l.dataset.k] || (S.n[l.dataset.k] = {}))); }
-  const sonra = () => { sigdir(); };
+  const sonra = () => { sigdir(); const t = $('ap-tv'); if (t) t.oninput = () => { S.tvm = t.value; }; };
   // yalnız listeyi yeniler: arama kutusunda yazarken odak kaybolmaz
   function listele() { const l = $('ap-list'); if (!l || (C.P.openSt && C.D.students.some(x => x.id === C.P.openSt))) return C.draw(); S.n.ogr = {}; l.innerHTML = kimler(); sigdir(); }
-  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#siga-panel.yn button'); if (!t || !C) return; const d = t.dataset; if (d.tab) { C.P.openSt = ''; S.fb = ''; C.P.fbShip = ''; } if (d.tg || d.st) { S.ogr = 'durum'; S.n.ks = S.n.kf = S.n.kt = null; } if (d.f) S.n.ogr = {}; if (d.y != null) { const [k, v] = [d.y.slice(0, d.y.indexOf(':')), d.y.slice(d.y.indexOf(':') + 1)]; S[k] = v; if (k === 'fb') { C.P.fbAsk = C.P.fbShip = C.P.fbMsg = ''; } if (k === 'ogr') { C.P.ask = ''; C.P.stMsg = null; } C.draw(); } }, true);
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#siga-panel.yn button'); if (!t || !C) return; const d = t.dataset; if (d.tab) { C.P.openSt = ''; S.fb = ''; C.P.fbShip = ''; } if (d.tg || d.st) { S.ogr = 'durum'; S.n.ks = S.n.kf = S.n.kt = null; } if (d.f) S.n.ogr = {}; if (d.y != null) { const [k, v] = [d.y.slice(0, d.y.indexOf(':')), d.y.slice(d.y.indexOf(':') + 1)]; if (k === 'tv') { tvBas(v); C.draw(); return; } S[k] = v; if (k === 'cfg') { S.tvg = ''; S.tvs = S.tvo = S.n.tv = null; } if (k === 'fb') { C.P.fbAsk = C.P.fbShip = C.P.fbMsg = ''; } if (k === 'ogr') { C.P.ask = ''; C.P.stMsg = null; } C.draw(); } }, true);
   // görev linki penceresi: başlık ve düğmelerde simge yerine yalnız yazı
   if (window.openTaskBuilder) { const f = window.openTaskBuilder; window.openTaskBuilder = function () { const o = f.apply(this, arguments), t = document.getElementById('gv-t-konu'), k = t && t.parentElement.parentElement; if (k && acik()) { k.querySelectorAll('h3,button.pk-btn:not([data-close]),#gv-l option,#gv-m option').forEach(x => { if (x.childNodes.length === 1 && x.firstChild.nodeType === 3) { const y = sade(x.textContent); if (y) x.textContent = y; } }); } return o; }; }
-  window.addEventListener('resize', () => { if (C && $('ap-body') && !/^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName)) C.draw(); });
+  window.addEventListener('resize', () => { if (C && $('ap-body') && !/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) C.draw(); });
   window.__yon = { acik, html, alt, sonra, listele };
 })();
