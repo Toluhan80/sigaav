@@ -402,4 +402,4 @@ html.dun #yol-card.ga{color:var(--d-text)!important}html.ga-son #result-screen .
 .fr .dg{margin-top:4px!important}
 #sd-ov.ga-sade{display:grid;place-items:center;background:var(--d-z0,#120c0a)}.ga-kutu{display:grid;justify-items:center;gap:12px;padding:20px;text-align:center;color:#fff}.ga-kutu h3{font:700 26px/1.2 DAmiri,Amiri,serif}.ga-kutu b{font-size:40px;font-weight:800;line-height:1}.ga-kutu span{font-size:17px;font-weight:600}#sd-ov.ga-sade .sd-ok{position:static!important;transform:none!important;animation:none!important}
 html.dun #yol-card.ga .bt button{font-size:15.5px!important}
-.dm .fr .dg:disabled{opacity:1;filter:none;color:#fff!important;background:rgba(10,14,18,.72)!important;border:1.5px solid var(--d-border-strong,rgba(255,255,255,.35))!important;border-image:none!important;border-radius:12px!important;box-shadow:none!important}
+html.dun .dm.dm-dn .fr .dg.a:disabled,.dm .fr .dg:disabled{opacity:1;filter:none;color:#fff!important;background:rgba(10,14,18,.72)!important;border:1.5px solid var(--d-border-strong,rgba(255,255,255,.35))!important;border-image:none!important;border-radius:12px!important;box-shadow:none!important}
