@@ -26,7 +26,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: chromium-1.63.0
       - run: npm install --no-save playwright@1.63.0 acorn@8.19.2 eslint-scope@9.1.3
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - run: |
           mkdir -p /tmp/rv4/m /tmp/ss
           set +e
