@@ -30,6 +30,7 @@ jobs:
       - run: |
           mkdir -p /tmp/rv4/m /tmp/ss
           set +e
+          export NODE_PATH="$PWD/node_modules"
           node tools/test_hizli.js 4 --parca=${{ matrix.parca }}/4 > sonuc.txt 2>&1
           kod=$?
           cat sonuc.txt
