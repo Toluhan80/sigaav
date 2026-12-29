@@ -1,6 +1,7 @@
 // Sîga Avı — çevrimdışı önbellek (Service Worker v3)
 //  • Uygulama dosyaları (aynı site): AĞ ÖNCELİKLİ — her açılışta en güncel sürüm; internet yoksa son görülen sürüm.
-//    Sayfa 3 saniyede bütünüyle inmezse son görülen sürüm açılır; yenisi arkada iner, sonraki açılışta gelir.
+//    Sayfa: kayıtlı kopya BEKLEMEDEN açılır; yenisi arkada iner (sonraki açılışta ya da "Güncelle" ile gelir).
+//    "Güncelle" (?v=...) ağı bekler. Sürüm ekli dünya dosyaları (dunya/x.js?v=...) kayıttan okunur.
 //  • Google Fonts: ÖNBELLEK ÖNCELİKLİ — yazı tipleri değişmez; bir kez inince internetsiz de Arapça doğru görünür.
 //  • CDN kütüphaneleri (Tailwind, PeerJS, QR): AĞ ÖNCELİKLİ, internet yoksa önbellekteki kopya.
 //  • Adres sonundaki ?v=... gibi ekler önbellekte ayrı kopya oluşturmaz.
@@ -60,8 +61,19 @@ async function navigate(e) {
     return res;
   });
   e.waitUntil(net.catch(() => {})); // süre dolsa da indirme sürer, kopya yenilenir
+  if (!new URL(r.url).searchParams.has('v')) return hit; // uygulama beklemeden açılır
   let t; const late = new Promise(ok => { t = setTimeout(ok, NAV_MS, hit); });
   return Promise.race([net.catch(() => hit), late]).finally(() => clearTimeout(t));
+}
+// Sürüm ekli dosya hiç değişmez: kayıttaysa ağ beklenmez; yeni sürümü inince eskisi silinir.
+async function surumlu(r) {
+  const ch = await caches.open(SHELL), hit = await ch.match(r.url);
+  if (hit) return hit;
+  try {
+    const res = await fetch(r);
+    if (res.ok) { const c = res.clone(); ch.keys(r.url, { ignoreSearch: true }).then(ks => Promise.all(ks.map(k => ch.delete(k)))).then(() => ch.put(r.url, c)).catch(() => {}); }
+    return res;
+  } catch (e) { return (await ch.match(r.url, { ignoreSearch: true })) || Response.error(); }
 }
 async function cacheFirst(r, cacheName) {
   const ch = await caches.open(cacheName);
@@ -88,6 +100,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (u.origin === self.location.origin && r.mode === 'navigate') return e.respondWith(navigate(e));
   if (u.origin === self.location.origin && /\/dunya\/.+\.(webp|woff2)$/.test(u.pathname)) return e.respondWith(resim(e));
+  if (u.origin === self.location.origin && /\/dunya\/.+\.(js|css)$/.test(u.pathname) && u.searchParams.has('v')) return e.respondWith(surumlu(r));
   if (u.origin === self.location.origin) return e.respondWith(networkFirst(r, SHELL));
   if (FONT_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(cacheFirst(r, FONTS));
   if (CDN_HOSTS.indexOf(u.hostname) >= 0) return e.respondWith(networkFirst(r, SHELL));

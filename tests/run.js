@@ -1171,6 +1171,7 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     let hal = 'hizli', surum = 'bir'; const sws = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), bekleyen = [];
     const ssrv = require('http').createServer((q, s) => {
       if (/sw\.js/.test(q.url)) { s.writeHead(200, { 'Content-Type': 'text/javascript' }); return s.end(sws); }
+      if (q.url.startsWith('/dunya/x.js')) { s.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }); return s.end(surum); }
       if (q.url.split('?')[0] !== '/') { s.writeHead(404); return s.end(); }
       if (hal === 'bozuk') { s.writeHead(503); return s.end('bozuk'); }
       const g = '<title>' + surum + '</title><p>' + 'x'.repeat(5000) + '</p>'; s.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
@@ -1179,9 +1180,16 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await new Promise(r => ssrv.listen(0, '127.0.0.1', r)); const SU = 'http://127.0.0.1:' + ssrv.address().port + '/', sc = await b.newContext(), sp = await sc.newPage();
     const ac = async () => { const t = Date.now(); await sp.goto(SU, { timeout: 15000 }); return { b: await sp.title(), ms: Date.now() - t }; };
     await ac(); await sp.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })); });
-    surum = 'iki'; let a = await ac(); ok('internet iyiyse en yeni sürüm açılır', a.b === 'iki' && a.ms < 2500, JSON.stringify(a));
-    surum = 'uc'; hal = 'yarim'; a = await ac(); ok('sayfa 3 sn içinde inmezse kayıtlı sürüm açılır', a.b === 'iki' && a.ms >= 2500 && a.ms < 6000, JSON.stringify(a));
+    await ac(); await sp.waitForTimeout(500);
+    surum = 'iki'; let a = await ac(); ok('kayıtlı sürüm beklemeden açılır', a.b === 'bir' && a.ms < 1500, JSON.stringify(a));
+    await sp.waitForTimeout(500); a = await ac(); ok('arkada inen yeni sürüm sonraki açılışta gelir', a.b === 'iki', JSON.stringify(a));
+    surum = 'uc'; hal = 'yarim'; a = await ac(); ok('sayfa yarım inerken de kayıtlı sürüm hemen açılır', a.b === 'iki' && a.ms < 1500, JSON.stringify(a));
     bekleyen.forEach(f => f()); await sp.waitForTimeout(500); hal = 'bozuk'; a = await ac(); ok('arkada inen yeni sürüm kaydedilir, site arızalıyken o açılır', a.b === 'uc' && a.ms < 2500, JSON.stringify(a));
+    hal = 'hizli'; surum = 'dort'; await sp.goto(SU + '?v=9', { timeout: 15000 }); ok('"Güncelle" adresi en yeni sürümü açar', await sp.title() === 'dort', await sp.title());
+    const js = v => sp.evaluate(u => fetch(u).then(r => r.text()), 'dunya/x.js?v=' + v);
+    const j1 = await js(1); await sp.waitForTimeout(300); surum = 'bes'; const j2 = await js(1), j3 = await js(2);
+    ok('sürüm ekli dosya kayıttan okunur, yeni sürümü ağdan gelir', j1 === 'dort' && j2 === 'dort' && j3 === 'bes', [j1, j2, j3].join());
+    surum = 'uc'; hal = 'hizli'; await sp.goto(SU + '?v=10'); await sp.waitForTimeout(500);
     ssrv.closeAllConnections(); ssrv.close(); a = await ac(); ok('internet yokken kayıtlı sürüm açılır', a.b === 'uc', JSON.stringify(a)); await sc.close();
   }
 
