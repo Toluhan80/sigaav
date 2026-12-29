@@ -20,4 +20,5 @@ jobs:
       - run: node tools/fikir.js
         env:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GH_TOKEN: ${{ github.token }}

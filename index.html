@@ -8399,7 +8399,7 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     }
 
     function clearStudentProgress() {
-      userProfile = getDefaultProfile(null); userProfile.sifir = Date.now();
+      userProfile = getDefaultProfile(null); userProfile.sifir = userProfile.rs = Date.now(); // rs: buluta ve öbür cihazlara giden sıfırlama damgası
       quizHistory = [];
       try { const lc = JSON.parse(localStorage.getItem('siga_avi_ogrenci_kodu') || '""'); if (lc) localStorage.removeItem('siga_live_hist_' + lc); } catch (e) {}
       try { localStorage.removeItem('siga_avi_survival_best_v1'); if (typeof loadSurvivalBest === 'function') loadSurvivalBest(); } catch (e) {}
@@ -13227,7 +13227,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     function bumpDaily(n) {
       const p = prof(); if (!p || !(n > 0)) return;
       const L = log(), k = dkey(); L[k] = (L[k] || 0) + n;
-      const keys = Object.keys(L).sort(); while (keys.length > 120) delete L[keys.shift()];
+      const keys = Object.keys(L).sort(); while (keys.length > 1100) delete L[keys.shift()]; // üç yıl; bulut yedeğinde yaklaşık 40 KB
       if (!GOALS.includes(+p.dailyGoal)) p.dailyGoal = 15;
       p.streakDays = streakDays();
     }
@@ -13518,9 +13518,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.29-8';
+    const APP_VERSION = '2026.12.29-9';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.29-9', d: '2026-12-29', t: 'Dört düzeltme', items: ['🗑️ Verileri sıfırlayınca bulut yedeği de sıfırlanıyor', '🔥 Gün serisi artık 120’de takılmıyor', '🆕 Yeni sürümler “yeni” olarak doğru işaretleniyor', '🔒 Bildirim kayıtları daha güvenli okunuyor'] },
       { v: '2026.12.29-8', d: '2026-12-29', t: 'Anlaşılır uyarı', items: ['📡 İnternet yokken Sıralama artık Türkçe uyarı veriyor'] },
       { v: '2026.12.29-7', d: '2026-12-29', t: 'Geniş ekran', items: ['🖥️ Bilgisayarda Arkadaş Odası ve Sancak Fethi giriş ekranları da genişledi'] },
       { v: '2026.12.29-6', d: '2026-12-29', t: 'Bilgisayar görünümü', items: ['🖥️ Bilgisayarda uygulama artık geniş ekranı kullanıyor: menü solda, sayfalar büyük'] },
@@ -14166,19 +14167,21 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:14px;min-width:0">${esc(c.t || 'Güncelleme')}</b><span style="display:flex;gap:4px;align-items:center">${isNew ? '<span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:#f59e0b;color:#fff">YENİ</span>' : ''}<span class="nt-sub" style="font-size:12px;color:#57534e;white-space:nowrap">${esc(c.v)}</span></span></div>
         ${c.items.map(i => `<div style="font-size:13px;line-height:1.45;padding:3px 0;font-weight:600">${esc(i)}</div>`).join('')}</div>`;
     }
+    // '2026.12.29-10' > '2026.12.29-8': parçalar sayı olarak karşılaştırılır, eksik parça 0
+    const yeniSurum = (v, eski) => { const a = String(v).split(/[.-]/), b = String(eski).split(/[.-]/); for (let i = 0; i < Math.max(a.length, b.length); i++) { const f = (+a[i] || 0) - (+b[i] || 0); if (f) return f > 0; } return false; };
     function openUpdates(fromV) {
       const groups = []; CHANGELOG.forEach(c => { const g = groups[groups.length - 1]; if (g && g.d === c.d) g.list.push(c); else groups.push({ d: c.d, list: [c] }); });
-      const newCount = fromV ? CHANGELOG.filter(c => c.v > fromV).length : 0;
+      const newCount = fromV ? CHANGELOG.filter(c => yeniSurum(c.v, fromV)).length : 0;
       const ov = overlay(`<div style="text-align:center"><div style="font-size:38px">🗞️</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">Güncellemeler ve Yenilikler</h2>
           <div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:12px">Şu anki sürüm: <b>v${esc(APP_VERSION)}</b>${newCount ? ' · <b style="color:#d97706">' + newCount + ' yeni güncelleme</b>' : ''}</div></div>
         <div style="position:relative;padding-left:4px"><div style="position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(#10b981,#d6d3d1)"></div>
-        ${groups.map(g => `<div style="margin:4px 0 8px 18px;font-size:12px;font-weight:900;color:#047857;letter-spacing:.02em">📅 ${esc(trDate(g.d))}</div>${g.list.map(c => entryHtml(c, !!fromV && c.v > fromV)).join('')}`).join('')}</div>
+        ${groups.map(g => `<div style="margin:4px 0 8px 18px;font-size:12px;font-weight:900;color:#047857;letter-spacing:.02em">📅 ${esc(trDate(g.d))}</div>${g.list.map(c => entryHtml(c, !!fromV && yeniSurum(c.v, fromV))).join('')}`).join('')}</div>
         <div class="nt-stickbtn"><button type="button" data-close style="display:block;width:100%;padding:12px;border-radius:14px;background:#047857;color:#fff;font-weight:800">Tamam</button></div>`);
       markRead();
     }
     window.openUpdates = () => openUpdates(rd('siga_upd_prev', ''));
     function whatsNew(fromV, justUpdated) {
-      const list = CHANGELOG.filter(c => !fromV || c.v > fromV); if (!list.length) return;
+      const list = CHANGELOG.filter(c => !fromV || yeniSurum(c.v, fromV)); if (!list.length) return;
       const ov = overlay(`<div style="text-align:center"><div style="font-size:42px">${justUpdated ? '✅' : '🎁'}</div><h2 style="font-size:21px;font-weight:900;margin:2px 0 2px">${justUpdated ? 'Güncelleme tamamlandı!' : 'Uygulama güncellendi!'}</h2><div class="nt-sub" style="font-size:12px;color:#78716c;margin-bottom:10px">${justUpdated ? 'Bu güncellemeyle gelen yenilikler' : 'Son ziyaretinden bu yana ' + list.length + ' güncelleme'} · v${esc(APP_VERSION)}</div></div>
         ${list.slice(0, 3).map(c => `<div style="margin:8px 0"><div style="font-size:12px;font-weight:900;color:#047857">📅 ${esc(trDate(c.d))} — ${esc(c.t || '')}</div>${c.items.map(i => `<div class="nt-row" style="padding:8px 10px;border-radius:12px;margin:4px 0;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;font-weight:700">${esc(i)}</div>`).join('')}</div>`).join('')}
         ${list.length > 3 ? '<div class="nt-sub" style="text-align:center;font-size:12px;color:#78716c">… ve ' + (list.length - 3) + ' güncelleme daha</div>' : ''}
@@ -15581,8 +15584,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       return '';
     }
     function applyBackup(o) {
-      const code = codeNow();
-      userProfile = mergeProfile(o.userProfile); userProfile.sifir = Date.now();
+      const code = codeNow(), eskiRs = +userProfile.rs || 0, yeniRs = +o.userProfile.rs || 0;
+      if (yeniRs > eskiRs) { // başka cihazda sıfırlanmış: bu cihazda kalan eski kayıtlar da temizlenir
+        try { localStorage.removeItem('siga_avi_survival_best_v1'); localStorage.removeItem('siga_live_hist_' + code); } catch (e) {}
+        try { if (window.__leitner) window.__leitner.clear(); if (window.__prof) window.__prof.wipe(); } catch (e) {}
+      }
+      userProfile = mergeProfile(o.userProfile); userProfile.sifir = Date.now(); if (eskiRs || yeniRs) userProfile.rs = Math.max(eskiRs, yeniRs); // elle yüklenen eski yedek de bu dönemin sayılır
       if (o.daily) { userProfile.dailyLog = o.daily.dailyLog || userProfile.dailyLog || {}; userProfile.dailyGoal = o.daily.dailyGoal || userProfile.dailyGoal || 15; userProfile.dailyLogSeeded = true; }
       quizHistory = Array.isArray(o.quizHistory) ? o.quizHistory.filter(x => x && typeof x === 'object') : [];
       if (o.leitner && window.__leitner) window.__leitner.importData(o.leitner);
@@ -15652,15 +15659,32 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     // m varsa bu cihazın o günden beri kazandığı, buluttakinin üstüne eklenir; yoksa puanı yüksek olan esas alınır.
     const TOTS = { tot: 'totalScore', n: 'totalQuizzes', q: 'totalQuestions', c: 'totalCorrect' };
     const pj = v => { try { const o = JSON.parse(v || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
-    function snap(d) { const p = (d && d.userProfile) || {}, o = {}; Object.keys(TOTS).forEach(k => { o[k] = Math.max(0, Math.round(+p[TOTS[k]] || 0)); }); const l = pj(d && d.extra && d.extra.lb) || {}; o.lb = { wk: l.wk || '', w: +l.w || 0, mo: l.mo || '', m: +l.m || 0 }; return o; }
+    function snap(d) { const p = (d && d.userProfile) || {}, o = {}; Object.keys(TOTS).forEach(k => { o[k] = Math.max(0, Math.round(+p[TOTS[k]] || 0)); }); const l = pj(d && d.extra && d.extra.lb) || {}; o.rs = +p.rs || 0; o.lb = { wk: l.wk || '', w: +l.w || 0, mo: l.mo || '', m: +l.m || 0 }; return o; }
     function mergeStats(x, y) { const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => { if (!o[k] || (+(y[k] || {}).total || 0) > (+o[k].total || 0)) o[k] = y[k]; }); return o; }
     function mergeBoxes(x, y) { // aynı sîga iki yerde varsa en son çalışılan kayıt kalır
       const DAY = 864e5, BD = (window.__leitner && window.__leitner.BOX_DAYS) || [1, 3, 7, 21], at = v => (+v.nextReviewAt || 0) - BD[Math.min(4, Math.max(1, +v.box || 1)) - 1] * DAY;
       const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => { if (!o[k] || at(y[k]) > at(o[k])) o[k] = y[k]; }); return o;
     }
+    // Bir taraf sıfırlamayı görmemişse, onun yalnız sıfırlamadan SONRA kazandığı birleşmeye girer
+    function sifirSonrasi(d, r) {
+      const o = JSON.parse(JSON.stringify(d)), P = o.userProfile || {}, h = (o.quizHistory || []).filter(x => x && x.createdAt > r), tam = h.filter(x => !/\(yarım\)$/.test(x.mode || '')), top = k => h.reduce((s, x) => s + (+x[k] || 0), 0);
+      const g = new Date(r), gun = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0') + '-' + String(g.getDate()).padStart(2, '0'), dl = {};
+      Object.entries((o.daily && o.daily.dailyLog) || {}).forEach(([k, v]) => { if (k > gun) dl[k] = v; });
+      o.quizHistory = h;
+      o.userProfile = Object.assign({}, P, { totalScore: top('score'), totalQuizzes: tam.length, totalQuestions: top('total'), totalCorrect: top('correct'), bestPercent: Math.max(0, ...tam.map(x => +x.percent || 0)), verbStats: {}, sigaStats: {}, modeStats: {}, dailyLog: dl, rs: r });
+      delete o.userProfile.tb;
+      if (o.daily) o.daily = Object.assign({}, o.daily, { dailyLog: dl, streakDays: 0 });
+      if (o.leitner && o.leitner.items) { const BD = (window.__leitner && window.__leitner.BOX_DAYS) || [1, 3, 7, 21]; o.leitner = Object.assign({}, o.leitner, { items: Object.fromEntries(Object.entries(o.leitner.items).filter(([, v]) => (+v.nextReviewAt || 0) - BD[Math.min(4, Math.max(1, +v.box || 1)) - 1] * 864e5 > r)) }); }
+      const X = o.extra || {}; delete X.survivalBest;
+      const lh = pj(X.liveHist); if (Array.isArray(lh)) X.liveHist = JSON.stringify(lh.filter(x => x && x.t > r));
+      const pf = pj(X.prof); if (pf) X.prof = JSON.stringify(Object.assign(pf, { q: {}, t: {}, p: {} }));
+      return o;
+    }
     function mergeData(a, b, m) {
+      const ra = +((a.userProfile || {}).rs) || 0, rb = +((b.userProfile || {}).rs) || 0, sifirli = ra !== rb ? (ra > rb ? 'a' : 'b') : '';
+      if (sifirli) { if (sifirli === 'a') b = sifirSonrasi(b, ra); else a = sifirSonrasi(a, rb); m = { tot: 0, n: 0, q: 0, c: 0, lb: m && m.lb }; }
       const sa = (a.userProfile && a.userProfile.totalScore) || 0, sb = (b.userProfile && b.userProfile.totalScore) || 0;
-      const base = sa >= sb ? a : b, oth = base === a ? b : a;
+      const base = sifirli ? (sifirli === 'a' ? a : b) : sa >= sb ? a : b, oth = base === a ? b : a;
       const out = JSON.parse(JSON.stringify(base)), A = snap(a), B = snap(b);
       const seen = new Set(), h = [];
       [].concat(base.quizHistory || [], oth.quizHistory || []).forEach(x => { const k = x && (x.createdAt + '|' + x.score + '|' + x.total); if (k && !seen.has(k)) { seen.add(k); h.push(x); } });
@@ -15711,8 +15735,8 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (cur.err) { cloudStatus('⚠️ Eşitlenemedi: ' + cur.err); if (manual) showToast('⚠️ ' + cur.err); return false; }
         const sy = (cur.o && cur.o.sync) || {}, tr = pj((() => { try { return localStorage.getItem(tryKey(code)); } catch (e) { return ''; } })());
         let m = metaGet(code); const sig = localSig(); if (tr && tr.t && sy[devId()] === tr.t) m = Object.assign({}, tr, { mk: m && m.mk }); // önceki yazma aslında ulaşmış
-        const hasLocal = sig.n > 0 || sig.tot > 0;
-        const localChanged = hasLocal && (!m || m.tot !== sig.tot || m.n !== sig.n || (m.mk || 0) !== sig.mk);
+        const rs = +(userProfile && userProfile.rs) || 0, hasLocal = sig.n > 0 || sig.tot > 0 || rs > 0; // sıfırlanmış profil de yazılır; hiç test çözmemiş yeni cihaz yazmaz
+        const localChanged = hasLocal && (!m || m.tot !== sig.tot || m.n !== sig.n || (m.mk || 0) !== sig.mk || (m.rs || 0) !== rs);
         const cloudChanged = !!(cur.o && (!m || cur.t !== (m.t || 0))); // eşit değilse başka cihaz yazmıştır (telefon saatleri farklı olabilir)
         if (!cur.o) { if (!hasLocal) return false; const r = await push(code, null, manual, cur.pre, again, sy); clash = r === 'clash'; return clash ? false : r; }
         if (cloudChanged && !localChanged) {
@@ -21234,26 +21258,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-8">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-8">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-8">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-8">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-8">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-9">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-9">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-9">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-9">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-9">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.29-8"></script>
-<script src="dunya/sahne.js?v=2026.12.29-8"></script>
-<script src="dunya/kusam.js?v=2026.12.29-8"></script>
-<script src="dunya/dunya.js?v=2026.12.29-8"></script>
-<script src="dunya/kovala.js?v=2026.12.29-8"></script>
-<script src="dunya/fetih.js?v=2026.12.29-8"></script>
-<script src="dunya/menu.js?v=2026.12.29-8"></script>
-<script src="dunya/uyum.js?v=2026.12.29-8"></script>
-<script src="dunya/calis.js?v=2026.12.29-8"></script>
-<script src="dunya/canli.js?v=2026.12.29-8"></script>
-<script src="dunya/yonetim.js?v=2026.12.29-8"></script>
-<script src="dunya/kitap.js?v=2026.12.29-8"></script>
-<script src="dunya/kkitap.js?v=2026.12.29-8"></script>
-<script src="dunya/gunluk.js?v=2026.12.29-8"></script>
+<script src="dunya/giris.js?v=2026.12.29-9"></script>
+<script src="dunya/sahne.js?v=2026.12.29-9"></script>
+<script src="dunya/kusam.js?v=2026.12.29-9"></script>
+<script src="dunya/dunya.js?v=2026.12.29-9"></script>
+<script src="dunya/kovala.js?v=2026.12.29-9"></script>
+<script src="dunya/fetih.js?v=2026.12.29-9"></script>
+<script src="dunya/menu.js?v=2026.12.29-9"></script>
+<script src="dunya/uyum.js?v=2026.12.29-9"></script>
+<script src="dunya/calis.js?v=2026.12.29-9"></script>
+<script src="dunya/canli.js?v=2026.12.29-9"></script>
+<script src="dunya/yonetim.js?v=2026.12.29-9"></script>
+<script src="dunya/kitap.js?v=2026.12.29-9"></script>
+<script src="dunya/kkitap.js?v=2026.12.29-9"></script>
+<script src="dunya/gunluk.js?v=2026.12.29-9"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;

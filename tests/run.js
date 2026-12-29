@@ -1198,6 +1198,67 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     ssrv.closeAllConnections(); ssrv.close(); a = await ac(); ok('internet yokken kayıtlı sürüm açılır', a.b === 'uc', JSON.stringify(a)); await sc.close();
   }
 
+  console.log('Sıfırlama buluta yazılır, gün serisi, sürüm sırası');
+  {
+    const KOD = 'KARTAL-YILDIZ-4821', depo = {};
+    const sayfa = page0.replace("apiKey: ''", "apiKey: 'sahte'").replace('const CHANGELOG = [', "const CHANGELOG = [ { v: '2099.01.01-10', d: '2099-01-01', t: 'deneme', items: ['x'] },");
+    const cihaz = async () => {
+      const c = await b.newContext({ viewport: { width: 390, height: 800 } });
+      await c.route(/^https?:/, r => { const u = r.request().url(), m = r.request().method(); if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: sayfa });
+        const k = /documents\/backups\/([0-9a-f]+)/.exec(u); if (!k) return r.fulfill({ status: 404, body: '' });
+        if (m === 'PATCH') { depo[k[1]] = Object.assign(JSON.parse(r.request().postData()), { updateTime: 't' + Math.random() }); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(depo[k[1]]) }); }
+        return depo[k[1]] ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(depo[k[1]]) }) : r.fulfill({ status: 404, body: '{}' }); });
+      const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
+      await p.goto('https://app.test/'); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelectorAll('#lnc-ov,.nt-ov').forEach(e => e.remove())); return p;
+    };
+    const coz = p => p.evaluate(() => { startQuiz(5); for (let i = 0; i < 5; i++) { handleAnswer(questions[currentIdx].correctIdx); nextQuestion(); } goToHome(); return userProfile.totalScore; });
+    const bulut = () => { const d = Object.values(depo)[0]; return d ? JSON.parse(d.fields.d.stringValue).userProfile.totalScore : null; };
+    const esitle = p => p.evaluate(() => __backup.cloudSync(false));
+    const A = await cihaz(), eski = await coz(A); await esitle(A);
+    const B = await cihaz(); await esitle(B);
+    ok('ikinci cihaz buluttaki ilerlemeyi alır', eski > 0 && await B.evaluate(() => userProfile.totalScore) === eski);
+    await A.evaluate(() => window.CloudAuth.resetProgress()); await esitle(A);
+    ok('sıfırlama buluta yazılır', bulut() === 0, String(bulut()));
+    await A.evaluate(() => __backup.cloudRestore()); await A.waitForTimeout(400);
+    ok('sıfırlamadan sonra buluttan yükleme eski puanı getirmez', await A.evaluate(() => userProfile.totalScore) === 0);
+    const C = await cihaz(); const yeniden = await coz(B); await esitle(B);
+    ok('eski cihaz sıfırlanan ilerlemeyi geri getirmez, sonradan kazandığı kalır', await B.evaluate(() => userProfile.totalScore) === yeniden - eski && bulut() === yeniden - eski, JSON.stringify([eski, yeniden, bulut()]));
+    const dolu = bulut(); await C.evaluate(() => { userProfile = Object.assign(userProfile, { totalScore: 0, totalQuizzes: 0 }); delete userProfile.rs; localStorage.removeItem('siga_cloud_meta_KARTAL-YILDIZ-4821'); }); await esitle(C);
+    ok('hiç test çözmemiş yeni cihaz buluttaki dolu yedeği ezmez', bulut() === dolu && await C.evaluate(() => userProfile.totalScore) === dolu, JSON.stringify([dolu, bulut()]));
+    const seri = await A.evaluate(() => { const L = {}, g = t => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }; for (let i = 0; i < 150; i++) L[g(Date.now() - i * 864e5)] = 1; userProfile.dailyLog = L; userProfile.dailyLogSeeded = true; window.__gunEkle(1); return userProfile.streakDays; });
+    ok('gün serisi 120 günü aşar', seri === 150, String(seri));
+    const yeniler = async v => { await A.evaluate(v => { document.querySelectorAll('.nt-ov').forEach(e => e.remove()); localStorage.setItem('siga_upd_prev', JSON.stringify(v)); window.openUpdates(); }, v); await A.waitForTimeout(200); return A.evaluate(() => +((document.querySelector('.nt-ov .nt-sub').textContent.match(/(\d+) yeni/) || [])[1] || 0)); };
+    const s1 = await yeniler('2099.01.01-8'), s2 = await yeniler('2099.01.01-10'), s3 = await yeniler('2099.01.01');
+    ok('-10 sürümü -8 görene yeni sayılır, eksik parça 0 sayılır', s1 === 1 && s2 === 0 && s3 === 1, JSON.stringify([s1, s2, s3]));
+    ok('bu bölümde hata yok', !A.errs.length && !B.errs.length && !C.errs.length, A.errs[0] || B.errs[0] || C.errs[0]);
+    for (const p of [A, B, C]) await p.context().close();
+  }
+
+  console.log('Bildirim betikleri aboneleri hizmet hesabıyla okur');
+  {
+    const os = require('os'), crypto = require('crypto'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'siga-bld-')), on = path.join(tmp, 'sahte.js'), kayit = path.join(tmp, 'istek.json');
+    const anahtar = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    fs.writeFileSync(on, `const fs = require('fs'), M = require('module'), yol = M._load, I = [];
+M._load = function (ad) { if (ad === 'web-push') return { setVapidDetails() {}, sendNotification: async () => {} }; if (ad === 'child_process') return { execFileSync: () => '' }; return yol.apply(this, arguments); };
+const v = require('fs').readFileSync('index.html', 'utf8');
+global.fetch = async (u, o) => { u = String(u); I.push({ u, a: (o && o.headers && o.headers.Authorization) || '', b: (o && o.body) || '' }); fs.writeFileSync(process.env.KAYIT, JSON.stringify(I));
+  const j = x => ({ ok: true, status: 200, json: async () => x, text: async () => v });
+  if (u.includes('oauth2.googleapis.com')) return j({ access_token: 'JETON' });
+  if (u.includes('api.github.com')) return j(u.includes('/workflows/') ? { workflow_runs: [] } : { run_started_at: new Date().toISOString() });
+  if (u.includes('config/katki')) return j({ fields: { u: { mapValue: { fields: { abc_1: { timestampValue: new Date(Date.now() - 60000).toISOString() } } } } } });
+  return j({ documents: [] }); };`);
+    for (const betik of ['bildirim', 'fikir']) {
+      fs.rmSync(kayit, { force: true }); let cikti = '';
+      try { cikti = execSync(`node -r "${on}" tools/${betik}.js 2>&1`, { cwd: ROOT, env: Object.assign({}, process.env, { KAYIT: kayit, FORCE: '1', VAPID_PRIVATE: 'x', GITHUB_REPOSITORY: 'a/b', GITHUB_RUN_ID: '1', GH_TOKEN: 'x', FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'bot@ornek.test', private_key: anahtar.privateKey }) }) }).toString(); } catch (e) { cikti = String(e.stdout); }
+      const I = fs.existsSync(kayit) ? JSON.parse(fs.readFileSync(kayit, 'utf8')) : [], liste = I.filter(x => /documents\/push\?/.test(x.u)), giris = I.find(x => /oauth2/.test(x.u));
+      const jwt = giris ? new URLSearchParams(giris.b).get('assertion').split('.') : [];
+      ok(betik + ': abone listesi oturumla, API anahtarı olmadan istenir', liste.length === 1 && liste[0].a === 'Bearer JETON' && !/[?&]key=/.test(liste[0].u), cikti.slice(-200));
+      ok(betik + ': oturum isteği hizmet hesabıyla imzalı', jwt.length === 3 && crypto.verify('RSA-SHA256', Buffer.from(jwt[0] + '.' + jwt[1]), anahtar.publicKey, Buffer.from(jwt[2], 'base64url')));
+      ok(betik + ': anahtar günlüğe yazılmaz', !/PRIVATE KEY/.test(cikti) && !cikti.includes(anahtar.privateKey.split('\n')[1]));
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
   await b.close();
   console.log(fails ? '\n' + fails + ' TEST BAŞARISIZ' : '\nTüm testler geçti'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

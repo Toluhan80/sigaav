@@ -21,14 +21,12 @@ if (require.main === module) (async () => {
   cp.execFileSync('npm', ['install', '--no-save', 'web-push@3.6.7'], { stdio: 'ignore' });
   const webpush = require('web-push'); webpush.setVapidDetails('https://toluhan80.github.io/sigaav/', PUB, process.env.VAPID_PRIVATE.trim());
   const msg = JSON.stringify({ tag: 'fikir', title: 'Fikrin uygulamaya eklendi 🚀', body: 'Uygulama senin geri bildirimine göre güncellendi. Teşekkürler!' });
-  let token = '', ok = 0, bad = 0;
-  do {
-    const q = await fetch(base + 'push?key=' + KEY + '&pageSize=300' + (token ? '&pageToken=' + token : '')); if (!q.ok) throw new Error('Abone listesi okunamadı: ' + q.status);
-    const j = await q.json(); token = j.nextPageToken || '';
-    for (const d of j.documents || []) {
+  let ok = 0, bad = 0;
+  for await (const sayfa of require('./hizmet').aboneler(PID)) {
+    for (const d of sayfa) {
       const s = k => ((d.fields || {})[k] || {}).stringValue || ''; if (!ids.includes(s('s'))) continue;
       try { await webpush.sendNotification({ endpoint: s('e'), keys: { p256dh: s('k'), auth: s('a') } }, msg, { TTL: 2419200, topic: 'fikir', urgency: 'high' }); ok++; } catch (e) { bad++; }
     }
-  } while (token);
+  }
   console.log(`${ids.length} kişi, ${ok} telefona gönderildi, ${bad} gönderilemedi.`);
 })().catch(e => { console.error(e.message); process.exit(1); });
