@@ -13518,9 +13518,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.29-7';
+    const APP_VERSION = '2026.12.29-8';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.29-8', d: '2026-12-29', t: 'Anlaşılır uyarı', items: ['📡 İnternet yokken Sıralama artık Türkçe uyarı veriyor'] },
       { v: '2026.12.29-7', d: '2026-12-29', t: 'Geniş ekran', items: ['🖥️ Bilgisayarda Arkadaş Odası ve Sancak Fethi giriş ekranları da genişledi'] },
       { v: '2026.12.29-6', d: '2026-12-29', t: 'Bilgisayar görünümü', items: ['🖥️ Bilgisayarda uygulama artık geniş ekranı kullanıyor: menü solda, sayfalar büyük'] },
       { v: '2026.12.29-5', d: '2026-12-29', t: 'Fiil Çarkı', items: ['🎡 Yeni: Fiil Çarkı. Çarkı çevir, çıkan fiilin sorularını çöz'] },
@@ -14068,7 +14069,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const myId = codeNow() ? await sha(codeNow()) : '';
       lbPush();
       const bekle = yonetici() && window.__adAd ? window.__adAd.bekleyen().catch(e => { console.warn(e); return []; }) : null;
-      let rows; try { rows = await lbFetch(); } catch (e) { card.innerHTML = `<div style="text-align:center"><div style="font-size:34px">📡</div><p style="font-weight:800;margin:8px 0">${esc(e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message)}</p><button type="button" data-close style="padding:11px 18px;border-radius:12px;background:#f5f5f4;font-weight:800">Kapat</button></div>`; card.querySelector('[data-close]').onclick = () => ov.remove(); carpiKoy(ov); return; }
+      let rows; try { rows = await lbFetch(); } catch (e) { card.innerHTML = `<div style="text-align:center"><div style="font-size:34px">📡</div><p style="font-weight:800;margin:8px 0">${esc(!navigator.onLine ? 'İnternet bağlantın yok.' : e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e instanceof TypeError ? 'Bağlantı kurulamadı.' : e.message)}</p><button type="button" data-close style="padding:11px 18px;border-radius:12px;background:#f5f5f4;font-weight:800">Kapat</button></div>`; card.querySelector('[data-close]').onclick = () => ov.remove(); carpiKoy(ov); return; }
       let firstDraw = true, onay = [];
       const TABS = [['w', 'Bu hafta'], ['m', 'Bu ay'], ['t', 'Tüm zamanlar']];
       const draw = () => {
@@ -21233,26 +21234,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-7">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-7">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-7">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-7">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-7">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-8">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-8">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-8">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-8">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-8">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.29-7"></script>
-<script src="dunya/sahne.js?v=2026.12.29-7"></script>
-<script src="dunya/kusam.js?v=2026.12.29-7"></script>
-<script src="dunya/dunya.js?v=2026.12.29-7"></script>
-<script src="dunya/kovala.js?v=2026.12.29-7"></script>
-<script src="dunya/fetih.js?v=2026.12.29-7"></script>
-<script src="dunya/menu.js?v=2026.12.29-7"></script>
-<script src="dunya/uyum.js?v=2026.12.29-7"></script>
-<script src="dunya/calis.js?v=2026.12.29-7"></script>
-<script src="dunya/canli.js?v=2026.12.29-7"></script>
-<script src="dunya/yonetim.js?v=2026.12.29-7"></script>
-<script src="dunya/kitap.js?v=2026.12.29-7"></script>
-<script src="dunya/kkitap.js?v=2026.12.29-7"></script>
-<script src="dunya/gunluk.js?v=2026.12.29-7"></script>
+<script src="dunya/giris.js?v=2026.12.29-8"></script>
+<script src="dunya/sahne.js?v=2026.12.29-8"></script>
+<script src="dunya/kusam.js?v=2026.12.29-8"></script>
+<script src="dunya/dunya.js?v=2026.12.29-8"></script>
+<script src="dunya/kovala.js?v=2026.12.29-8"></script>
+<script src="dunya/fetih.js?v=2026.12.29-8"></script>
+<script src="dunya/menu.js?v=2026.12.29-8"></script>
+<script src="dunya/uyum.js?v=2026.12.29-8"></script>
+<script src="dunya/calis.js?v=2026.12.29-8"></script>
+<script src="dunya/canli.js?v=2026.12.29-8"></script>
+<script src="dunya/yonetim.js?v=2026.12.29-8"></script>
+<script src="dunya/kitap.js?v=2026.12.29-8"></script>
+<script src="dunya/kkitap.js?v=2026.12.29-8"></script>
+<script src="dunya/gunluk.js?v=2026.12.29-8"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;
