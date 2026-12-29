@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parca: [1, 2, 3, 4]
+        parca: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,8 +31,9 @@ jobs:
           mkdir -p /tmp/rv4/m /tmp/ss
           set +e
           export NODE_PATH="$PWD/node_modules"
-          node tools/test_hizli.js 4 --parca=${{ matrix.parca }}/4 > sonuc.txt 2>&1
+          node tools/test_hizli.js 2 --parca=${{ matrix.parca }}/8 > sonuc.txt 2>&1
           kod=$?
           cat sonuc.txt
           echo "::notice title=sonuc${{ matrix.parca }}::$(grep -E 'test geçti|^✗|✗ |tek başına|ÇÖKTÜ|parça' sonuc.txt | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          echo "::notice title=sure${{ matrix.parca }}::$(cat /tmp/siga-test-sure.json)"
           exit $kod
