@@ -403,3 +403,56 @@ html.dun #yol-card.ga{color:var(--d-text)!important}html.ga-son #result-screen .
 #sd-ov.ga-sade{display:grid;place-items:center;background:var(--d-z0,#120c0a)}.ga-kutu{display:grid;justify-items:center;gap:12px;padding:20px;text-align:center;color:#fff}.ga-kutu h3{font:700 26px/1.2 DAmiri,Amiri,serif}.ga-kutu b{font-size:40px;font-weight:800;line-height:1}.ga-kutu span{font-size:17px;font-weight:600}#sd-ov.ga-sade .sd-ok{position:static!important;transform:none!important;animation:none!important}
 html.dun #yol-card.ga .bt button{font-size:15.5px!important}
 html.dun .dm.dm-dn .fr .dg.a:disabled,.dm .fr .dg:disabled{opacity:1;filter:none;color:#fff!important;background:rgba(10,14,18,.72)!important;border:1.5px solid var(--d-border-strong,rgba(255,255,255,.35))!important;border-image:none!important;border-radius:12px!important;box-shadow:none!important}
+/* ==== genis.css */
+/* Masaüstü (geniş, yatay ekran): menü solda, sayfalar ekranın genişliğini kullanır. Telefon ve dik tablet değişmez. */
+@media(min-width:1000px) and (min-height:520px) and (orientation:landscape){
+html.dun{--sade-alt:0px!important;--gn:0px}
+html.dun:not(:has(:is(#quiz-screen,#escape-screen,#fetih-screen):not(.hidden))){--gn:208px}
+html.dun.dmn-tam.dmn-tam{--gn:0px}
+/* sol menü */
+html.dun body #aa-nav#aa-nav{top:0!important;right:auto!important;width:208px!important;height:auto!important;flex-direction:column!important;justify-content:flex-start!important;gap:8px;padding:24px 12px!important;border-top:0!important;border-right:1px solid var(--d-k)!important}
+html.dun body #aa-nav#aa-nav button{flex:none!important;width:100%;height:54px;flex-direction:row!important;justify-content:flex-start!important;gap:14px;padding:0 16px!important;border-radius:14px!important;font-size:16.5px!important}
+html.dun body #aa-nav#aa-nav button:hover{background:rgba(255,255,255,.07)!important}
+html.dun body #aa-nav#aa-nav button.on{background:rgba(255,255,255,.11)!important}
+html.dun body #aa-nav#aa-nav button.on::before{top:12px;bottom:12px;left:-12px;right:auto;width:4px;height:auto;border-radius:0 4px 4px 0}
+/* menünün sağında kalan alan */
+html.dun body.aa-nav-on{padding-left:var(--gn)}
+html.dun #dun,html.dun #dmn.dm,html.dun #fb-ov#fb-ov,html.dun #wh-ov,html.dun .mey-ov.dsy,html.dun #cal{left:var(--gn)!important}
+html.dun.dun-gen #d-sahne{left:calc(var(--gn) + var(--d-gx))!important}
+/* haritanın ve kahraman seçiminin dışında ortadaki dar şerit yerine tek parça geniş arka plan */
+html.dun.dun-gen:not(:has(#d-yol.on,#d-kah.on)) :is(#d-sahne,#d-toz){visibility:hidden!important}
+html.dun.dun-gen.dun-sahne:not(:has(#d-yol.on,#d-kah.on)) body::after{filter:blur(6px) brightness(.55)}
+/* profil: solda kahraman, sağda sayılar ve düğmeler */
+#dun #d-prof.d-ek{max-width:1120px;max-height:760px;padding:24px 32px;display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);grid-template-rows:minmax(0,1fr) auto auto;gap:14px 28px}
+#dun #d-prof .d-kim{grid-column:1;grid-row:1/4;max-height:none;min-height:0;flex-direction:column}
+#dun #d-prof .d-kis{position:relative;left:0;bottom:0;flex:1;min-height:0;height:auto;width:100%;max-width:none;display:flex;justify-content:center}
+#dun #d-prof .d-kis img{object-position:center bottom}
+#dun #d-prof .d-bil{width:100%;margin:0;flex:none;align-items:stretch;justify-content:flex-end}
+#dun #d-prof .d-bil .d-para{margin:0;align-self:center}
+#dun #d-prof .d-lev{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:center;min-height:0;--c:22px}
+#dun #d-prof .d-say{padding-bottom:18px}#dun #d-prof .d-say b{font-size:34px}#dun #d-prof .d-say span{font-size:15px}
+#dun #d-prof .d-roz{gap:12px;justify-items:center}#dun #d-prof .d-roz button{width:100%;max-width:56px}
+#dun #d-prof .d-gun{grid-column:2;grid-row:2;gap:14px}#dun #d-prof .d-uc{grid-column:2;grid-row:3;gap:14px}
+#dun #d-prof :is(.d-gun,.d-uc) button{min-height:76px;font-size:16px}
+/* oyun: dört kart yan yana */
+#dun #d-oyun.d-ek{max-width:1120px;max-height:760px;padding:28px 32px}
+#dun #d-oyun .d-oyl{grid-template:minmax(0,1fr)/repeat(4,minmax(0,1fr));gap:18px;max-height:520px}
+#dun #d-oyun .d-oyl button{font-size:20px}#dun #d-oyun .d-oyl small{font-size:14px}
+/* alt menüden açılan sayfalar */
+html.dun .dm .dm-ic{max-width:780px}
+html.dun .dm .dm-ic.mk{max-width:1120px;display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:14px 20px;padding:20px 24px}
+html.dun .dm .dm-ic.mk>.dm-cz{grid-column:1;grid-row:1/4;flex-direction:column;justify-content:center;text-align:center}
+html.dun .dm .dm-ic.mk>.dm-cz .kb{width:100%;height:min(52vh,380px);flex:none}
+html.dun .dm .dm-ic.mk>:not(.dm-cz){grid-column:2;min-height:0}
+/* fareyle: üstüne gelince belli olsun */
+@media(hover:hover){#dun .d-ek button:hover,html.dun .dm button:hover:not(:disabled){filter:brightness(1.14)}}
+}
+/* büyük monitör: her şey orantılı büyür */
+@media(min-width:1500px) and (min-height:820px) and (orientation:landscape){
+html.dun .dm .dm-ic,html.dun .dm .dm-ust{zoom:1.15}
+html.dun body #aa-nav#aa-nav button{height:62px;font-size:18px!important}
+#dun #d-prof.d-ek{max-width:1320px;max-height:860px}#dun #d-oyun.d-ek{max-width:1400px;max-height:900px}#dun #d-oyun .d-oyl{max-height:640px}
+#dun #d-prof .d-say b{font-size:42px}#dun #d-prof .d-say span{font-size:18px}#dun #d-prof .d-roz button{max-width:66px}
+#dun #d-prof :is(.d-gun,.d-uc) button{min-height:92px;font-size:19px}#dun #d-prof .d-gun span{font-size:18px}#dun #d-prof .d-gun em{font-size:16px}
+#dun #d-oyun .d-oyl button{font-size:24px}#dun #d-oyun .d-oyl small{font-size:17px}
+}
