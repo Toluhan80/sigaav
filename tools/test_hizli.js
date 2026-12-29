@@ -17,6 +17,12 @@ const head = L.slice(0, st).join('\n').replace("path.join(__dirname, '..')", JSO
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'siga-test-')), TF = path.join(os.tmpdir(), 'siga-test-sure.json'); let T = {}; try { T = JSON.parse(fs.readFileSync(TF, 'utf8')); } catch (e) {}
 if (process.argv.includes('--liste')) { Object.values(G).forEach(g => console.log(g.map(x => x.t).join(' + '))); process.exit(); }
 const jobs = Object.values(G).map((g, i) => { const own = g.some(x => x.k === LB), f = path.join(dir, 'b' + i + '.js'), key = g.map(x => x.t).join('+'); fs.writeFileSync(f, head + '\n(async () => {\n' + (own ? '' : '  const b = await chromium.launch();\n') + g.map(x => x.s).join('\n') + '\n  await b.close(); process.exit(fails ? 1 : 0);\n})().catch(e => { console.error("ÇÖKTÜ", e); process.exit(2); });\n'); return { f, key, est: T[key] || g.reduce((a, x) => a + x.s.length / 400, 0) }; }).sort((a, b) => b.est - a.est);
+// --parca=2/4: bölümleri süresine göre 4 eşit kümeye ayırıp yalnız 2.'yi çalıştırır. Dağıtım depodaki sureler dosyasından yapılır ki her makine aynı sonucu bulsun.
+const parca = (process.argv.find(x => x.startsWith('--parca=')) || '').slice(8).split('/').map(Number);
+if (parca[1]) { let S = {}; try { S = JSON.parse(fs.readFileSync(path.join(__dirname, 'test_sure.json'), 'utf8')); } catch (e) {}
+  const yuk = Array(parca[1]).fill(0), bende = new Set();
+  jobs.map(j => ({ j, s: S[j.key] || 20 })).sort((a, b) => b.s - a.s || (a.j.key < b.j.key ? -1 : 1)).forEach(x => { const i = yuk.indexOf(Math.min(...yuk)); yuk[i] += x.s; if (i === parca[0] - 1) bende.add(x.j); });
+  jobs.splice(0, jobs.length, ...jobs.filter(j => bende.has(j))); console.log('parça ' + parca.join('/') + ': ' + jobs.length + ' bölüm'); }
 const run = j => new Promise(r => { const t0 = Date.now(), p = spawn('node', [j.f], { env: process.env, cwd: ROOT }); let o = ''; p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); const to = setTimeout(() => p.kill('SIGKILL'), 300e3); p.on('close', c => { clearTimeout(to); T[j.key] = Math.round((Date.now() - t0) / 1000); r({ c, o }); }); });
 (async () => {
   const only = (process.argv.find(x => x.startsWith('--bolum=')) || '').slice(8); // yalnız adı uyan bölüm: --bolum=Sağlamlık

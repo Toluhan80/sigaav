@@ -1,0 +1,37 @@
+name: Testler
+# test/ ile başlayan dala gönderilince bütün testler 4 makineye bölünüp aynı anda çalışır.
+on:
+  push:
+    branches: ['test/**']
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-1.63.0
+      - run: npm install --no-save playwright@1.63.0 acorn@8.19.2 eslint-scope@9.1.3
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p /tmp/rv4/m /tmp/ss
+          set +e
+          node tools/test_hizli.js 4 --parca=${{ matrix.parca }}/4 > sonuc.txt 2>&1
+          kod=$?
+          cat sonuc.txt
+          echo "::notice title=sonuc${{ matrix.parca }}::$(grep -E 'test geçti|^✗|✗ |tek başına|ÇÖKTÜ|parça' sonuc.txt | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          exit $kod
