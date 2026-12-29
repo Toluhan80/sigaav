@@ -11,6 +11,8 @@
     sec(n) { if (!V[n]) return; const ayni = n === k; k = n; secili = true; try { localStorage.setItem(KEY, n); } catch (e) {} uygula(); dugme(); if (!ayni && window.__dunya) window.__dunya.tazele(); },
     // dünya resimlerinin seviyeye uygun dosyası
     img(a) { const m = /^(kok|kale|rasat|endulus|kalyon|sefer|bozkir)(-off)?$/.test(a), u = k === 0 && (m || a.startsWith('tur-')) ? 'k0/' : k === 3 && (m || /^oy-/.test(a)) ? 'k3/' : ''; return 'dunya/img/' + u + a + '.webp'; },
+    // Çok yüksek: resmin gerçekçi kopyası (dunya/ultra/) inince eskisinin yerine geçer; inmezse eski resim kalır
+    ultra(el, yol, sonra) { if (k !== 3) return; const eski = el.getAttribute('src'), t = new Image(); t.onload = () => { if (k !== 3 || el.getAttribute('src') !== eski) return; el.src = t.src; if (sonra) sonra(); }; t.src = 'dunya/ultra/' + yol; },
     // düşük: çerçeve ve düğme düz çizilir, resim kullanılmaz
     cerceve: t => k ? '' : svg(360, 360, `<rect x="6" y="6" width="348" height="348" rx="34" fill="${t.zem[1]}"/><rect x="14" y="14" width="332" height="332" rx="28" fill="none" stroke="${t.b}" stroke-width="7"/>`),
     dugme: t => k ? '' : svg(510, 150, `<rect x="8" y="8" width="494" height="134" rx="26" fill="${t.b}"/><rect x="16" y="14" width="478" height="112" rx="20" fill="${t.v}"/>`)
@@ -39,10 +41,12 @@
   let kapi = null, kd = '', konum = 'ana', g = null, acildi = 0;
   const HX = [.4051, .4658, .5265, .5872], ORAN = 780 / 900;
   function kapiKur() {
-    const k = dunya(); if (kapi && kd === k) return kapi; kd = k;
+    const k = dunya(), u = k + (window.__kalite.k === 3 ? 3 : ''); if (kapi && kd === u) return kapi; kd = u;
     kapi = document.createElement('section'); kapi.className = 'gr-bg'; kapi.setAttribute('aria-hidden', 'true');
     const s = '<i></i>' + [...'0123456789'].map(x => `<i>${x}</i>`).join('');
     kapi.innerHTML = `<section class="gr-kp"><img src="dunya/giris/kapi-${k}.webp" alt=""><img class="ac" src="dunya/giris/kapi-${k}-ac.webp" alt=""><img class="kl" src="dunya/giris/kilit-${k}.webp" alt="">${HX.map(x => `<b style="left:${x * 100}%"><u>${s}</u></b>`).join('')}<s style="background-image:url(dunya/img/tur-${k}.webp)"></s></section>`;
+    // gerçekçi kapıda kilit zaten keskin: eski kilit yaması üstüne konmaz
+    const [kp, ac] = kapi.querySelectorAll('img'); window.__kalite.ultra(kp, `giris/kapi-${k}.webp`, () => kp.parentNode.classList.add('u')); window.__kalite.ultra(ac, `giris/kapi-${k}-ac.webp`);
     return kapi;
   }
   const hane = v => { if (kapi) kapi.querySelectorAll('b u').forEach((u, i) => { const c = v[i]; u.style.transform = `translateY(${-(c === undefined || c === ' ' ? 0 : +c + 1) * 100 / 11}%)`; }); };
