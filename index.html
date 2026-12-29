@@ -12769,7 +12769,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     ['live', '📱 Canlı oyun menüsü (PIN ile katılım linki yine çalışır)', '#aa-nav [data-k="live"],#live-card,[data-ft-card="live"]'],
     ['yol', '🗺️ Yolculuk', '#home-yol-btn,[data-ft-card="yol"]'],
     ['mey', '⚔️ Meydan Oku', '#home-mey-btn,#hm2-gm'],
-    ['yeni', '🌟 Bilmediğin Fiillerle Kendini Dene', '[data-ft-card="yeni"]'],
+    ['yeni', '🎡 Fiil Çarkı', '[data-ft-card="yeni"]'],
     ['wheel', '🎡 Arkadaş Odası', '[data-ft-card="wheel"]'],
     ['mkt', '🛍️ Market (Dirhem)', '#mkt-chip,#mkt-gain,#sk-mkt,[data-ft-card="mkt"]'],
     ['rank', '🏆 Sıralama', '#nt-lb-pill'],
@@ -13518,9 +13518,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.29-4';
+    const APP_VERSION = '2026.12.29-5';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.29-5', d: '2026-12-29', t: 'Fiil Çarkı', items: ['🎡 Yeni: Fiil Çarkı. Çarkı çevir, çıkan fiilin sorularını çöz'] },
       { v: '2026.12.29-4', d: '2026-12-29', t: 'Fiilleri uygulama seçiyor', items: ['🌟 Bilmediğin Fiillerle Kendini Dene: fiilleri artık uygulama seçiyor'] },
       { v: '2026.12.29-3', d: '2026-12-29', t: 'Okunur yazı', items: ['📜 Fermanlar sayfasında sandık düğmesinin yazısı artık okunuyor'] },
       { v: '2026.12.29-2', d: '2026-12-29', t: 'Yeni simge', items: ['🏹 Uygulamanın yeni simgesi: نَصَرَ ve ok. Ana ekranda eski simge kalırsa kısayolu yeniden ekle (kaldırmadan önce kodunu not al).'] },
@@ -17502,7 +17503,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       st.insertBefore(top, st.children[1] || null);
       $('hm2-go').onclick = () => { if (nx) call(window.__yol && window.__yol.play, nx); else call('quickStartNow'); };
       const srs = $('srs-card'); if (srs && srs.parentNode !== st) { const g0 = st.querySelector('.grid'); if (g0) st.insertBefore(srs, g0); }
-      const sg = st.querySelector('.grid'); if (sg) { sg.querySelectorAll('.hm2-added').forEach(e => e.remove()); sg.insertBefore(card('🗺️', 'Yolculuk', 'Fiil fiil istasyonları geç, yıldız topla', () => call('__yol.open'), 'yol'), sg.firstChild); sg.appendChild(card('🌟', 'Bilmediğin Fiillerle Kendini Dene', 'Derste olmayan 50 fiille test çöz', () => call('__ek.ac'), 'yeni')); }
+      const sg = st.querySelector('.grid'); if (sg) { sg.querySelectorAll('.hm2-added').forEach(e => e.remove()); sg.insertBefore(card('🗺️', 'Yolculuk', 'Fiil fiil istasyonları geç, yıldız topla', () => call('__yol.open'), 'yol'), sg.firstChild); sg.appendChild(card('🎡', 'Fiil Çarkı', 'Çarkı çevir, çıkan fiilin sorularını çöz', () => call('__ek.ac'), 'yeni')); }
       // Oyun Oyna: Meydan Oku + oyunlar
       let gt = $('hm2-gm'); if (gt) gt.remove();
       gt = document.createElement('div'); gt.id = 'hm2-gm'; gt.className = 'hm2-top hm2-gm';
@@ -20352,15 +20353,18 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
   </script>
   <style>
     html.dark .nt-card [style*="color:#047857"]:not([style*="background"]){color:#6ee7b7!important}html.dark .nt-card button[style*="background:#f5f5f4"]{background:var(--ar-surface-2,#292524)!important;color:var(--ar-text,#f5f5f4)!important}
-    .yf .yf-go{box-shadow:0 -8px 0 var(--ar-surface,#fff),0 26px 0 var(--ar-surface,#fff)!important}.nt-stickbtn{box-shadow:0 26px 0 var(--ar-surface,#fff)}
+    .nt-stickbtn{box-shadow:0 26px 0 var(--ar-surface,#fff)}
     .yf{text-align:left}.yf .yf-b{display:flex;align-items:center;justify-content:space-between;gap:8px}.yf h2{font-size:21px;font-weight:900}.yf p{font-size:14px;line-height:1.45;margin:4px 0 0}.yf h3{font-size:14px;font-weight:900;margin:14px 0 6px}
     .yf .yf-x{width:44px;height:44px;border-radius:12px;font-weight:900;font-size:17px;background:rgba(120,113,108,.16)}
-    .yf-s{display:flex;flex-wrap:wrap;gap:7px}.yf-s button{min-height:44px;padding:8px 13px;border-radius:var(--u-rb,12px);border:2px solid var(--ar-edge,#78716c);font-size:14px;font-weight:800;background:var(--ar-surface-2,#f5f5f4);color:var(--ar-text,#1c1917)}.yf-s button[aria-pressed=true]{background:var(--ar-study-f,#047857);color:#fff}
-    .yf details{margin-top:14px}.yf summary{min-height:44px;display:flex;align-items:center;font-weight:900;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.yf-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.yf-l div{padding:8px 6px;text-align:center;border:1.5px solid var(--ar-edge,#d6d3d1);border-radius:var(--u-rs,10px)}.yf-l span{display:block;font-size:25px;line-height:1.7}.yf-l b{display:block;font-size:13px;line-height:1.25}.yf-l small{font-size:12px;opacity:.8}
-    .yf .yf-go{position:sticky;bottom:0;width:100%;min-height:52px;margin-top:14px;border-radius:var(--u-rb,14px);border:2px solid var(--ar-edge,#78350f);background:var(--ar-gold,#f59e0b);color:var(--ar-gold-text,#1c1917);font-size:17px;font-weight:900}
+    .yf.yf-c{text-align:center}.yf-c .yf-b{text-align:left}
+    .yf-cark{position:relative;width:min(100%,330px,52vh);margin:14px auto 6px;aspect-ratio:1}.yf-cark svg{display:block;width:100%;height:100%}
+    .yf-don{transform-origin:50% 50%;transform-box:view-box}.yf-don text{font-size:30px;font-weight:700;fill:#fff}
+    .yf-ok{position:absolute;left:50%;top:-8px;margin-left:-13px;width:0;height:0;border:13px solid transparent;border-top:24px solid #f59e0b;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+    .yf .yf-son{min-height:52px;font-size:16px;font-weight:800;margin:6px 0 0}.yf-son span{font-size:28px;margin-right:8px}
+    .yf .yf-go{width:100%;min-height:52px;margin-top:8px;border-radius:var(--u-rb,14px);border:2px solid var(--ar-edge,#78350f);background:var(--ar-gold,#f59e0b);color:var(--ar-gold-text,#1c1917);font-size:18px;font-weight:900}.yf .yf-go:disabled{opacity:.55}
   </style>
   <script>
-  // ===== YENİ FİİLLER: derste olmayan sâlim fiillerle kendini deneme =====
+  // ===== FİİL ÇARKI: derste olmayan sâlim fiiller; çarkta çıkan fiilin soruları sorulur =====
   (function () {
     // Türkçe çekim, ses uyumundan üretilir. k: kök, g: geniş zaman, y: ünlüyle başlayan ekten önceki yumuşak kök
     const UN = /[aeıioöuü]/g, DAR = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }, sonU = s => s.match(UN).pop(), kalin = s => 'aıou'.includes(sonU(s)), lar = s => s + (kalin(s) ? 'lar' : 'ler');
@@ -20389,33 +20393,46 @@ window.__sandik = { izin, rutbe: o => motor().rutbe(o), hazine: (ui, koyu, q) =>
     });
     let DB = null; const db = () => DB || (DB = buildEmsileDatabase(Object.values(EK)));
     const acik = () => { const v = Object.values(VERBS); return { m: v.some(x => !x.mezidType), z: v.some(x => !!x.mezidType) }; }; // öğretmenin açtığı fiillere göre
-    const SORU = [['ar_to_siga', 'Arapça → Sîga'], ['ar_to_meaning', 'Arapça → Anlam'], ['meaning_to_siga', 'Anlam → Arapça'], ['siga_to_meaning', 'Sîga → Anlam']];
-    const CEK = [['all', 'Hepsi'], ['mazi', 'Mâzî'], ['muzari', 'Muzâri'], ['emr_hazir', 'Emr-i Hâzır'], ['nehy_hazir', 'Nehy-i Hâzır'], ['emr_nehy_gaib', 'Emr ve Nehy-i Gâib'], ['cahd', 'Cahd'], ['isim', 'İsm-i Fâil ve Mef’ûl']];
-    const TUR = { m: 'Sülâsî Mücerred', z: 'Sülâsî Mezîd', k: 'Karışık' }, KEY = 'siga_ek_v1';
+    const SORU = ['ar_to_siga', 'ar_to_meaning', 'meaning_to_siga', 'siga_to_meaning'], DILIM = 8;
     const turUy = (v, t) => t === 'k' || (t === 'z') === !!v.mezidType;
     // Soruları uygulamanın kendi soru üreticisi hazırlar: veri tabanı yalnız üretim anında (eşzamanlı) değiştirilir, sonra aynen geri konur
     function sorular(o) {
       const esk = EMSILE_DB.slice(), g = [selectedVerb, selectedTense, selectedTestMode, buildLevel]; let q = [];
       const koy = r => { EMSILE_DB.length = 0; for (let i = 0; i < r.length; i++) EMSILE_DB.push(r[i]); };
-      try { koy(db().filter(r => turUy(EK[r.verbId], o.t))); selectedVerb = 'all'; selectedTense = o.c; selectedTestMode = o.s; buildLevel = quizLevel; q = (window.__bqBase || buildQuestions)(o.n); }
+      try { koy(db().filter(r => turUy(EK[r.verbId], o.t) && (!o.v || r.verbId === o.v))); selectedVerb = 'all'; selectedTense = o.c; selectedTestMode = o.s; buildLevel = quizLevel; q = (window.__bqBase || buildQuestions)(o.n); }
       finally { koy(esk); [selectedVerb, selectedTense, selectedTestMode, buildLevel] = g; }
       return q.map(x => { const v = EK[x.verbId]; x.ekId = v.id; delete x.verbId; delete x.sigaKey; // tekrar kutuları ve zayıf sîga listesi yalnız ders fiillerini izler
         x.metaText = '<span>' + escapeHtml(v.name) + ': ' + escapeHtml(v.sub.toLocaleLowerCase('tr').replace('müslüman', 'Müslüman')) + ' (' + escapeHtml(getBabLabel(v.bab)) + ')</span><span dir="rtl" class="arabic-text text-xl text-emerald-800">' + v.arRoot + '</span>'; return x; });
     }
-    function basla(o) { const q = sorular(o); if (!q.length) { showToast('⚠️ Bu seçimde soru yok.'); return; } gameMode = 'single'; startQuiz(null, { questions: q, meta: { icon: '🌟', title: 'Bilmediğin Fiiller • ' + TUR[o.t] }, replay: () => basla(o) }); }
+    // tek fiilden 10 soru: dört soru biçimi karışık, bütün çekimlerden
+    function basla(id) {
+      const n = shuffle([3, 3, 2, 2]), q = shuffle([].concat(...SORU.map((s, i) => sorular({ v: id, t: 'k', s, c: 'all', n: n[i] }))));
+      if (!q.length) { showToast('⚠️ Soru hazırlanamadı.'); return; }
+      gameMode = 'single'; startQuiz(null, { questions: q, meta: { icon: '🎡', title: 'Fiil Çarkı • ' + EK[id].sub }, replay: ac });
+    }
+    const RENK = ['#047857', '#b45309', '#1d4ed8', '#9f1239'];
     function ac() {
-      const A = acik(), izin = A.m && A.z ? ['m', 'z', 'k'] : [A.z ? 'z' : 'm']; let o = { t: izin[0], s: 'ar_to_siga', c: 'all', n: 10 }; try { Object.assign(o, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-      o.t = izin[izin.length - 1]; if (!SORU.some(x => x[0] === o.s)) o.s = 'ar_to_siga'; if (!CEK.some(x => x[0] === o.c)) o.c = 'all'; if (![10, 20].includes(o.n)) o.n = 10;
+      const A = acik(), t = A.m && A.z ? 'k' : A.z ? 'z' : 'm', F8 = shuffle(Object.values(EK).filter(v => turUy(v, t))).slice(0, DILIM), N = F8.length, D = 360 / N;
+      const yer = (a, r) => [(160 + r * Math.sin(a * Math.PI / 180)).toFixed(2), (160 - r * Math.cos(a * Math.PI / 180)).toFixed(2)];
+      const dilim = F8.map((v, i) => '<path d="M160 160L' + yer(i * D - D / 2, 150).join(' ') + 'A150 150 0 0 1 ' + yer(i * D + D / 2, 150).join(' ') + 'Z" fill="' + RENK[i % 4] + '" stroke="#fde68a" stroke-width="2"/><text class="arabic-text" direction="rtl" text-anchor="middle" dominant-baseline="middle" x="160" y="55" transform="rotate(' + i * D + ' 160 160)">' + v.arRoot + '</text>').join('');
       document.getElementById('yf-ov')?.remove(); const ov = document.createElement('div'); ov.id = 'yf-ov'; ov.className = 'nt-ov'; document.body.appendChild(ov);
-      const kapa = () => { ov.remove(); document.removeEventListener('keydown', tus); }, tus = e => { if (e.key === 'Escape') kapa(); }; document.addEventListener('keydown', tus); ov.onclick = e => { if (e.target === ov) kapa(); };
-      const ciz = () => {
-        const sec = (ad, k, L) => '<h3 id="yf-h-' + k + '">' + ad + '</h3><div class="yf-s" role="group" aria-labelledby="yf-h-' + k + '">' + L.map(x => '<button type="button" data-k="' + k + '" data-d="' + x[0] + '" aria-pressed="' + (String(o[k]) === String(x[0])) + '">' + x[1] + '</button>').join('') + '</div>', V = Object.values(EK).filter(v => turUy(v, o.t)), ack = ov.querySelector('details')?.open, us = ov.firstChild ? ov.firstChild.scrollTop : 0;
-        ov.innerHTML = '<div class="nt-card yf" role="dialog" aria-modal="true" aria-label="Bilmediğin Fiillerle Kendini Dene"><div class="yf-b"><h2>🌟 Bilmediğin Fiillerle Kendini Dene</h2><button type="button" class="yf-x" aria-label="Kapat">✕</button></div><p>Derste işlemediğin fiillerle kendini dene. Kalıpları biliyorsan bunları da çözersin.</p>'
-          + (izin.length > 1 ? '<p>Fiilleri uygulama seçer: <b>mücerred ve mezîd karışık</b>.</p>' : '<p><b>' + TUR[o.t] + '</b> fiilleri soruluyor.</p>') + sec('Soru türü', 's', SORU) + sec('Çekim', 'c', CEK) + sec('Kaç soru?', 'n', [[10, '10'], [20, '20']])
-          + '<details' + (ack ? ' open' : '') + '><summary>' + V.length + ' fiili gör</summary><div class="yf-l">' + V.map(v => '<div><span dir="rtl" class="arabic-text">' + v.arRoot + '</span><b>' + escapeHtml(v.sub) + '</b><small>' + escapeHtml(getBabLabel(v.bab)) + '</small></div>').join('') + '</div></details><button type="button" class="yf-go">▶ Başla</button></div>';
-        ov.firstChild.scrollTop = us; ov.querySelector('.yf-x').onclick = kapa; ov.querySelector('.yf-go').onclick = () => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} kapa(); basla(o); };
-        ov.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; o[k] = k === 'n' ? +b.dataset.d : b.dataset.d; ciz(); ov.querySelector('[data-k="' + k + '"][data-d="' + b.dataset.d + '"]').focus(); });
-      }; ciz();
+      ov.innerHTML = '<div class="nt-card yf yf-c" role="dialog" aria-modal="true" aria-label="Fiil Çarkı"><div class="yf-b"><h2>🎡 Fiil Çarkı</h2><button type="button" class="yf-x" aria-label="Kapat">✕</button></div>'
+        + '<div class="yf-cark"><svg viewBox="0 0 320 320" aria-hidden="true"><g class="yf-don">' + dilim + '</g><circle cx="160" cy="160" r="26" fill="#fde68a" stroke="#b45309" stroke-width="4"/></svg><i class="yf-ok"></i></div>'
+        + '<p class="yf-son" aria-live="polite">Çevir, çıkan fiilin soruları gelsin.</p><button type="button" class="yf-go">Çarkı çevir</button></div>';
+      let z1 = 0, z2 = 0, dondu = false;
+      const kapa = () => { clearTimeout(z1); clearTimeout(z2); ov.remove(); document.removeEventListener('keydown', tus); }, tus = e => { if (e.key === 'Escape') kapa(); }; document.addEventListener('keydown', tus); ov.onclick = e => { if (e.target === ov) kapa(); };
+      ov.querySelector('.yf-x').onclick = kapa;
+      const go = ov.querySelector('.yf-go'), don = ov.querySelector('.yf-don'), son = ov.querySelector('.yf-son');
+      const cevir = () => {
+        if (dondu) return; dondu = true; go.disabled = true; son.textContent = 'Dönüyor…';
+        const i = Math.floor(Math.random() * N), v = F8[i], sakin = document.documentElement.classList.contains('anim-calm') || matchMedia('(prefers-reduced-motion:reduce)').matches, sure = sakin ? 200 : 3600;
+        don.style.transition = 'transform ' + sure + 'ms cubic-bezier(.12,.7,.1,1)'; don.style.transform = 'rotate(' + (360 * (sakin ? 1 : 6) - i * D + (Math.random() - .5) * D * .6) + 'deg)';
+        z1 = setTimeout(() => {
+          ov.dataset.fiil = v.id; son.innerHTML = '<span dir="rtl" class="arabic-text">' + v.arRoot + '</span>' + escapeHtml(v.sub);
+          z2 = setTimeout(() => { if (!ov.isConnected) return; kapa(); basla(v.id); }, 1400);
+        }, sure + 100);
+      };
+      go.onclick = cevir; don.parentNode.onclick = cevir;
     }
     window.__ek = { ac, sorular, db, EK, acik, fiil: id => EK[id] || null };
   })();
@@ -21214,26 +21231,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-4">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-4">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-4">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-4">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-4">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-5">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-5">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-5">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-5">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-5">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.29-4"></script>
-<script src="dunya/sahne.js?v=2026.12.29-4"></script>
-<script src="dunya/kusam.js?v=2026.12.29-4"></script>
-<script src="dunya/dunya.js?v=2026.12.29-4"></script>
-<script src="dunya/kovala.js?v=2026.12.29-4"></script>
-<script src="dunya/fetih.js?v=2026.12.29-4"></script>
-<script src="dunya/menu.js?v=2026.12.29-4"></script>
-<script src="dunya/uyum.js?v=2026.12.29-4"></script>
-<script src="dunya/calis.js?v=2026.12.29-4"></script>
-<script src="dunya/canli.js?v=2026.12.29-4"></script>
-<script src="dunya/yonetim.js?v=2026.12.29-4"></script>
-<script src="dunya/kitap.js?v=2026.12.29-4"></script>
-<script src="dunya/kkitap.js?v=2026.12.29-4"></script>
-<script src="dunya/gunluk.js?v=2026.12.29-4"></script>
+<script src="dunya/giris.js?v=2026.12.29-5"></script>
+<script src="dunya/sahne.js?v=2026.12.29-5"></script>
+<script src="dunya/kusam.js?v=2026.12.29-5"></script>
+<script src="dunya/dunya.js?v=2026.12.29-5"></script>
+<script src="dunya/kovala.js?v=2026.12.29-5"></script>
+<script src="dunya/fetih.js?v=2026.12.29-5"></script>
+<script src="dunya/menu.js?v=2026.12.29-5"></script>
+<script src="dunya/uyum.js?v=2026.12.29-5"></script>
+<script src="dunya/calis.js?v=2026.12.29-5"></script>
+<script src="dunya/canli.js?v=2026.12.29-5"></script>
+<script src="dunya/yonetim.js?v=2026.12.29-5"></script>
+<script src="dunya/kitap.js?v=2026.12.29-5"></script>
+<script src="dunya/kkitap.js?v=2026.12.29-5"></script>
+<script src="dunya/gunluk.js?v=2026.12.29-5"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;

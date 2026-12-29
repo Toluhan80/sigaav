@@ -18,9 +18,9 @@
   const IZ = { av: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M16 4v4h4', fer: 'M7 4h11a2 2 0 0 1 2 2v1h-4M7 4a2 2 0 0 0-2 2v12a2 2 0 0 1-2 2h11a2 2 0 0 0 2-2V6a2 2 0 0 1 2-2M9 9h4M9 13h4' }, iz = k => '<svg class="d-iz" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IZ[k] + '"/></svg>';
 
   // ================= 1) KOMBO ATEŞİ =================
-  // Çarpan yalnız tek başına çözülen standart quiz, Yolculuk, Bilmediğin Fiiller ve Zayıf Telafi'de. Düello, canlı oda, takım ve Günün Avı'nda kapalı.
+  // Çarpan yalnız tek başına çözülen standart quiz, Yolculuk, Fiil Çarkı ve Zayıf Telafi'de. Düello, canlı oda, takım ve Günün Avı'nda kapalı.
   const K = { n: 0, s: 0, qs: null, x: 1, t0: 0 };
-  const tekli = () => { if (typeof gameMode === 'undefined' || gameMode !== 'single' || !acik('quiz-screen')) return false; const m = meta(); return !m || m.id === 'yol' || m.id === 'weak_remedial' || (!m.id && /^Bilmediğin Fiiller/.test(m.title || '')); };
+  const tekli = () => { if (typeof gameMode === 'undefined' || gameMode !== 'single' || !acik('quiz-screen')) return false; const m = meta(); return !m || m.id === 'yol' || m.id === 'weak_remedial' || (!m.id && /^Fiil Çarkı/.test(m.title || '')); };
   const carpan = n => (n >= 5 ? 2 : n >= 3 ? 1.5 : 1), xy = x => String(x).replace('.', ',');
   const yeniMi = () => { if (K.qs !== questions) { K.qs = questions; K.n = K.s = 0; K.x = 1; } };
   window.__kombo = {

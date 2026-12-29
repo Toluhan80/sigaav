@@ -18,7 +18,7 @@
   }
 
   // ---- içindekiler
-  const L = [['Öğren', 'd', [['emsile', 'Emsile Kitabı'], ['muh', 'Muhtelife'], ['tab', 'Tablolar'], ['gram', 'Gramer']]], ['Soru çöz', '', [['quiz', 'Quiz Kur'], ['ayet', 'Ayet ve Hadis'], ['yeni', 'Yeni fiiller']]], ['Oyna', '', [['esl', 'Eşleştirme'], ['doldur', 'Tablo Doldur'], ['can', '3 Canlı']]], ['Bak', 'd', [['ara', 'Arama'], ['analiz', 'Analiz']]]];
+  const L = [['Öğren', 'd', [['emsile', 'Emsile Kitabı'], ['muh', 'Muhtelife'], ['tab', 'Tablolar'], ['gram', 'Gramer']]], ['Soru çöz', '', [['quiz', 'Quiz Kur'], ['ayet', 'Ayet ve Hadis'], ['yeni', 'Fiil Çarkı']]], ['Oyna', '', [['esl', 'Eşleştirme'], ['doldur', 'Tablo Doldur'], ['can', '3 Canlı']]], ['Bak', 'd', [['ara', 'Arama'], ['analiz', 'Analiz']]]];
   const sat = x => '<button type="button" class="kk-s" data-k="' + x[0] + '">' + (x[0] === 'emsile' ? '<i class="kk-em"></i>' : window.__calis.simge(x[0])) + '<b>' + x[1] + '</b>' + (x[0] === 'emsile' ? '<small>' + e(window.__kitap.sayi()) + '</small>' : '') + '</button>';
   // bugün ne çalışılsın: önce günü gelen tekrar, sonra en çok yanlış yapılan sîga, hiç yanlış yoksa yolun sıradaki durağı
   function bugun() {
