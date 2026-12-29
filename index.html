@@ -13518,9 +13518,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.29-10';
+    const APP_VERSION = '2026.12.29-11';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.29-11', d: '2026-12-29', t: 'Arama', items: ['🔍 Ana menüde kahramanının başına dokun: bölümleri, oyunları ve fiilleri hemen bul'] },
       { v: '2026.12.29-10', d: '2026-12-29', t: 'Gerçekçi kapılar', items: ['🚪 “Çok yüksek” grafikte yedi dünyanın giriş kapıları yenilendi', '🏃 Büyük Kaçış hazırlık ekranında yeni resimler (yine “Çok yüksek” grafikte)'] },
       { v: '2026.12.29-9', d: '2026-12-29', t: 'Dört düzeltme', items: ['🗑️ Verileri sıfırlayınca bulut yedeği de sıfırlanıyor', '🔥 Gün serisi artık 120’de takılmıyor', '🆕 Yeni sürümler “yeni” olarak doğru işaretleniyor', '🔒 Bildirim kayıtları daha güvenli okunuyor'] },
       { v: '2026.12.29-8', d: '2026-12-29', t: 'Anlaşılır uyarı', items: ['📡 İnternet yokken Sıralama artık Türkçe uyarı veriyor'] },
@@ -21259,26 +21260,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-10">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-10">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-10">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-10">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-10">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.29-11">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.29-11">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.29-11">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.29-11">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.29-11">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.29-10"></script>
-<script src="dunya/sahne.js?v=2026.12.29-10"></script>
-<script src="dunya/kusam.js?v=2026.12.29-10"></script>
-<script src="dunya/dunya.js?v=2026.12.29-10"></script>
-<script src="dunya/kovala.js?v=2026.12.29-10"></script>
-<script src="dunya/fetih.js?v=2026.12.29-10"></script>
-<script src="dunya/menu.js?v=2026.12.29-10"></script>
-<script src="dunya/uyum.js?v=2026.12.29-10"></script>
-<script src="dunya/calis.js?v=2026.12.29-10"></script>
-<script src="dunya/canli.js?v=2026.12.29-10"></script>
-<script src="dunya/yonetim.js?v=2026.12.29-10"></script>
-<script src="dunya/kitap.js?v=2026.12.29-10"></script>
-<script src="dunya/kkitap.js?v=2026.12.29-10"></script>
-<script src="dunya/gunluk.js?v=2026.12.29-10"></script>
+<script src="dunya/giris.js?v=2026.12.29-11"></script>
+<script src="dunya/sahne.js?v=2026.12.29-11"></script>
+<script src="dunya/kusam.js?v=2026.12.29-11"></script>
+<script src="dunya/dunya.js?v=2026.12.29-11"></script>
+<script src="dunya/kovala.js?v=2026.12.29-11"></script>
+<script src="dunya/fetih.js?v=2026.12.29-11"></script>
+<script src="dunya/menu.js?v=2026.12.29-11"></script>
+<script src="dunya/uyum.js?v=2026.12.29-11"></script>
+<script src="dunya/calis.js?v=2026.12.29-11"></script>
+<script src="dunya/canli.js?v=2026.12.29-11"></script>
+<script src="dunya/yonetim.js?v=2026.12.29-11"></script>
+<script src="dunya/kitap.js?v=2026.12.29-11"></script>
+<script src="dunya/kkitap.js?v=2026.12.29-11"></script>
+<script src="dunya/gunluk.js?v=2026.12.29-11"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;

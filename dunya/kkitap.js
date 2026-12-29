@@ -13,6 +13,7 @@
   function yer() { const q = $('#d-prof .d-kis .kk-on'), v = var_(); if (!q || !v) return null; const w0 = q.offsetWidth, h0 = q.offsetHeight; if (!w0) return null; const w = Math.min(w0, h0 * 5 / 6), h = w * 1.2, k = q.closest('.d-kis'), kp = q.parentNode; return { x: k.offsetLeft + kp.offsetLeft + w * v[0], y: k.offsetTop + kp.offsetTop + h0 - h + h * v[1], w: w * GEN }; }
   let goz = null;
   function menude() {
+    if (window.__ara) window.__ara.menude();
     const kim = $('#d-prof .d-kim'), k = kim && kim.querySelector('.d-kis'); if (!k || !var_()) return; const n = +oku('siga_kk_ipucu') || 0, b = document.createElement('button'); b.type = 'button'; b.id = 'kk-dk'; b.setAttribute('aria-label', 'Çalışma defterini aç'); b.innerHTML = '<i></i>' + (n < 4 ? '<span>Çalışma</span>' : ''); k.after(b);
     const koy = () => { const y = yer(); if (!y) return; b.style.cssText = 'left:' + y.x + 'px;top:' + y.y + 'px;width:' + Math.max(48, y.w * 1.5) + 'px;height:' + Math.max(52, y.w * 1.7) + 'px'; const s = b.querySelector('span'); if (s) s.style.marginLeft = Math.max(0, 100 + s.offsetWidth / 2 - y.x) + 'px'; }; if (goz) goz.disconnect(); goz = new ResizeObserver(koy); goz.observe(kim); koy();
   }
@@ -65,4 +66,48 @@
   }
   document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#kk-dk')) { ev.stopPropagation(); ac(); } }, true);
   window.__kk = { kusak, menude, ac: k => { if (!var_()) return false; ac(k); return true; }, kapat, yut: () => { yut++; }, acik: () => acik, var: () => !!var_(), sayfa: () => { if (acik && kap.dataset.e === 'ac') goster(); } };
+})();
+/* Arama: ana menüde kahramanın başına dokununca açılır. Bölümleri, oyunları ve fiilleri bulur;
+   çekim ve sîga araması uygulamanın kendi Arama ekranındadır (yazılan söz oraya taşınır). */
+(function () {
+  const $ = s => document.querySelector(s), D = () => window.__dunya, e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), oku = () => { try { return +localStorage.getItem('siga_ara_ipucu') || 0; } catch (h) { return 0; } };
+  let kap = null, gecmis = false, yut = 0, goz = null;
+  const sade = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/[âîûı]/g, c => ({ â: 'a', î: 'i', û: 'u', ı: 'i' })[c]).replace(/[\u064B-\u065F\u0670\u0640\s'’-]/g, '').replace(/[أإآٱ]/g, 'ا');
+  const c = k => () => window.__calis.ac(k), m = k => () => window.__menu.ac(k), d = k => () => D().git(k);
+  // [ad, tür, ek arama sözleri, açan]
+  const L = [['Quiz Kur', 'Çalışma', 'soru test sınav', c('quiz')], ['Muhtelife', 'Çalışma', 'emsile', c('muh')], ['Tablolar', 'Çalışma', 'çekim tablosu muttaride pdf', c('tab')], ['Gramer', 'Çalışma', 'konu anlatımı kural', c('gram')], ['Emsile Kitabı', 'Çalışma', 'defter', () => window.__kitap.ac()], ['Ayet ve Hadis', 'Çalışma', 'kuran', c('ayet')], ['Fiil Çarkı', 'Çalışma', 'yeni fiiller çark', c('yeni')], ['Analiz', 'Çalışma', 'ilerleme zayıf yanlış tekrar', c('analiz')], ['Kök ve Sîga Arama', 'Çalışma', 'sözlük kelime', c('ara')],
+    ['Eşleştirme', 'Oyun', 'kart', c('esl')], ['Tablo Doldur', 'Oyun', 'boşluk', c('doldur')], ['3 Canlı', 'Oyun', 'üç can hayatta kal', c('can')], ['Sancak Fethi', 'Oyun', 'kale harita fetih', m('fetih')], ['Büyük Kaçış', 'Oyun', 'robot koşu', m('kacis')], ['Düello', 'Oyun', 'meydan okuma yarış', m('duello')], ['Canlı oda', 'Oyun', 'sınıf takım oda katıl', m('oda')],
+    ['Yolculuk', 'Bölüm', 'harita durak yol', d('yol')], ['Oyun', 'Bölüm', 'oyunlar', d('oyun')], ['Market', 'Bölüm', 'dirhem eşya dünya satın al', m('market')], ['Sıralama', 'Bölüm', 'puan liderlik tablosu', m('sira')], ['Rütbeler', 'Bölüm', 'rütbe madalya ödül sandık', m('rutbe')], ['Görüş bildir', 'Bölüm', 'fikir öneri hata mesaj', m('gorus')], ['Fikir verenler', 'Bölüm', 'katkı', m('fikir')], ['Kahramanı değiştir', 'Bölüm', 'karakter avatar', d('kah')], ['Grafik ayarı', 'Bölüm', 'kalite yavaş kasma', m('grafik')]];
+  function sonuc(q) {
+    const s = sade(q), ar = /[\u0600-\u06FF]/.test(q), uy = x => sade(x).includes(s);
+    if (!s) return ['Quiz Kur', 'Tablolar', 'Gramer', 'Sancak Fethi', 'Sıralama', 'Market'].map(a => L.find(x => x[0] === a));
+    const bas = x => sade(x[0]).startsWith(s) ? 0 : uy(x[0]) ? 1 : 2, B = L.filter(x => uy(x[0]) || (s.length > 1 && x[2].split(' ').some(k => sade(k).startsWith(s)))).sort((a, b) => bas(a) - bas(b));
+    const F = Object.values(window.VERBS || {}).filter(v => uy(v.name) || uy(v.sub) || (ar && uy(v.arRoot))).slice(0, 6).map(v => [v.name + ', ' + v.sub, 'Fiil', '', () => ara(v.arRoot), v.arRoot]);
+    return B.concat(F, [['“' + q.trim() + '” çekimlerde ara', 'Sîga ve kelime', '', () => ara(q.trim())]]);
+  }
+  function ara(q) { const i = $('#quick-search-input'); if (i) i.value = q; window.__calis.ac('ara'); }
+  let S = [];
+  function ciz() {
+    S = sonuc(kap.querySelector('input').value); kap.querySelector('ul').innerHTML = S.map((x, i) => '<li><button type="button" data-i="' + i + '"><b>' + e(x[0]) + '</b><small>' + x[1] + '</small>' + (x[4] ? '<span dir="rtl" class="arabic-text">' + e(x[4]) + '</span>' : '') + '</button></li>').join('');
+  }
+  function ac() {
+    if (kap) return; kap = document.createElement('div'); kap.id = 'ara-ov'; kap.setAttribute('role', 'dialog'); kap.setAttribute('aria-label', 'Arama');
+    kap.innerHTML = '<div class="ara-k"><div class="ara-u"><input type="search" dir="auto" autocomplete="off" enterkeyhint="search" aria-label="Arama" placeholder="Ne arıyorsun?"><button type="button" data-x aria-label="Aramayı kapat">' + D().ikon('carpi') + '</button></div><ul></ul></div>';
+    document.body.append(kap); const i = kap.querySelector('input'); i.oninput = ciz; i.onkeydown = h => { if (h.key === 'Enter' && S.length) sec(0); if (h.key === 'Escape') kapat(); };
+    kap.addEventListener('click', h => { h.stopPropagation(); const b = h.target.closest('button'); if (h.target === kap || (b && 'x' in b.dataset)) return kapat(); if (b) sec(+b.dataset.i); });
+    ciz(); i.focus(); try { history.pushState({ yol: 1, ara: 1 }, '', location.href); gecmis = true; } catch (h) {}
+    const s = $('#ara-bas span'); try { localStorage.setItem('siga_ara_ipucu', oku() + 1); } catch (h) {} if (s && oku() > 3) s.remove();
+  }
+  // secim: sonuç açılırken geçmişte geri gidilmez, yeni ekranı kapatırdı
+  function kapat(secim, tarihten) { if (!kap) return; kap.remove(); kap = null; if (gecmis && !secim && !tarihten) { yut++; try { history.back(); } catch (h) { yut--; } } gecmis = false; }
+  function sec(i) { const x = S[i]; if (!x) return; kapat(true); try { x[3](); } catch (h) { console.error(h); } }
+  addEventListener('popstate', () => { if (yut) { yut--; return; } if (kap) kapat(false, true); }, true);
+  // başın yeri: portre kutuya sığdırılır (sol alta yaslı); yatay merkez dünyaya göre
+  const X = { bozkir: .643, sefer: .54 };
+  function menude() {
+    const kim = $('#d-prof .d-kim'), k = kim && kim.querySelector('.d-kis'); if (!k || !k.firstElementChild) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'ara-bas'; b.setAttribute('aria-label', 'Arama'); b.innerHTML = oku() < 4 ? '<span>Ara</span>' : ''; k.after(b); b.onclick = h => { h.stopPropagation(); ac(); };
+    const koy = () => { const q = k.firstElementChild, w0 = q.offsetWidth, h0 = q.offsetHeight; if (!w0) return; const w = Math.min(w0, h0 * 5 / 6), h = w * 1.2; b.style.cssText = 'left:' + (k.offsetLeft + q.offsetLeft + w * (X[D().tema()] || .56)) + 'px;top:' + (k.offsetTop + q.offsetTop + h0 - h + h * .2) + 'px;width:' + Math.max(48, w * .26) + 'px;height:' + Math.max(48, h * .26) + 'px'; };
+    if (goz) goz.disconnect(); goz = new ResizeObserver(koy); goz.observe(kim); koy();
+  }
+  window.__ara = { menude, ac, kapat: () => kapat() };
 })();
