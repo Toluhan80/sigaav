@@ -18,8 +18,8 @@
   function odul(k, n, fiil) {
     const x = oku(), o = 'odul/' + k, C = window.CloudAuth; if (o in x || !C || typeof C.saveQuizResult !== 'function') return 0;
     x[o] = bugun(); try { localStorage.setItem(ANAHTAR(), JSON.stringify(x)); } catch (h) { return 0; }
-    try { C.saveQuizResult({ modeId: 'kitap', mode: '📖 Emsile Kitabı', verb: fiil, score: n * PUAN, correct: 0, total: 0, percent: 100, partial: true, mini: true, rid: 'ktp:' + ANAHTAR() + ':' + k + ':' + x[o], verbStats: {}, sigaStats: {} }); } catch (h) { console.error(h); }
-    return n * PUAN;
+    const r = { modeId: 'kitap', mode: '📖 Emsile Kitabı', verb: fiil, score: n * PUAN, correct: 0, total: 0, percent: 100, partial: true, mini: true, rid: 'ktp:' + ANAHTAR() + ':' + k + ':' + x[o], verbStats: {}, sigaStats: {} }; try { C.saveQuizResult(r); } catch (h) { console.error(h); }
+    return r.score; // yazılan gerçek puan
   }
   // iki cihazın kaydı birleşirken ne mühür ne de "puanı verildi" işareti kaybolur
   function birlestir(a, b) { const p = v => { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (h) { return {}; } }, o = p(a); Object.entries(p(b)).forEach(([k, v]) => { o[k] = Math.max(+o[k] || 0, +v || 0); }); return JSON.stringify(o); }
@@ -97,7 +97,7 @@
   }
   function sigdir() { const p = $('.kt-prs'); if (!p || !p.offsetHeight) return; const L = [...p.querySelectorAll('.kt-hc')]; let f = 30; const koy = () => p.style.setProperty('--fs', f + 'px'); koy(); while (f > 13 && L.some(h => h.firstElementChild.getBoundingClientRect().width > h.clientWidth - 6 || f * 1.5 > h.clientHeight)) { f--; koy(); } secSig(); }
   function sorSig() { const q = $('.kt-sor'); if (!q) return; let z = 1; q.style.setProperty('--z', 1); while (z > .74 && [...q.children].reduce((t, x) => t + x.offsetHeight, 0) > q.clientHeight - 4) { z -= .04; q.style.setProperty('--z', z); } }
-  function secSig() { sorSig(); const L = [...kok.querySelectorAll('.kt-sec button')]; if (!L.length) return; let f = 25; const k = L[0].parentNode, koy = () => k.style.setProperty('--ss', f + 'px'); koy(); while (f > 14 && L.some(b => b.scrollWidth > b.clientWidth + 1 || b.firstElementChild.getBoundingClientRect().width > b.clientWidth - 8)) { f--; koy(); } const h = kok.querySelector('.kt-ust h2'); if (h) { let q = 25; h.style.fontSize = ''; while (q > 15 && h.scrollWidth > h.clientWidth) h.style.fontSize = --q + 'px'; } }
+  function secSig() { sorSig(); const L = [...kok.querySelectorAll('.kt-sec button')]; if (!L.length) return; let f = 25; const k = L[0].parentNode, koy = () => k.style.setProperty('--ss', f + 'px'); koy(); while (f > 14 && L.some(b => b.scrollWidth > b.clientWidth + 1 || b.firstElementChild.getBoundingClientRect().width > b.clientWidth - 8 || f * 1.45 > b.clientHeight)) { f--; koy(); } const h = kok.querySelector('.kt-ust h2'); if (h) { let q = 25; h.style.fontSize = ''; while (q > 15 && h.scrollWidth > h.clientWidth) h.style.fontSize = --q + 'px'; } }
   const siklar = (L, a) => `<div class="kt-sec">${L.map((s, i) => `<button type="button" class="kt-c" data-${a}="${i}"><span lang="ar">${s}</span></button>`).join('')}</div>`;
   function secenek(h) { const b = tek(kar(tb.h.map(q => q.ar)).concat(kar(tablolar(tur, fi.id).flatMap(t => t.h.map(q => q.ar))))).filter(a => a !== h.ar); return kar([h.ar, ...b.slice(0, 3)]); }
   const anlam = a => { let L = tb.h.filter(h => h.ar === a); if (!L.length) L = tablolar(tur, fi.id).flatMap(t => t.h).filter(h => h.ar === a); return tek(L.map(h => tur === 'muh' ? h.r + ', ' + h.an : h.an)).slice(0, 2).join(' / '); };
@@ -131,8 +131,8 @@
     await bekle(ok ? 600 : 1700); if (n !== no) return; kilit = false; if (!B.can) return bitir(false); B.no === B.L.length - 1 ? bitir(true) : sor();
   }
   function bitir(ok) {
-    let puan = 0; if (ok) { const k = yol(fi.id, tb.id); if (muhurle(k)) { puan = odul(k, B.L.length, fi.id); window.dispatchEvent(new Event('siga:muhur')); } else if (typeof showToast === 'function') showToast('Telefonun hafızası dolu, mühür kaydedilemedi.'); }
-    $('#kt-alt').textContent = ok ? 'Mühür senin' : 'Kandiller söndü'; $('.kt-dip').innerHTML = ok ? '<div class="kt-sor kt-k"><b>“Sayfa artık senin. Mührü al.”</b><small>' + (puan ? '+' + puan + ' puan kazandın.' : 'Bu sayfanın puanını daha önce aldın.') + '</small></div><button type="button" class="kt-dg" data-a="muhur">Mührü al</button>' : '<div class="kt-sor kt-k"><b>“Sayfaya dön, sonra yine gel.”</b><small>Takıldığın sîgalar ilk önce solacak.</small></div><button type="button" class="kt-dg" data-a="tekrar">Sayfaya dön</button>';
+    let puan = 0, yazildi = true; if (ok) { const k = yol(fi.id, tb.id); if (muhurle(k)) { puan = odul(k, B.L.length, fi.id); window.dispatchEvent(new Event('siga:muhur')); } else { yazildi = false; if (typeof showToast === 'function') showToast('Telefonun hafızası dolu, mühür kaydedilemedi.'); } }
+    ok = ok && yazildi; $('#kt-alt').textContent = !yazildi ? 'Mühür kaydedilemedi, yeniden dene' : ok ? 'Mühür senin' : 'Kandiller söndü'; $('.kt-dip').innerHTML = ok ? '<div class="kt-sor kt-k"><b>“Sayfa artık senin. Mührü al.”</b><small>' + (puan ? '+' + puan + ' puan kazandın.' : 'Bu sayfanın puanını daha önce aldın.') + '</small></div><button type="button" class="kt-dg" data-a="muhur">Mührü al</button>' : '<div class="kt-sor kt-k"><b>“Sayfaya dön, sonra yine gel.”</b><small>Takıldığın sîgalar ilk önce solacak.</small></div><button type="button" class="kt-dg" data-a="tekrar">Sayfaya dön</button>';
     if (ok) { const r = kut($('.kt-bkc')); toz({ left: r.left + r.width / 2 - 50, top: r.top + r.height * .4, width: 100, height: 90 }, 80); }
   }
   async function muhur() {

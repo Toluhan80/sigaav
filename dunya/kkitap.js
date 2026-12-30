@@ -24,15 +24,16 @@
   // bugün ne çalışılsın: önce günü gelen tekrar, sonra en çok yanlış yapılan sîga, hiç yanlış yoksa yolun sıradaki durağı
   function bugun() {
     const u = (typeof userProfile !== 'undefined' && userProfile) || {}, F = window.VERBS || {}, Y = window.__yol, ar = t => '<span dir="rtl" class="arabic-text">' + t + '</span>'; let t = 0; try { if (window.__leitnerRender) window.__leitnerRender(); const m = /\((\d+)/.exec(($('#lt-go') || {}).textContent || ''); t = m ? +m[1] : 0; } catch (h) {}
-    const z = Object.values(u.sigaStats || {}).filter(x => x.total && x.total > x.correct && F[x.verbId]).sort((a, b) => a.correct / a.total - b.correct / b.total || b.total - a.total)[0];
-    if (t) return { k: 'tekrar', bas: 'Tekrar zamanı', alt: t + ' sîga bugün yeniden sorulmayı bekliyor.', dg: 'Tekrar et', ar: z && z.ar ? ar(z.ar) : '' };
-    if (z) return { k: 'zayif', bas: z.siga, alt: (F[z.verbId] || {}).name + ', ' + (z.total - z.correct) + ' yanlışın var.', dg: 'Bunu çalış', ar: z.ar ? ar(z.ar) : '' };
+    const z = Object.values(u.sigaStats || {}).filter(x => window.__sigaWeak(x) && F[x.verbId]).sort((a, b) => a.correct / a.total - b.correct / b.total || b.total - a.total)[0];
+    if (t) return { k: 'tekrar', bas: 'Tekrar zamanı', alt: t + ' sîga bugün yeniden sorulmayı bekliyor.', dg: 'Tekrar et', ar: z && z.ar ? ar(window.__arTemiz(z.ar)) : '' };
+    if (z) return { k: 'zayif', bas: z.siga, alt: (F[z.verbId] || {}).name + ', ' + (z.total - z.correct) + ' yanlışın var.', dg: 'Bunu çalış', ar: z.ar ? ar(window.__arTemiz(z.ar)) : '' };
     const n = Y && Y.next(); if (n) return { k: 'yol', n, bas: (F[n.v] || {}).name + ', ' + n.s.lbl, alt: 'Yolculukta sıradaki durağın.', dg: 'Başla', ar: (F[n.v] || {}).arRoot ? ar(F[n.v].arRoot) : '' };
     return { k: 'quiz', bas: 'Yolun sonuna geldin', alt: 'Bildiklerini taze tutmak için bir quiz kur.', dg: 'Quiz Kur', ar: '' };
   }
+  const kapali = k => !!(window.__kapali && window.__kapali(k));
   let B = null;
   function sayfa() {
-    B = bugun(); return '<div class="kk-sf kk-bg"><h3>Bugün bunu çalış</h3><div class="kk-bu">' + B.ar + '<div><b>' + e(B.bas) + '</b><small>' + e(B.alt) + '</small></div><button type="button" class="kk-dg" data-k="bugun">' + B.dg + '</button></div></div><div class="kk-sf kk-ic"><h2>İçindekiler</h2><div class="kk-l">' + L.map(g => '<section class="' + g[1] + '"><h3>' + g[0] + '</h3><div>' + g[2].map(sat).join('') + '</div></section>').join('') + '</div></div>';
+    B = bugun(); const bk = kapali({ tekrar: 'quiz', zayif: 'quiz', yol: 'yol', quiz: 'quiz' }[B.k]); return '<div class="kk-sf kk-bg"' + (bk ? ' hidden' : '') + '><h3>Bugün bunu çalış</h3><div class="kk-bu">' + B.ar + '<div><b>' + e(B.bas) + '</b><small>' + e(B.alt) + '</small></div><button type="button" class="kk-dg" data-k="bugun">' + B.dg + '</button></div></div><div class="kk-sf kk-ic"><h2>İçindekiler</h2><div class="kk-l">' + L.map(g => [g[0], g[1], g[2].filter(x => !kapali(x[0]))]).filter(g => g[2].length).map(g => '<section class="' + g[1] + '"><h3>' + g[0] + '</h3><div>' + g[2].map(sat).join('') + '</div></section>').join('') + '</div></div>';
   }
 
   // ---- açılış
@@ -46,7 +47,7 @@
   // kısa: çalışmadan dönüşte sayfa hemen gelir
   async function ac(kisa) {
     if (!var_()) return false; if (acik) { if (kisa) goster(); return true; } if (!kap) kur(); acik = true; const n = ++no, v = var_(); const r0 = $('#kk-dk') && kut($('#kk-dk'));
-    kap.style.setProperty('--ktp', 'url(' + new URL(img('ktp'), document.baseURI).href + ')'); kap.style.setProperty('--syf', 'url(' + new URL(img('syf'), document.baseURI).href + ')'); kap.dataset.e = ''; kap.dataset.d = tema(); R.classList.add('kk-on'); gecmis = false; const it = () => { if (n !== no && !acik) return; try { history.pushState({ yol: 1, kk: 1 }, '', location.href); gecmis = true; } catch (h) {} }; kisa ? setTimeout(() => { if (acik && !gecmis) it(); }, 400) : it();   // çalışmadan dönerken uygulamanın kendi geri adımı bitsin
+    kap.style.setProperty('--ktp', 'url(' + new URL(img('ktp'), document.baseURI).href + ')'); kap.style.setProperty('--syf', 'url(' + new URL(img('syf'), document.baseURI).href + ')'); kap.dataset.e = ''; kap.dataset.d = tema(); R.classList.add('kk-on'); gecmis = false; const it = () => { if (n !== no || !acik) return; try { if (!(history.state && history.state.kk)) history.pushState({ yol: 1, kk: 1 }, '', location.href); gecmis = true; } catch (h) {} }; kisa ? setTimeout(() => { if (acik && !gecmis) it(); }, 400) : it();   // çalışmadan dönerken uygulamanın kendi geri adımı bitsin
     if (!kisa) { yaz('siga_kk_ipucu', (+oku('siga_kk_ipucu') || 0) + 1); const s = $('#kk-dk span'); if (s && +oku('siga_kk_ipucu') > 3) s.remove(); }
     if (kisa || sakin()) { D().perde(true); goster(); return true; }
     const T = kap.querySelector('.kk-kt'), I = T.firstChild, nur = kap.querySelector('.kk-nur'), dur = ms => Promise.race([bekle(ms), new Promise(r => { atla = r; })]), gec = () => n !== no || kap.dataset.e === 'ac'; T.getAnimations().forEach(a => a.cancel()); I.style.backgroundPosition = '0 0'; T.style.opacity = 0;
@@ -73,17 +74,18 @@
   const $ = s => document.querySelector(s), D = () => window.__dunya, e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), oku = () => { try { return +localStorage.getItem('siga_ara_ipucu') || 0; } catch (h) { return 0; } };
   let kap = null, gecmis = false, yut = 0, goz = null;
   const sade = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/[âîûı]/g, c => ({ â: 'a', î: 'i', û: 'u', ı: 'i' })[c]).replace(/[\u064B-\u065F\u0670\u0640\s'’-]/g, '').replace(/[أإآٱ]/g, 'ا');
-  const c = k => () => window.__calis.ac(k), m = k => () => window.__menu.ac(k), d = k => () => D().git(k);
+  const b = (k, f) => Object.assign(f, { k }), c = k => b(k, () => window.__calis.ac(k)), m = k => b(k, () => window.__menu.ac(k)), d = k => b(k, () => D().git(k));
+  const acik = () => L.filter(x => !(x[3].k && window.__kapali && window.__kapali(x[3].k)));
   // [ad, tür, ek arama sözleri, açan]
   const L = [['Quiz Kur', 'Çalışma', 'soru test sınav', c('quiz')], ['Muhtelife', 'Çalışma', 'emsile', c('muh')], ['Tablolar', 'Çalışma', 'çekim tablosu muttaride pdf', c('tab')], ['Gramer', 'Çalışma', 'konu anlatımı kural', c('gram')], ['Emsile Kitabı', 'Çalışma', 'defter', () => window.__kitap.ac()], ['Ayet ve Hadis', 'Çalışma', 'kuran', c('ayet')], ['Fiil Çarkı', 'Çalışma', 'yeni fiiller çark', c('yeni')], ['Analiz', 'Çalışma', 'ilerleme zayıf yanlış tekrar', c('analiz')], ['Kök ve Sîga Arama', 'Çalışma', 'sözlük kelime', c('ara')],
     ['Eşleştirme', 'Oyun', 'kart', c('esl')], ['Tablo Doldur', 'Oyun', 'boşluk', c('doldur')], ['3 Canlı', 'Oyun', 'üç can hayatta kal', c('can')], ['Sancak Fethi', 'Oyun', 'kale harita fetih', m('fetih')], ['Büyük Kaçış', 'Oyun', 'robot koşu', m('kacis')], ['Düello', 'Oyun', 'meydan okuma yarış', m('duello')], ['Canlı oda', 'Oyun', 'sınıf takım oda katıl', m('oda')],
     ['Yolculuk', 'Bölüm', 'harita durak yol', d('yol')], ['Oyun', 'Bölüm', 'oyunlar', d('oyun')], ['Market', 'Bölüm', 'dirhem eşya dünya satın al', m('market')], ['Sıralama', 'Bölüm', 'puan liderlik tablosu', m('sira')], ['Rütbeler', 'Bölüm', 'rütbe madalya ödül sandık', m('rutbe')], ['Görüş bildir', 'Bölüm', 'fikir öneri hata mesaj', m('gorus')], ['Fikir verenler', 'Bölüm', 'katkı', m('fikir')], ['Kahramanı değiştir', 'Bölüm', 'karakter avatar', d('kah')], ['Grafik ayarı', 'Bölüm', 'kalite yavaş kasma', m('grafik')]];
   function sonuc(q) {
     const s = sade(q), ar = /[\u0600-\u06FF]/.test(q), uy = x => sade(x).includes(s);
-    if (!s) return ['Quiz Kur', 'Tablolar', 'Gramer', 'Sancak Fethi', 'Sıralama', 'Market'].map(a => L.find(x => x[0] === a));
-    const bas = x => sade(x[0]).startsWith(s) ? 0 : uy(x[0]) ? 1 : 2, B = L.filter(x => uy(x[0]) || (s.length > 1 && x[2].split(' ').some(k => sade(k).startsWith(s)))).sort((a, b) => bas(a) - bas(b));
+    if (!s) return ['Quiz Kur', 'Tablolar', 'Gramer', 'Sancak Fethi', 'Sıralama', 'Market'].map(a => acik().find(x => x[0] === a)).filter(Boolean);
+    const bas = x => sade(x[0]).startsWith(s) ? 0 : uy(x[0]) ? 1 : 2, B = acik().filter(x => uy(x[0]) || (s.length > 1 && x[2].split(' ').some(k => sade(k).startsWith(s)))).sort((a, b) => bas(a) - bas(b));
     const F = Object.values(window.VERBS || {}).filter(v => uy(v.name) || uy(v.sub) || (ar && uy(v.arRoot))).slice(0, 6).map(v => [v.name + ', ' + v.sub, 'Fiil', '', () => ara(v.arRoot), v.arRoot]);
-    return B.concat(F, [['“' + q.trim() + '” çekimlerde ara', 'Sîga ve kelime', '', () => ara(q.trim())]]);
+    return B.concat(F, [['“' + q.trim() + '” çekimlerde ara', 'Sîga ve kelime', '', () => ara(q.trim())]]).filter(x => !(window.__kapali && window.__kapali('ara') && (x[1] === 'Fiil' || x[1] === 'Sîga ve kelime')));
   }
   function ara(q) { const i = $('#quick-search-input'); if (i) i.value = q; window.__calis.ac('ara'); }
   let S = [];

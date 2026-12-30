@@ -85,7 +85,7 @@
   function uzak(a, b) { let o = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, o[j] + 1, o[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); o = n; } return o[b.length]; }
   function esle(metin) {
     const O = C.D.students.map(s => ({ s, k: duz(s.name) })), tam = [], yok = [], L = [...new Set(metin.split(/[\n,;]+/).map(x => x.replace(/^[\s\d.)-]+/, '').trim()).filter(Boolean))];
-    L.forEach(ad => { const k = duz(ad), j = k.join(' '); if (!k.length) return; const T = O.filter(o => o.k.join(' ') === j); if (T.length) return tam.push(...T.map(o => o.s.id));
+    L.forEach(ad => { const k = duz(ad), j = k.join(' '); if (!k.length) return yok.push(ad); const T = O.filter(o => o.k.join(' ') === j); if (T.length) return tam.push(...T.map(o => o.s.id));
       const Y = O.map(o => { const n = o.k.join(' '), ort = k.filter(w => o.k.includes(w)).length, kisa = Math.min(k.length, o.k.length); return { o, p: ort >= 2 && ort === kisa ? 0 : uzak(j, n) }; }).filter(x => x.o.k.length && x.p <= Math.max(2, Math.floor(j.length / 5))).sort((a, b) => a.p - b.p); yok.push({ ad, y: Y.length ? Y[0].o.s : null }); });
     return { n: L.length, bul: L.length - yok.length, tam, yok };
   }

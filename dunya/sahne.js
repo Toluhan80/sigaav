@@ -31,7 +31,7 @@ void main(){
   o=vec4(q+(h(gl_FragCoord.xy)-.5)*.012,1.);
 }`;
   const tv = document.getElementById('d-sahne'), gl = tv && tv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
-  const cam = { x: 0, y: 0, s: 1, bl: 0, dk: 1, uz: 0 }, isik = [0, 0, 0, 0, 0, 0]; let nok = [], sis = [1, 1, 1], sisG = .5, dok = {}, simdi = null, U = {}, w = 1, h = 1, q = 1, tilt = [0, 0], hed = [0, 0], cizildi = () => {};
+  const cam = { x: 0, y: 0, s: 1, bl: 0, dk: 1, uz: 0 }, isik = [0, 0, 0, 0, 0, 0]; let nok = [], sis = [1, 1, 1], sisG = .5, dok = {}, simdi = null, yetim = null, U = {}, w = 1, h = 1, q = 1, tilt = [0, 0], hed = [0, 0], cizildi = () => {};
   if (gl) {
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
@@ -47,8 +47,8 @@ void main(){
     dok[no] = s; s.catch(() => { if (dok[no] === s) delete dok[no]; }); return s;   // resim inmezse kayıt silinir, sonraki istek yeniden dener
   }
   let istek = 0;   // hızlı geçişte geç inen eski dünya, yenisinin üstüne yazmasın
-  async function sec(k, o) { const no = ++istek, t = await yukle(k); if (no !== istek) return; simdi = t; nok = o.nok; sis = o.sis; sisG = o.sisG; if (gl) t.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); }); }
-  function temizle() { for (const x in dok) { const p = dok[x]; delete dok[x]; p.then(t => { if (gl && t !== simdi) t.forEach(y => gl.deleteTexture(y)); }).catch(() => {}); } }
+  async function sec(k, o) { const no = ++istek, t = await yukle(k); if (no !== istek) return; if (yetim && yetim !== t) { if (gl) yetim.forEach(y => gl.deleteTexture(y)); } yetim = null; simdi = t; nok = o.nok; sis = o.sis; sisG = o.sisG; if (gl) t.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); }); }
+  function temizle() { for (const x in dok) { const p = dok[x]; delete dok[x]; p.then(t => { if (t === simdi) yetim = t; else if (gl) t.forEach(y => gl.deleteTexture(y)); }).catch(() => {}); } }
   function boy(a, b, d) { w = a; h = b; q = d; if (!tv) return; tv.width = Math.round(a * d); tv.height = Math.round(b * d); if (gl) gl.viewport(0, 0, tv.width, tv.height); }
   function ciz(t, durgun) {
     if (!simdi || !tv) return; tilt[0] += (hed[0] + (durgun ? 0 : Math.sin(t * .35) * 3.2) - tilt[0]) * .06; tilt[1] += (hed[1] + (durgun ? 0 : Math.cos(t * .27) * 2) - tilt[1]) * .06;

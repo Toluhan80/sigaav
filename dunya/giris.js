@@ -86,7 +86,7 @@
       const go = al('#g-go', 'gr-b', 'Kaydı bitir'); a2.append(h('gr-uy', '<b>Gerçek adını ve soyadını yaz.</b> Başka bir ad kullandığın anlaşılırsa kayıtların silinir. Diğer öğrenciler adını sıralamada ve aktif kişiler listesinde görür.'), acik(), go);
       p.append(a1, a2); const gb = geri(), g2 = document.createElement('button'); g2.type = 'button'; g2.id = 'g-geri1'; g2.className = 'gr-gr'; g2.innerHTML = ik('geri') + '<span>Koda dön</span>'; s.append(gb, g2, h('gr-bos'), p);
       const bak = () => { ile.disabled = !(ok.checked && ms.dataset.ok); hane(son4(kod.value)); }; sade(ms); izle(ms, bak); ok.addEventListener('change', bak); kod.addEventListener('input', () => { delete ms.dataset.ok; bak(); }); const bos = () => { am.style.visibility = ad.value.trim() ? '' : 'hidden'; }; ad.addEventListener('input', bos); bos();
-      const adim = n => { s.dataset.adim = n; if (n === 2) { a2.querySelector('.gr-kc').textContent = kod.value.trim().toLocaleUpperCase('en'); if (innerWidth >= 820) ad.focus(); } else ok.focus({ preventScroll: true }); };
+      const adim = n => { s.dataset.adim = n; if (n === 2) { { const k = kod.value.trim().toLocaleUpperCase('en'); a2.querySelector('.gr-kc').textContent = window.__sigaCode && window.__sigaCode.norm ? window.__sigaCode.norm(k).replace(/-+/g, '-') : k; } if (innerWidth >= 820) ad.focus(); } else ok.focus({ preventScroll: true }); };
       ile.onclick = () => adim(2); g2.onclick = () => adim(1); ad.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ad.blur(); if (!go.disabled) go.click(); } });
     }
     if (e === 'kod') {

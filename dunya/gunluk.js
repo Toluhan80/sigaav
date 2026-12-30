@@ -20,7 +20,7 @@
   // ================= 1) KOMBO ATEŞİ =================
   // Çarpan yalnız tek başına çözülen standart quiz, Yolculuk, Fiil Çarkı ve Zayıf Telafi'de. Düello, canlı oda, takım ve Günün Avı'nda kapalı.
   const K = { n: 0, s: 0, qs: null, x: 1, t0: 0 };
-  const tekli = () => { if (typeof gameMode === 'undefined' || gameMode !== 'single' || !acik('quiz-screen')) return false; const m = meta(); return !m || m.id === 'yol' || m.id === 'weak_remedial' || (!m.id && /^Fiil Çarkı/.test(m.title || '')); };
+  const tekli = () => { if (typeof gameMode === 'undefined' || gameMode !== 'single' || !acik('quiz-screen')) return false; const m = meta(); return !m || m.id === 'yol' || m.id === 'weak_remedial' || m.id === 'fiil_carki' || (!m.id && /^Fiil Çarkı/.test(m.title || '')); };
   const carpan = n => (n >= 5 ? 2 : n >= 3 ? 1.5 : 1), xy = x => String(x).replace('.', ',');
   const yeniMi = () => { if (K.qs !== questions) { K.qs = questions; K.n = K.s = 0; K.x = 1; } };
   window.__kombo = {
@@ -89,10 +89,10 @@
     s.innerHTML = '<div role="img" aria-label="' + (currentIdx + 1) + '. soru, ' + A.r.res.filter(Boolean).length + ' doğru">' + questions.map((q, i) => '<i class="' + (i < A.r.res.length ? (A.r.res[i] ? 'ok' : 'no') : i === currentIdx ? 'bu' : '') + (i === 6 ? ' yl' : i > 3 ? ' tz' : '') + '">' + (i === 6 ? '★' : i > 3 ? '!' : i + 1) + '</i>').join('') + '</div><b id="ga-sure">' + snYaz(sure()) + '</b>';
   }
   function avCevap(ok) { if (!A || A.r.res.length !== currentIdx) return; A.ms = sure(); A.bas = 0; A.r.res.push(ok ? 1 : 0); A.r.ms = Math.round(A.ms); A.r.p = score; avYaz(A.g, A.r); avCiz(); }
-  function avDur() { if (!A) return; clearInterval(A.iv); if (A.r.st !== 'done' && A.r.res.length) { A.r.ms = Math.round(sure()); avYaz(A.g, A.r); } timerEnabled = A.te; A = null; R.classList.remove('ga-on'); const s = $('ga-ser'); if (s) s.remove(); if (D()) D().durum(); }
+  function avDur() { if (!A) return; clearInterval(A.iv); if (A.r.st !== 'done' && A.r.res.length) { A.r.ms = Math.round(sure()); avYaz(A.g, A.r); } timerEnabled = A.te; A = null; R.classList.remove('ga-on'); const s = $('ga-ser'); if (s) s.remove(); if (window.__sade) window.__sade.yenile(); }
   document.addEventListener('siga:screen', () => setTimeout(() => { if (A && !avda()) avDur(); }, 0)); window.addEventListener('pagehide', () => { if (A && avda() && A.r.res.length) avYaz(A.g, Object.assign({}, A.r, { ms: Math.round(sure()) })); });
   const odulAv = r => { const d = r.res.filter(Boolean).length; return d * 3 + 10 + (d === 7 ? 10 : 0); };
-  const metin = (g, r) => '⚔️ Sîga Avı • ' + gunAd(g) + ' | ' + r.res.filter(Boolean).length + '/7 🔥 | ' + snYaz(r.ms) + ' | ' + r.res.map((x, i) => (x ? (i === 6 ? '⭐' : '🟩') : '🟥')).join('');
+  const metin = (g, r) => !r ? '' : '⚔️ Sîga Avı • ' + gunAd(g) + ' | ' + r.res.filter(Boolean).length + '/7 🔥 | ' + snYaz(r.ms) + ' | ' + r.res.map((x, i) => (x ? (i === 6 ? '⭐' : '🟩') : '🟥')).join('');
   const kartIc = (g, r) => { const d = r.res.filter(Boolean).length; return '<div class="ga-b">Günün Avı, ' + gunAd(g) + '</div><div class="ga-s"><b>' + d + ' / 7</b><span>' + snYaz(r.ms) + '</span></div><div class="ga-k" role="img" aria-label="7 sorunun ' + d + ' tanesi doğru">' + r.res.map((x, i) => '<i class="' + (x ? 'ok' : 'no') + (i === 6 ? ' yl' : '') + '">' + (i === 6 && x ? '★' : x ? '✓' : '✕') + '</i>').join('') + '</div>' + (off('mkt') || !r.dirhemPaid ? '' : '<p class="ga-d"><i class="ga-pr"></i>+' + odulAv(r) + ' Dirhem' + (d === 7 ? ', tam isabet!' : '') + '</p>') + '<p class="ga-n">Bugün herkes bu yedi soruyu çözüyor. Yeni av yarın.</p>'; };
   async function kopyala(k, g) {
     const t = metin(g, av(g)), eski = k.querySelector('.ga-met'); if (eski) eski.remove(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
@@ -102,8 +102,8 @@
   sar('showResults', o => function () {
     const bu = avda() || (A && A.qs === questions) ? A : null, rs = o.apply(this, arguments); R.classList.toggle('ga-son', !!bu); halka(); if (!bu) return rs;
     try {
-      const r = bu.r, g = bu.g; if (r.res.length < 7) return rs; r.st = 'done'; r.ms = Math.round(bu.ms); avYaz(g, r); try { localStorage.removeItem(SK()); } catch (x) {} ode('ga:' + g, odulAv(r)); r.dirhemPaid = true; avYaz(g, r); avDur(); ilerle('gunun', 1);
-      const h = document.querySelector('#result-screen > div'), c = document.createElement('div'); c.id = 'yol-card'; c.className = 'ga'; c.innerHTML = kartIc(g, r) + '<div class="bt"><button type="button" id="yc-next" data-gu="kop">Sonucu paylaş</button><button type="button" data-gu="fm">Fermanlar</button><button type="button" data-gu="ev">Bitir</button></div>'; const x = $('yol-card'); if (x) x.remove(); h.insertBefore(c, h.firstChild);
+      const r = bu.r, g = bu.g; if (r.res.length < 7) return rs; bugun(); r.st = 'done'; r.ms = Math.round(bu.ms); avYaz(g, r); try { localStorage.removeItem(SK()); } catch (x) {} r.dirhemPaid = ode('ga:' + g, odulAv(r)) > 0; avYaz(g, r); avDur(); ilerle('gunun', 1);
+      const h = document.querySelector('#result-screen > div'), c = document.createElement('div'); c.id = 'yol-card'; c.className = 'ga'; c.innerHTML = kartIc(g, r) + '<div class="bt"><button type="button" id="yc-next" data-gu="kop" data-g="' + g + '">Sonucu paylaş</button><button type="button" data-gu="fm">Fermanlar</button><button type="button" data-gu="ev">Bitir</button></div>'; const x = $('yol-card'); if (x) x.remove(); h.insertBefore(c, h.firstChild);
     } catch (x) { console.error(x); } return rs;
   });
 
@@ -123,13 +123,13 @@
   };
   function sec(g) { return [0, 1, 2].map(k => { const L = Object.keys(F).filter(x => F[x].k === k), b = hash('ferman|' + g + '|' + k) % L.length; return L.map((_, i) => L[(b + i) % L.length]).find(x => F[x].v()) || ['dogru15', 'muhur', 'gunun'][k]; }); }
   function bugun() {   // günün üç fermanı ilk bakışta belirlenir; öğretmen o gün birini kapatırsa bitmemiş olanın yerine açık bir yedek gelir
-    const g = gun(), o = oku(FK()); let r = o[g], y = false; if (!r || !Array.isArray(r.id) || r.id.length !== 3 || r.id.some(x => !F[x])) { r = o[g] = { id: sec(g), n: [0, 0, 0], sd: 0 }; y = true; const a = av(g), i = r.id.indexOf('gunun'); if (a && a.st === 'done' && i >= 0) r.n[i] = 1; }
-    r.id.forEach((x, i) => { const kapali = { seri5: 'quiz', hizli5: 'quiz', durak: 'yol', kacis: 'esc', can5: 'surv' }[x]; if (r.n[i] < F[x].h && kapali && off(kapali)) { r.id[i] = sec(g)[i]; r.n[i] = 0; const a = av(g); if (r.id[i] === 'gunun' && a && a.st === 'done') r.n[i] = 1; y = true; } }); if (y) yaz(FK(), o); return r;
+    const g = gun(), o = oku(FK()); let r = o[g], y = false; if (!r || !Array.isArray(r.id) || r.id.length !== 3 || r.id.some(x => !F[x])) { r = o[g] = { id: sec(g), n: [0, 0, 0], sd: 0 }; y = true; const a = av(g), i = r.id.indexOf('gunun'); if (a && a.st === 'done' && i >= 0) { r.n[i] = 1; ode('fm:' + g + ':' + i, 15); } }
+    r.id.forEach((x, i) => { const kapali = { seri5: 'quiz', hizli5: 'quiz', durak: 'yol', kacis: 'esc', can5: 'surv' }[x]; if (r.n[i] < F[x].h && kapali && off(kapali)) { r.id[i] = sec(g)[i]; r.n[i] = 0; const a = av(g); if (r.id[i] === 'gunun' && a && a.st === 'done') { r.n[i] = 1; ode('fm:' + g + ':' + i, 15); } y = true; } }); if (y) yaz(FK(), o); return r;
   }
   const tamam = (r, i) => r.n[i] >= F[r.id[i]].h, kac = r => [0, 1, 2].filter(i => tamam(r, i)).length;
   function ilerle(id, n, enCok) {   // enCok: toplanmaz, en iyi değer tutulur (seri)
     const r = bugun(), i = r.id.indexOf(id); if (i < 0 || tamam(r, i) || !(n > 0)) return; const h = F[id].h; r.n[i] = Math.min(h, enCok ? Math.max(r.n[i], n) : r.n[i] + n); const o = oku(FK()); o[gun()] = r; yaz(FK(), o); if (!tamam(r, i)) return;
-    ode('fm:' + gun() + ':' + i, 15); const son = kac(r) === 3; setTimeout(() => showToast('📜 Ferman tamam: ' + F[id].a + (off('mkt') ? '' : ' (+15 Dirhem)') + (son ? ' Günlük sandığın hazır!' : '')), 900); if (D()) D().durum();
+    ode('fm:' + gun() + ':' + i, 15); const son = kac(r) === 3; setTimeout(() => showToast('📜 Ferman tamam: ' + F[id].a + (off('mkt') ? '' : ' (+15 Dirhem)') + (son ? ' Günlük sandığın hazır!' : '')), 900); if (window.__sade) window.__sade.yenile();
   }
   // kancalar: bütün oyunların sonucu saveQuizResult'tan geçer
   (function kanca() {
@@ -147,7 +147,7 @@
     const g = gun(), r = bugun(); if (kac(r) < 3 || r.sd || $('sd-ov')) return; const S = window.__sandik, calm = sakin(), para = !off('mkt'); let sahne = null, bitti = false;
     const al = () => { if (bitti) return; bitti = true; const o = oku(FK()), y = o[g]; if (y && !y.sd) { y.sd = 1; yaz(FK(), o); ode('fms:' + g, 40); } };
     const ov = document.createElement('div'); ov.id = 'sd-ov'; ov.className = 'sn'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Günlük sandık');
-    const shut = () => { if (sahne) { sahne.kapat(); sahne = null; } ov.remove(); document.removeEventListener('keydown', tus, true); if (window.__scrollLock) window.__scrollLock(); if (window.__menu.simdi() && document.querySelector('#dmn[data-sayfa="ferman"].on')) window.__menu.ciz(); D().durum(); }, tus = x => { if (x.key === 'Escape') { x.preventDefault(); x.stopPropagation(); shut(); } };
+    const shut = () => { if (sahne) { sahne.kapat(); sahne = null; } ov.remove(); document.removeEventListener('keydown', tus, true); if (window.__scrollLock) window.__scrollLock(); if (window.__menu.simdi() && document.querySelector('#dmn[data-sayfa="ferman"].on')) window.__menu.ciz(); if (window.__sade) window.__sade.yenile(); }, tus = x => { if (x.key === 'Escape') { x.preventDefault(); x.stopPropagation(); shut(); } };
     const dugme = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sd-ok'; b.textContent = 'Al'; b.onclick = shut; ov.append(b); }; document.addEventListener('keydown', tus, true);
     const sade = () => { ov.className = 'sn ga-sade'; ov.innerHTML = '<button type="button" class="sd-x" aria-label="Sonra aç">✕</button><div class="ga-kutu"><h3>Günlük sandık</h3><i class="ga-pr b"></i><b>?</b><span></span><button type="button" class="sd-ok">Aç</button></div>'; const b = ov.querySelector('.sd-ok'); ov.querySelector('.sd-x').onclick = shut; b.onclick = () => { al(); ov.querySelector('b').textContent = para ? '+40' : '✓'; ov.querySelector('span').textContent = para ? 'Dirhem' : 'Bugünün fermanları tamam'; b.textContent = 'Al'; b.onclick = shut; ov.querySelector('.sd-x').remove(); try { playTone('finish'); } catch (x) {} b.focus(); }; };
     if (calm || gk() < 1 || !S || !S.izin() || !para) { sade(); document.body.append(ov); ov.querySelector('.sd-ok').focus(); return; }

@@ -35,7 +35,7 @@
   // tanecik tuvali: yerles() kullanmadan önce hazır olmalı. 2B bağlam alınamazsa tx boş kalır, tanecik çizilmez
   const tv = kutu.querySelector('#d-toz'), tx = tv && tv.getContext('2d'); let tz = [], kiv = [], ts = 1, hz = 1;
 
-  const oku = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }, sakla = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const oku = () => { try { return localStorage.getItem(window.__ogrAnahtar(KEY)) || ''; } catch (e) { return ''; } }, sakla = v => { try { localStorage.setItem(KEY, v); localStorage.setItem(window.__ogrAnahtar(KEY), v); } catch (e) {} };   // ortak anahtar açılış betikleri için son seçimi tutar
 
   const KS = window.__kusam, sahip = k => KS.sahip(k), kayitli = () => { const k = oku(); return T[k] && sahip(k) ? k : 'kok'; };
   // satın alınmamış dünya yalnız kahraman ekranında denenir; oradan çıkınca kendi dünyasına döner
@@ -117,11 +117,12 @@
     if (e && eski && !g && !sakin() && e.style.transform !== eski) e.animate([{ transform: eski }, { transform: e.style.transform }], { duration: 300, easing: 'ease-in-out' });   // varınca sıradaki durağa döner
   }
   function yak(i, ms, son = 1) { const b = S.isik[i], t0 = performance.now(); return new Promise(r => { const f = n => { const t = Math.min(1, (n - t0) / ms); S.isik[i] = b + (son - b) * (t < 1 ? t * (1 + .35 * Math.sin(t * 40) * (1 - t)) : 1); t < 1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); }
-  async function yolAc(f) { geri(); if (!window.__yol) { ekran = 'yol'; return goster(); }   // haritayı açar; yeni biten durak varsa ışığını yakıp yürütür
+  let yolNo = 0;
+  async function yolAc(f) { const no = ++yolNo, gec = () => no !== yolNo || ekran !== 'yol'; geri(); if (!window.__yol) { ekran = 'yol'; return goster(); }   // haritayı açar; yeni biten durak varsa ışığını yakıp yürütür
     const p = window.__yol.state(), n = window.__yol.next(), F = fiiller(), k = kutlama; kutlama = null; ekran = 'yol'; goster();
     if (k && !sakin()) {
-      fiil = k.f; biten = k.i; isikKur(); yuruyor = true; biten = k.i + 1; cizYol(); yon = bakar(k.i); koy(...yer(k.i), YUZ[k.i] / YUZ[biten]); await uc(bakis('dur', k.i), 0); patla(.5); await yak(k.i, 1100);
-      if (k.i === 3) { await uc({ ...bakis('prof'), dk: 1 }, 1600); await Promise.all([yak(5, 1400), yak(4, 1400)]); patla(.2); await bekle(700); } else yak(biten, 900, .3);
+      fiil = k.f; biten = k.i; isikKur(); yuruyor = true; biten = k.i + 1; cizYol(); yon = bakar(k.i); koy(...yer(k.i), YUZ[k.i] / YUZ[biten]); await uc(bakis('dur', k.i), 0); if (gec()) return; patla(.5); await yak(k.i, 1100); if (gec()) return;
+      if (k.i === 3) { await uc({ ...bakis('prof'), dk: 1 }, 1600); if (gec()) return; await Promise.all([yak(5, 1400), yak(4, 1400)]); if (gec()) return; patla(.2); await bekle(700); if (gec()) return; } else yak(biten, 900, .3);
       await Promise.all([uc(bakis('yol'), 1400), yuru(k.i, biten)]); return;
     }
     fiil = f != null ? f : k ? k.f : n ? F.indexOf(n.v) : F.length - 1; if (fiil < 0) fiil = 0; biten = bitenSay(p, fiil); yuruyor = false; isikKur(); cizYol(); uc(bakis('yol'));
@@ -178,7 +179,7 @@
   }
   function oklar() {
     const n = performance.now(); if (n > okT) { okT = n + 3600 + Math.random() * 2600; const s = Math.random() < .5 ? -1 : 1; for (let i = 0; i < 9; i++) ok.push({ t: -i * .035 - Math.random() * .05, x: W0 / 2 + s * W0 * (.42 + Math.random() * .12), y: H0 * (.40 + Math.random() * .05), a: W0 / 2 + s * W0 * (.05 + Math.random() * .22), b: H0 * (.10 + Math.random() * .05) }); }
-    tx.lineCap = 'round'; for (const o of ok) { o.t += .02 * hz; if (o.t < 0) continue; const P = t => [o.x + (o.a - o.x) * t, o.y + (o.b - o.y) * t - Math.sin(t * 3.14) * H0 * .10], p = P(o.t), q = P(Math.max(0, o.t - .035)); tx.globalAlpha = Math.min(1, (1 - o.t) * 5) * .85; tx.strokeStyle = '#3a2210'; tx.lineWidth = 1.6; tx.beginPath(); tx.moveTo(...q); tx.lineTo(...p); tx.stroke(); tx.fillStyle = '#ffd9a0'; tx.beginPath(); tx.arc(...p, 1.5, 0, 6.3); tx.fill(); } ok = ok.filter(o => o.t < 1); tx.globalAlpha = 1;
+    tx.lineCap = 'round'; for (const o of ok) { o.t += .02 * hz; if (o.t < 0 || o.t >= 1) continue; const P = t => [o.x + (o.a - o.x) * t, o.y + (o.b - o.y) * t - Math.sin(t * 3.14) * H0 * .10], p = P(o.t), q = P(Math.max(0, o.t - .035)); tx.globalAlpha = Math.min(1, (1 - o.t) * 5) * .85; tx.strokeStyle = '#3a2210'; tx.lineWidth = 1.6; tx.beginPath(); tx.moveTo(...q); tx.lineTo(...p); tx.stroke(); tx.fillStyle = '#ffd9a0'; tx.beginPath(); tx.arc(...p, 1.5, 0, 6.3); tx.fill(); } ok = ok.filter(o => o.t < 1); tx.globalAlpha = 1;
   }
   function toz() {
     if (!tx) return;
@@ -200,7 +201,7 @@
   function dongu(n) {
     kare = 0; if (!calisir()) return; kare = requestAnimationFrame(dongu); const c = S.cam, o = c.s / M.s, ara = n - sonT; if (evde) { $('d-dur').style.transform = `translate(${c.x - M.x * o}px,${c.y - M.y * o}px) scale(${o})`; $('d-dur').classList.toggle('yakin', o > 1.3); }
     if (ortulu()) { const im = [tema, W0, H0, Q, G.k].join(); if (!ortuT || im !== ortuIm) { ortuT = n; ortuIm = im; } if (n - ortuT > 1500 && ara < 1000) return; } else ortuT = 0;
-    if (ara < (evde ? G.v.ara : G.k > 2 ? 46 : 95)) return; sonT = n; hz = Math.min(3, ara / 33); if (evde && R.classList.contains('dmn-on') && ara < 95) return; S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
+    if (ara < (evde ? G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && R.classList.contains('dmn-on') && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
     if (!G.secili && evde && ara < 400) { ort += (ara - ort) * .05; if (++say > 60 && ort > 46 && Q > .8) { Q *= .75; say = 0; ort = 33; S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); } }
   }
 
@@ -217,7 +218,8 @@
   const perde = v => { if (evde) uc(v ? { ...bakis('soru'), bl: 1, dk: .95 } : bakis(ekran), 600); };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#yc-map'); if (b) { e.stopPropagation(); e.preventDefault(); ekran = 'yol'; if (typeof goToHome === 'function') goToHome('study'); } }, true);
   window.basla_dunya = () => {
-    if (tuval) document.body.prepend(tuval); document.body.appendChild(kutu); addEventListener('resize', () => acik && yerles()); kutu.addEventListener('pointermove', e => S.egil((e.clientX / W0 - .5) * 16, (e.clientY / H0 - .5) * 9));
+    if (tuval) document.body.prepend(tuval); document.body.appendChild(kutu); addEventListener('resize', () => acik && yerles()); if (window.ResizeObserver && $('aa-nav')) new ResizeObserver(() => acik && yerles()).observe($('aa-nav'));   // sol menü açılıp kapanınca sahne yeniden ortalanır
+    kutu.addEventListener('pointermove', e => S.egil(((e.clientX - kutu.getBoundingClientRect().left) / W0 - .5) * 16, (e.clientY / H0 - .5) * 9));
     if (T[oku()]) { ekran = 'prof'; ac(kayitli()); } else { ekran = 'kah'; ac('kok'); }
   };
 })();

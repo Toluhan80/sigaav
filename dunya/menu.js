@@ -133,10 +133,14 @@
   kap.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if ('geri' in d) return kapat(); if (d.calis) return window.__calis.ac(d.calis); if (d.gk) { window.__kalite.sec(+d.gk); return ciz(); } if (d.sek) { sek = d.sek; sec = ''; syf = 0; return ciz(); } if (d.syf) { syf += +d.syf; return ciz(); } if (d.dene) { sec = sec === d.dene ? '' : d.dene; if (sec && K.esya()[sec].k === 'fx') try { window.__cel.confetti(70, sec); } catch (x) {} return ciz(); } if (d.al) return al(d.al); if (d.kutu) return kutuAc(d.kutu);
-    if (d.sira) { sira = d.sira; const t = golge() && golge().querySelector('[data-tab="' + sira + '"]'); if (t) t.click(); return ciz(); } if (d.fik) { fik = d.fik; return ciz(); } if (d.rut) { rut = d.rut; return ciz(); } if (d.kim) { const k = golge() && [...golge().querySelectorAll('[data-who]')].find(x => x.dataset.who === d.kim); if (k) k.click(); return; }
-    if ('yaz' in d) return ac('gorus'); if (d.chest) return void window.__chest.open(+d.chest); if ('adim' in d) return window.__nameEdit(); if ('avatar' in d) { window.__skin.open(); const w = document.createTreeWalker(document.querySelector('.skin-ov'), 4); for (let n; (n = w.nextNode());) if (n.nodeValue.includes('Avatar ve tema')) n.nodeValue = 'Avatarım'; else if (/ödül açık/.test(n.nodeValue)) n.nodeValue = '★ ' + nf(puan()) + ' puanın var'; else if (/avatar ve temalar açılır/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('avatar ve temalar', 'avatarlar'); return; }
+    if (d.sira) { sira = d.sira; golgeAc(() => yedek.lb(sira)); return ciz(); } if (d.fik) { fik = d.fik; return ciz(); } if (d.rut) { rut = d.rut; return ciz(); } if (d.kim) { const k = golge() && [...golge().querySelectorAll('[data-who]')].find(x => x.dataset.who === d.kim); if (k) k.click(); return; }
+    if ('yaz' in d) return ac('gorus'); if (d.chest) return void window.__chest.open(+d.chest); if ('adim' in d) return window.__nameEdit(); if ('avatar' in d) { window.__skin.open(); avatarBaslik(); return; }
   });
 
+  // avatar penceresi her seçimde yeniden çizilir; başlıklar her çizimde yeniden düzeltilir
+  function avatarBaslik() { const k = document.querySelector('.skin-ov'); if (!k) return; const w = document.createTreeWalker(document.querySelector('.skin-ov'), 4); for (let n; (n = w.nextNode());) if (n.nodeValue.includes('Avatar ve tema')) n.nodeValue = 'Avatarım'; else if (/ödül açık/.test(n.nodeValue)) n.nodeValue = '★ ' + nf(puan()) + ' puanın var'; else if (/avatar ve temalar açılır/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('avatar ve temalar', 'avatarlar');
+  }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.skin-ov')) setTimeout(avatarBaslik, 0); }, true);
   // ---- asıl pencereler: aynı düğümler, yeni düzen
   const kart = (ic, c) => { const k = document.createElement('div'); k.className = 'dm-k ' + (c || ''); if (ic) k.innerHTML = ic; return k; };
   function basla(o, ad, geri) { o.classList.add('dm', 'dm-dn'); o.insertAdjacentHTML('afterbegin', ust(ad)); o.querySelector('[data-geri]').onclick = ev => { ev.stopPropagation(); geri(); }; }
@@ -181,7 +185,7 @@
     sayfala, ac, kapat, ciz, rozet: ad => { const r = (bilgi && bilgi.r[ad]) || profOku().r[ad] || [0, '']; return r; }, simdi: () => simdi === 'calis' || R.classList.contains('cal-on') ? 'yol' : simdi === 'market' ? 'mkt' : $('fb-ov') ? 'fb' : simdi ? 'ana' : '', kur: () => R.classList.contains('dkur'), durum,
     basla() {
       const F = window.__fb || {}, P = window.__prof || {}, MK = window.__mkt || { close() {} }; yedek = { fb: F.open, prof: P.open, lb: window.openLeaderboard, kt: window.openContrib, mktKapat: MK.close }; document.body.append(kap);
-      F.open = () => ac('gorus'); MK.open = k => { ac('market'); const s = k && SEK.find(x => x[2].includes(k)); if (s) { sek = s[0]; ciz(); } }; window.openRankPopup = () => ac('rutbe'); window.openLeaderboard = () => ac('sira'); window.openContrib = () => ac('fikir'); P.open = () => ac('prof');
+      F.open = () => ac('gorus'); MK.open = k => { document.querySelectorAll('.skin-ov').forEach(e => e.remove()); ac('market'); const s = k && SEK.find(x => x[2].includes(k)); if (s) { sek = s[0]; ciz(); } }; window.openRankPopup = () => ac('rutbe'); window.openLeaderboard = () => ac('sira'); window.openContrib = () => ac('fikir'); P.open = () => ac('prof');
       new MutationObserver(L => { if (L.some(x => [...x.addedNodes, ...x.removedNodes].some(n => n.nodeType === 1 && n !== kap))) { durumla(); if ([...L].some(x => [...x.removedNodes].some(n => n.id === 'sd-ov' || n.id === 'rs-name-ov' || (n.classList && n.classList.contains('skin-ov')))) && (simdi === 'rutbe' || simdi === 'prof')) ciz(); } }).observe(document.body, { childList: true });
       const g = $('fetih-setup-panel'); if (g) new MutationObserver(durumla).observe(g, { childList: true }); let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (!/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) ciz(); }, 200); });
     }
