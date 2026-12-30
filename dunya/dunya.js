@@ -186,7 +186,7 @@
   let tozDolu = false;
   function toz() {
     const gpu = S.canli && typeof S.toz === 'function';
-    const aktif = (ekran === 'yol' || ekran === 'prof') && tz.length > 0;
+    const aktif = (ekran === 'yol' || ekran === 'prof') && tz.length > 0 && !/(^| )(dmn|ktp|kk)-on( |$)/.test(R.className);
     const ozelEf = ekran === 'yol' && (tema === 'bozkir' || tema === 'sefer');
     const t = T[tema].toz;
     if (gpu) {
@@ -230,14 +230,14 @@
     }
   }
   // --- döngü: yalnız sahne görünürken çizer, soru ekranında yavaşlar, ağır telefonda çözünürlüğü düşürür
-  let sonT = 0, ort = 16, say = 0, sonDur = '', sonYakin = false, durEl = null, kutuSol = 0;
+  let sonT = 0, ort = 16, say = 0, agir = 0, tekrar = 0, sonDur = '', sonYakin = false, durEl = null, kutuSol = 0;
   // örtülü sahne: soru ya da menü arkasındaki karartılmış dünya, geçiş bittikten sonra saniyede bir çizilir
   let ortuT = 0, ortuIm = ''; const ortulu = () => !!document.querySelector('#siga-gate.gr') || R.classList.contains('dmn-on') || !!acikEk('quiz-screen');
   let kare = 0; const calisir = () => acik && tema && !document.hidden && R.classList.contains('dun-sahne'), uyan = () => { if (!kare && calisir()) kare = requestAnimationFrame(dongu); };   // sahne kapalıyken döngü durur
   document.addEventListener('visibilitychange', uyan);
   function dongu(n) {
     kare = 0; if (!calisir()) return; kare = requestAnimationFrame(dongu); const c = S.cam, o = c.s / M.s, ara = n - sonT;
-    if (evde && ekran === 'yol') {
+    if (evde) {
       if (!durEl) durEl = $('d-dur');
       if (durEl) {
         const dx = (c.x - M.x * o).toFixed(2), dy = (c.y - M.y * o).toFixed(2), ds = o.toFixed(4), tr = `translate3d(${dx}px,${dy}px,0) scale(${ds})`, yk = o > 1.3;
@@ -246,8 +246,8 @@
       }
     }
     if (ortulu()) { const im = [tema, W0, H0, Q, G.k].join(); if (!ortuT || im !== ortuIm) { ortuT = n; ortuIm = im; } if (n - ortuT > 1500 && ara < 1000) return; } else ortuT = 0;
-    if (ara < (evde ? G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && R.classList.contains('dmn-on') && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
-    if (!G.secili && evde && ara < 400) { ort += (ara - ort) * .05; if (++say > 60 && ort > 46 && Q > .8) { Q *= .75; say = 0; ort = 33; S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); } }
+    if (ara < (evde ? agir ? 30 : G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && R.classList.contains('dmn-on') && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
+    if (evde && ara < 400 && !ortulu()) { ort += (ara - ort) * .05; if (++say > 90 && ort > (agir || G.k !== 2 ? 46 : 27)) { if (!G.secili && Q > .8) { Q *= .75; say = 0; ort = agir ? 33 : G.v.ara; S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); } else if (G.k === 2 && !agir) { agir = n; say = 0; ort = 33; } } if (agir && tekrar < 2 && n - agir > 20000) { agir = 0; tekrar++; say = 0; ort = G.v.ara; } }   // 'Yüksek'te 60 kare tutmuyorsa otomatik ayarda çözünürlük düşer, yine yetmezse 30 kareye inilir: telefon ısınmasın. Geçici takılma olabilir diye 20 sn sonra, en çok iki kez, 60 yeniden denenir
   }
 
   // --- sade katmanın çağırdığı kapı
@@ -258,7 +258,7 @@
       if (ev && !evde) { evde = true; KS.hediye(); if (ekran !== 'kah' && kayitli() !== tema) giy(kayitli()); kilitler(); if (kutlama || ekran === 'yol') yolAc(); else { cizProf(); goster(); uc(bakis(ekran), 700); } if (R.classList.contains('dmn-on')) perde(true); } else if (!ev && evde) { evde = false; uc(bakis('soru'), 700); }
       if (ev && ekran === 'prof') cizProf();
     },
-    kip, geri, gec(k) { if (T[k] && sahip(k)) { sakla(k); giy(k); } }, tazele() { Q = G.v.cs; ort = 16; say = 0; S.temizle(); if (acik && tema) giy(tema); }, tema: () => tema, profil: () => { if (evde && ekran === 'prof') cizProf(); }, perde: v => perde(v)
+    kip, geri, gec(k) { if (T[k] && sahip(k)) { sakla(k); giy(k); } }, tazele() { Q = G.v.cs; ort = 16; say = 0; agir = tekrar = 0; S.temizle(); if (acik && tema) giy(tema); }, tema: () => tema, profil: () => { if (evde && ekran === 'prof') cizProf(); }, perde: v => perde(v)
   };
   const perde = v => { if (evde) uc(v ? { ...bakis('soru'), bl: 1, dk: .95 } : bakis(ekran), 600); };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#yc-map'); if (b) { e.stopPropagation(); e.preventDefault(); ekran = 'yol'; if (typeof goToHome === 'function') goToHome('study'); } }, true);

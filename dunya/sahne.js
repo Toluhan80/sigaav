@@ -48,7 +48,7 @@ void main(){
   }
   const resimImg = s => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = s; });
   const resim = s => (gl && typeof createImageBitmap === 'function' && /^https?:/.test(location.protocol))
-    ? fetch(s).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b))
+    ? fetch(s).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b)).catch(() => resimImg(s))   // çözülemezse eski yol
     : resimImg(s);
   let sonCiz = '';
   function yukle(k) {   // bir dünyanın üç resmini getirir, ikinci istekte hazırdır
