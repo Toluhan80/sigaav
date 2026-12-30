@@ -12,7 +12,8 @@
   };
   const asil = window.EscScene, ozel = () => { const t = window.__dunya ? window.__dunya.tema() : ''; return D[t] ? t : ''; };
   const RM = () => document.documentElement.classList.contains('anim-calm') || matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), mod = (a, n) => ((a % n) + n) % n, ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-  const R = {}, resim = a => { if (!R[a]) { R[a] = new Image(); R[a].src = 'dunya/img/' + a + '.webp'; } return R[a]; }, var_ = i => i.complete && i.naturalWidth > 0;
+  // Çok yüksek grafikte koşan figürler, arka plan ve hedef yapının gerçekçi kopyası inince eskisinin yerine geçer
+  const R = {}, resim = a => { const u = !!(window.__kalite && window.__kalite.k === 3) && /^(kos|yan|yon|hdf)-/.test(a), an = u ? a + '+' : a; if (!R[an]) { R[an] = new Image(); R[an].src = 'dunya/img/' + a + '.webp'; if (u) window.__kalite.ultra(R[an], 'img/' + a + '.webp'); } return R[an]; }, var_ = i => i.complete && i.naturalWidth > 0;
   let cv = null, cx = null, W = 0, H = 0, u = 1, dpr = 1, raf = 0, ro = null, son = 0, T = 0, kos = false, d = D.sefer, t0 = 'sefer';
   let pos = 0, gap = 3, px = 0, rx = 0, ph = 0, rph = 0, hiz = 0, tokez = 0, ileri = 0, geri = 0, sars = 0, kizil = 0, yol = 0, mod_ = 'play', it = 0, film = null, engel = null, P = [], say = -2, giris = false;
 

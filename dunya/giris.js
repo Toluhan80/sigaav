@@ -46,7 +46,7 @@
     const s = '<i></i>' + [...'0123456789'].map(x => `<i>${x}</i>`).join('');
     kapi.innerHTML = `<section class="gr-kp"><img src="dunya/giris/kapi-${k}.webp" alt=""><img class="ac" src="dunya/giris/kapi-${k}-ac.webp" alt=""><img class="kl" src="dunya/giris/kilit-${k}.webp" alt="">${HX.map(x => `<b style="left:${x * 100}%"><u>${s}</u></b>`).join('')}<s style="background-image:url(dunya/img/tur-${k}.webp)"></s></section>`;
     // gerçekçi kapıda kilit zaten keskin: eski kilit yaması üstüne konmaz
-    const [kp, ac] = kapi.querySelectorAll('img'); window.__kalite.ultra(kp, `giris/kapi-${k}.webp`, () => kp.parentNode.classList.add('u')); window.__kalite.ultra(ac, `giris/kapi-${k}-ac.webp`);
+    const [kp, ac] = kapi.querySelectorAll('img'); window.__kalite.ultra(kp, `giris/kapi-${k}.webp`, () => kp.parentNode.classList.add('u')); window.__kalite.ultra(ac, `giris/kapi-${k}-ac.webp`); const kl = kapi.querySelector('img.kl'); window.__kalite.ultra(kl, `giris/kilit-${k}.webp`, () => kl.classList.add('u'));
     return kapi;
   }
   const hane = v => { if (kapi) kapi.querySelectorAll('b u').forEach((u, i) => { const c = v[i]; u.style.transform = `translateY(${-(c === undefined || c === ' ' ? 0 : +c + 1) * 100 / 11}%)`; }); };
