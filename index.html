@@ -13548,9 +13548,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.30-1';
+    const APP_VERSION = '2026.12.30-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.30-2', d: '2026-12-30', t: 'Küçük onarım', items: ['🛠️ Ana sayfada ara sıra çıkan kırmızı hata uyarısı giderildi'] },
       { v: '2026.12.30-1', d: '2026-12-30', t: 'Bakım ve onarım', items: ['🛠️ Canlı oyunlar, market ve çalışmalarda birçok hata giderildi', '📱 Küçük telefonlarda ve bilgisayarda ekran taşmaları düzeltildi', '📖 Sîga kurmada Meal-Gayr için Tesniye de doğru sayılıyor'] },
       { v: '2026.12.29-11', d: '2026-12-29', t: 'Arama', items: ['🔍 Ana menüde kahramanının başına dokun: bölümleri, oyunları ve fiilleri hemen bul'] },
       { v: '2026.12.29-10', d: '2026-12-29', t: 'Gerçekçi kapılar', items: ['🚪 “Çok yüksek” grafikte yedi dünyanın giriş kapıları yenilendi', '🏃 Büyük Kaçış hazırlık ekranında yeni resimler (yine “Çok yüksek” grafikte)'] },
@@ -21285,7 +21286,7 @@ const esyaOr = id => { const o = {}, p = KAIDE[id] ? { g: [0, 0, KAIDE[id]()] } 
       try { while (sira.length && !kapali) { if (!uygun()) { await bekle(700); continue; } const id = sira.shift(); if (U.has(id)) continue; try { await uret(id); } catch (e) { console.warn('Eşya çizilemedi:', id, e.message); if (++hata > 2) { kapat(); kapali = true; } } await bekle(acik() ? 12 : 320); } } finally { mesgul = false; } birazdan();
     }
     function birazdan() { clearTimeout(bos); bos = setTimeout(() => { if (!C && !sira.length && !mesgul && !acik()) kapat(); else if (E) birazdan(); }, 6000); }
-    function iste(L, one) { L = L.filter(id => !U.has(id)); if (kapali || !L.length) return; if (one) for (const id of L) { const i = sira.indexOf(id); if (i >= 0) sira.splice(i, 1); } const y = L.filter(id => !sira.includes(id)); if (one) sira.unshift(...y); else sira.push(...y); isle(); }
+    function iste(L, one) { L = L.filter(id => !U.has(id) && !/^(kok|kale|rasat|endulus|kalyon|sefer|bozkir)_/.test(id)); /* dünya eşyalarının 3D modeli yok, hazır resimleri var */ if (kapali || !L.length) return; if (one) for (const id of L) { const i = sira.indexOf(id); if (i >= 0) sira.splice(i, 1); } const y = L.filter(id => !sira.includes(id)); if (one) sira.unshift(...y); else sira.push(...y); isle(); }
     // ---- sayfadaki yerler ----
     const res = u => '<img src="' + u + '" alt="" decoding="sync" draggable="false">';
     function tak(id) { const u = U.get(id + '*'), t = TAK[id]; if (!u || !t) return ''; return '<span class="tk' + (ARKA[id] || '') + '"><img src="' + u + '" alt="" decoding="sync" draggable="false" style="left:' + t[0] + '%;top:' + t[1] + '%;width:' + t[2] + '%"></span>'; }
@@ -21316,26 +21317,26 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.30-1">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.30-1">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.30-1">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.30-1">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.30-1">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.30-2">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.30-2">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.30-2">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.30-2">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.30-2">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.30-1"></script>
-<script src="dunya/sahne.js?v=2026.12.30-1"></script>
-<script src="dunya/kusam.js?v=2026.12.30-1"></script>
-<script src="dunya/dunya.js?v=2026.12.30-1"></script>
-<script src="dunya/kovala.js?v=2026.12.30-1"></script>
-<script src="dunya/fetih.js?v=2026.12.30-1"></script>
-<script src="dunya/menu.js?v=2026.12.30-1"></script>
-<script src="dunya/uyum.js?v=2026.12.30-1"></script>
-<script src="dunya/calis.js?v=2026.12.30-1"></script>
-<script src="dunya/canli.js?v=2026.12.30-1"></script>
-<script src="dunya/yonetim.js?v=2026.12.30-1"></script>
-<script src="dunya/kitap.js?v=2026.12.30-1"></script>
-<script src="dunya/kkitap.js?v=2026.12.30-1"></script>
-<script src="dunya/gunluk.js?v=2026.12.30-1"></script>
+<script src="dunya/giris.js?v=2026.12.30-2"></script>
+<script src="dunya/sahne.js?v=2026.12.30-2"></script>
+<script src="dunya/kusam.js?v=2026.12.30-2"></script>
+<script src="dunya/dunya.js?v=2026.12.30-2"></script>
+<script src="dunya/kovala.js?v=2026.12.30-2"></script>
+<script src="dunya/fetih.js?v=2026.12.30-2"></script>
+<script src="dunya/menu.js?v=2026.12.30-2"></script>
+<script src="dunya/uyum.js?v=2026.12.30-2"></script>
+<script src="dunya/calis.js?v=2026.12.30-2"></script>
+<script src="dunya/canli.js?v=2026.12.30-2"></script>
+<script src="dunya/yonetim.js?v=2026.12.30-2"></script>
+<script src="dunya/kitap.js?v=2026.12.30-2"></script>
+<script src="dunya/kkitap.js?v=2026.12.30-2"></script>
+<script src="dunya/gunluk.js?v=2026.12.30-2"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;
