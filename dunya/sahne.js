@@ -30,31 +30,58 @@ void main(){
   vec2 v=px/(R/Q)*2.-1.;q*=DK*(1.-.2*dot(v,v)*.6);
   o=vec4(q+(h(gl_FragCoord.xy)-.5)*.012,1.);
 }`;
+  const PVS = '#version 300 es\nuniform vec2 R;uniform float Q;in vec4 a0;in vec4 a1;out vec4 vC;out float vK;void main(){vec2 ndc=vec2(a0.x*Q/R.x*2.-1.,1.-a0.y*Q/R.y*2.);gl_Position=vec4(ndc,0.,1.);gl_PointSize=max(1.,a0.z*Q);vC=a1;vK=a0.w;}';
+  const PFS = '#version 300 es\nprecision mediump float;in vec4 vC;in float vK;out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;if(vK>.5){float c=cos(vK),s=sin(vK);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c);p.y*=1.9;}float d=dot(p,p);if(d>1.)discard;float a=smoothstep(1.,.25,d)*vC.a;o=vec4(vC.rgb*a,a);}';
   const tv = document.getElementById('d-sahne'), gl = tv && tv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
   const cam = { x: 0, y: 0, s: 1, bl: 0, dk: 1, uz: 0 }, isik = [0, 0, 0, 0, 0, 0]; let nok = [], sis = [1, 1, 1], sisG = .5, dok = {}, simdi = null, yetim = null, U = {}, w = 1, h = 1, q = 1, tilt = [0, 0], hed = [0, 0], cizildi = () => {};
+  let prog = null, vbo = null, aLoc = 0, pProg = null, pVbo = null, pU = {}, pCap = 0;
   if (gl) {
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    const p = prog = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
+    vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); aLoc = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
     for (const n of ['A', 'B', 'D', 'R', 'O', 'P', 'Q', 'S', 'T', 'BL', 'DK', 'FA', 'UZ', 'FG', 'L', 'KA']) U[n] = gl.getUniformLocation(p, n);
     gl.uniform1i(U.A, 0); gl.uniform1i(U.B, 1); gl.uniform1i(U.D, 2);
+    // Tanecik shader'ı: tüm parçacıkları tek GPU çizim çağrısında (gl.POINTS) çizer
+    const pp = pProg = gl.createProgram(); gl.attachShader(pp, sh(gl.VERTEX_SHADER, PVS)); gl.attachShader(pp, sh(gl.FRAGMENT_SHADER, PFS)); gl.linkProgram(pp);
+    pU = { R: gl.getUniformLocation(pp, 'R'), Q: gl.getUniformLocation(pp, 'Q'), a0: gl.getAttribLocation(pp, 'a0'), a1: gl.getAttribLocation(pp, 'a1') };
+    pVbo = gl.createBuffer();
   }
-  const resim = s => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = s; });
+  const resimImg = s => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = s; });
+  const resim = s => (gl && typeof createImageBitmap === 'function' && /^https?:/.test(location.protocol))
+    ? fetch(s).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b))
+    : resimImg(s);
+  let sonCiz = '';
   function yukle(k) {   // bir dünyanın üç resmini getirir, ikinci istekte hazırdır
     const G = window.__kalite, no = k + G.k; if (dok[no]) return dok[no]; const s = Promise.all(['-off', '', '-h'].map(e => resim(G.img(k + e)))).then(R => gl ? R.map(i => {
-      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D);
+      const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); if (i.close) i.close(); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }) : R);
     dok[no] = s; s.catch(() => { if (dok[no] === s) delete dok[no]; }); return s;   // resim inmezse kayıt silinir, sonraki istek yeniden dener
   }
   let istek = 0;   // hızlı geçişte geç inen eski dünya, yenisinin üstüne yazmasın
-  async function sec(k, o) { const no = ++istek, t = await yukle(k); if (no !== istek) return; if (yetim && yetim !== t) { if (gl) yetim.forEach(y => gl.deleteTexture(y)); } yetim = null; simdi = t; nok = o.nok; sis = o.sis; sisG = o.sisG; if (gl) t.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); }); }
-  function temizle() { for (const x in dok) { const p = dok[x]; delete dok[x]; p.then(t => { if (t === simdi) yetim = t; else if (gl) t.forEach(y => gl.deleteTexture(y)); }).catch(() => {}); } }
-  function boy(a, b, d) { w = a; h = b; q = d; if (!tv) return; tv.width = Math.round(a * d); tv.height = Math.round(b * d); if (gl) gl.viewport(0, 0, tv.width, tv.height); }
+  async function sec(k, o) { const no = ++istek, t = await yukle(k); if (no !== istek) return; if (yetim && yetim !== t) { if (gl) yetim.forEach(y => gl.deleteTexture(y)); } yetim = null; simdi = t; nok = o.nok; sis = o.sis; sisG = o.sisG; sonCiz = ''; if (gl) t.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); }); }
+  function temizle() { sonCiz = ''; for (const x in dok) { const p = dok[x]; delete dok[x]; p.then(t => { if (t === simdi) yetim = t; else if (gl) t.forEach(y => gl.deleteTexture(y)); }).catch(() => {}); } }
+  function boy(a, b, d) { w = a; h = b; q = d; sonCiz = ''; if (!tv) return; tv.width = Math.round(a * d); tv.height = Math.round(b * d); if (gl) gl.viewport(0, 0, tv.width, tv.height); }
   function ciz(t, durgun) {
     if (!simdi || !tv) return; tilt[0] += (hed[0] + (durgun ? 0 : Math.sin(t * .35) * 3.2) - tilt[0]) * .06; tilt[1] += (hed[1] + (durgun ? 0 : Math.cos(t * .27) * 2) - tilt[1]) * .06;
+    if (durgun) { const im = [cam.x.toFixed(2), cam.y.toFixed(2), cam.s.toFixed(4), cam.bl.toFixed(2), cam.dk.toFixed(2), cam.uz.toFixed(2), tilt[0].toFixed(2), tilt[1].toFixed(2), window.__kalite.k, isik.join(',')].join('|'); if (im === sonCiz) return; sonCiz = im; } else sonCiz = '';
     if (!gl) { const c = tv.getContext('2d'); c.setTransform(q, 0, 0, q, 0, 0); c.drawImage(simdi[isik[4] > .5 ? 1 : 0], cam.x, cam.y, 500 * cam.s, 844 * cam.s); c.fillStyle = `rgba(0,0,0,${1 - cam.dk})`; c.fillRect(0, 0, w, h); return; }
+    gl.useProgram(prog); gl.disable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(U.R, tv.width, tv.height); gl.uniform1f(U.Q, q); gl.uniform2f(U.O, cam.x, cam.y); gl.uniform1f(U.S, cam.s); gl.uniform1f(U.T, durgun ? 0 : t); gl.uniform1f(U.BL, cam.bl); gl.uniform1f(U.DK, cam.dk); gl.uniform1f(U.UZ, cam.uz); gl.uniform1i(U.KA, window.__kalite.k); gl.uniform1f(U.FA, sisG); gl.uniform3fv(U.FG, sis); gl.uniform2f(U.P, tilt[0], tilt[1]);
     const L = [], tam = nok && nok.length > 4; for (let i = 0; i < 5; i++) { const n = tam && nok[i]; if (n) L.push(n[0], n[1] - 52 * n[2], 118 * n[2], isik[i]); else L.push(0, 0, 1, 0); } L.push(0, tam ? nok[4][1] - 44 : 0, 1, tam ? isik[5] : 0); gl.uniform4fv(U.L, L); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  return { cam, isik, sec, yukle, temizle, boy, ciz, egil(x, y) { hed = [x, y]; }, get canli() { return !!gl; } };
+  function tozCiz(buf, n) {
+    if (!gl || !pProg || !n || !simdi) return;
+    sonCiz = '';
+    gl.useProgram(pProg); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(pU.R, tv.width, tv.height); gl.uniform1f(pU.Q, q);
+    gl.bindBuffer(gl.ARRAY_BUFFER, pVbo);
+    const view = buf.subarray(0, n * 8);
+    if (view.byteLength > pCap) { pCap = Math.max(view.byteLength, 2048); gl.bufferData(gl.ARRAY_BUFFER, pCap, gl.DYNAMIC_DRAW); }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, view);
+    if (pU.a0 >= 0) { gl.enableVertexAttribArray(pU.a0); gl.vertexAttribPointer(pU.a0, 4, gl.FLOAT, false, 32, 0); }
+    if (pU.a1 >= 0) { gl.enableVertexAttribArray(pU.a1); gl.vertexAttribPointer(pU.a1, 4, gl.FLOAT, false, 32, 16); }
+    gl.drawArrays(gl.POINTS, 0, n);
+    if (pU.a1 >= 0 && pU.a1 !== aLoc) gl.disableVertexAttribArray(pU.a1);
+  }
+  return { cam, isik, sec, yukle, temizle, boy, ciz, toz: tozCiz, egil(x, y) { hed = [x, y]; }, get canli() { return !!gl; } };
 })();

@@ -3,6 +3,7 @@
   const R = document.documentElement, sakin = () => R.classList.contains('anim-calm');
   document.head.appendChild(document.createElement('style')).textContent = `
     :root{--h-dokun:.1s;--h-pencere:.2s;--h-ekran:.3s}
+    :is(button,[role="button"]){touch-action:manipulation}
     html:not(.anim-calm) :is(button,[role="button"]):not(:disabled):active{scale:.97}
     html:not(.anim-calm) #dun .d-ek{transition:opacity var(--h-ekran),visibility var(--h-ekran)}
     html:not(.anim-calm) #dun :is(#cal-ac,#ktp-ac){transition:opacity var(--h-ekran)}
@@ -12,6 +13,7 @@
     html:is(.gk-0,.gk-1,.gk-2) #app-strip{background:rgba(250,247,240,.96)!important}
     html.dark:is(.gk-0,.gk-1,.gk-2) #app-strip{background:rgba(29,47,54,.96)!important}`;
   addEventListener('touchstart', () => {}, { passive: true }); // iPhone'da basılı görünüm için gerekli
+  addEventListener('pointerdown', e => { if (sakin() || !navigator.vibrate) return; const b = e.target && e.target.closest && e.target.closest('.d-btn,#d-git,.option-btn,.d-oyl button'); if (b && !b.disabled) try { navigator.vibrate(8); } catch (x) {} }, { passive: true });
 
   // Yeni açılan ekran solarak gelir. Ekranı açan kod değişmez, yalnız görünüşe eklenir.
   const gir = el => { if (!sakin() && el.animate && !document.hidden) el.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' }); };

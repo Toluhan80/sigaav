@@ -1,0 +1,36 @@
+{
+  "appId": "com.toluhan80.sigaavi",
+  "appName": "Sîga Avı",
+  "webDir": "www",
+  "backgroundColor": "#101a13",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost",
+    "allowNavigation": [
+      "firestore.googleapis.com",
+      "identitytoolkit.googleapis.com",
+      "securetoken.googleapis.com",
+      "accounts.google.com",
+      "toluhan80.github.io",
+      "*.peerjs.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#101a13",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 800,
+      "backgroundColor": "#101a13",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#101a13",
+      "overlaysWebView": false
+    }
+  }
+}
