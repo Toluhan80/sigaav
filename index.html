@@ -12890,7 +12890,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     const WORD_RE = /^[A-Z]{2,10}-[A-Z]{2,10}-\d{4}$/;
     let free = false, chk = 0;
     const cur = () => fold($('g-code-ed').value);
-    const msg = (t, ok) => { const m = $('g-code-msg'); m.textContent = t; m.style.color = ok ? '#047857' : '#991b1b'; };
+    const msg = (t, ok) => { const m = $('g-code-msg'); m.onclick = null; m.textContent = t; m.style.color = ok ? '#047857' : '#991b1b'; };
     $('g-copy').onclick = () => window.__copy(cur()).then(ok => { const b = $('g-copy'); if (b) b.textContent = ok ? '✅ Kopyalandı' : '⚠️ Elle yaz'; });
     $('g-dice').onclick = () => { $('g-code-ed').value = api.newCode(); upd(); };
     const upd = () => {
@@ -12900,11 +12900,11 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       if (api.exists(code)) { msg('Bu kod bu cihazda zaten kayıtlı. Giriş için “Üye girişi”ni kullan.', false); return fin(); }
       msg('Müsaitlik kontrol ediliyor…', true); fin();
       const bk = window.__backup;
-      const done = taken => { if (my !== chk || !$('g-code-ed')) return; free = !taken; msg(taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', !taken); fin(); };
-      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(false), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!!(r && (r.o || r.gone || r.taken))); }, () => { clearTimeout(t); done(false); }); } else done(false);
+      const done = taken => { if (my !== chk || !$('g-code-ed')) return; free = taken === false; msg(taken === null ? '⚠️ Kontrol edilemedi. İnternetini kontrol et; tekrar denemek için buraya dokun.' : taken ? 'Bu kodu başka biri kullanıyor, başka bir tane dene.' : '✅ Kod müsait', free); if (taken === null) $('g-code-msg').onclick = upd; fin(); }; // yalnız "bulutta kayıt yok" cevabı müsait sayılır
+      if (bk && bk.cloudPeek) { let t = setTimeout(() => done(null), 4000); bk.cloudPeek(code).then(r => { clearTimeout(t); done(!r || (r.err && !r.taken) ? null : !(r.none && !r.gone)); }, () => { clearTimeout(t); done(null); }); } else done(null);
     };
     function fin() { const er = window.__nameErr($('g-name').value), on = free && $('g-ok').checked && !er; $('g-name-msg').textContent = er && $('g-name').value.trim().length > 2 && document.activeElement !== $('g-name') || ($('g-ok').checked && er) ? er : ''; $('g-go').disabled = !on; $('g-go').style.opacity = on ? '1' : '.45'; }
-    let tm = 0; $('g-code-ed').oninput = () => { free = false; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
+    let tm = 0; $('g-code-ed').oninput = () => { free = false; chk++; fin(); clearTimeout(tm); tm = setTimeout(upd, 350); };
     $('g-ok').onchange = fin; $('g-name').oninput = fin; $('g-name').onblur = fin;
     $('g-go').onclick = () => { const code = cur(), nm = window.__nameTidy($('g-name').value); if (window.__nameErr(nm) || !free || !WORD_RE.test(code)) return; api.set(code); try { localStorage.setItem('siga_lb_name_ok_' + code, '1'); localStorage.setItem('siga_nm_warn_v1_' + code, '1'); window.__sigaName && window.__sigaName.set(code, nm); } catch (e) {} memberEnter(); };
     upd();
@@ -13548,9 +13548,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.31-1';
+    const APP_VERSION = '2026.12.31-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.31-2', d: '2026-12-31', t: 'Kayıt onarımı', items: ['🛠️ Yeni kayıtta kod kontrolü daha güvenilir oldu'] },
       { v: '2026.12.31-1', d: '2026-12-31', t: 'Daha akıcı', items: ['✨ Ekranlar yumuşak geçişle açılıyor, düğmeler dokununca karşılık veriyor', '⚡ Bazı sayfaların resimleri önceden hazırlanıyor; "Çok yüksek" dışındaki grafiklerde efektler hafifledi'] },
       { v: '2026.12.30-3', d: '2026-12-30', t: 'Yeni resimler', items: ['🖼️ "Çok yüksek" grafikte Büyük Kaçış, Sancak Fethi haritaları ve giriş kilidi daha gerçekçi oldu'] },
       { v: '2026.12.30-2', d: '2026-12-30', t: 'Küçük onarım', items: ['🛠️ Ana sayfada ara sıra çıkan kırmızı hata uyarısı giderildi'] },
@@ -15832,7 +15833,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       applyBackup(r.o); metaSet(code, Object.assign({ t: r.t }, snap(r.o))); cloudStatus(); showToast('✅ Bulut yedeği geri yüklendi.');
     }
     // Giriş ekranı: yeni cihazda kod yazılınca bulutta ilerleme var mı? (kod henüz bu cihazda açık değil)
-    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.' }; if (r && r.none && window.__flagGet) { const x = await window.__flagGet(code); if (x && x.k === 'del') r.gone = true; } if (r && r.err && window.__own && await window.__own.taken(code)) r.taken = true; return r || { err: 'Yanıt yok.' }; }
+    async function cloudPeek(code) { const r = await cloudGet(code); if (r && r.o && validateBackup(r.o)) return { err: 'Bulut yedeği okunamadı.', taken: true }; if (r && r.none && window.__flagGet) { const x = await window.__flagGet(code); if (x && x.k === 'del') r.gone = true; } if (r && r.err && window.__own && await window.__own.taken(code)) r.taken = true; return r || { err: 'Yanıt yok.' }; }
     const peekWhy = r => r && r.err ? 'Buluta ulaşılamadı: ' + r.err + '\n\n' : (r && r.none ? 'Bu kod için bulutta kayıtlı ilerleme yok. (İlerlemenin olduğu eski cihazda Profil Yedeği → “Şimdi Eşitle”ye bas, sonra tekrar dene.)\n\n' : '');
     function cloudAdopt(code, r) { applyBackup(r.o); metaSet(code, Object.assign({ t: r.t }, snap(r.o))); }
     function cloudStatus(msg) {
@@ -21319,27 +21320,27 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.31-1">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.31-1">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.31-1">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.31-1">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.31-1">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.31-2">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.31-2">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.31-2">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.31-2">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.31-2">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.31-1"></script>
-<script src="dunya/sahne.js?v=2026.12.31-1"></script>
-<script src="dunya/kusam.js?v=2026.12.31-1"></script>
-<script src="dunya/dunya.js?v=2026.12.31-1"></script>
-<script src="dunya/kovala.js?v=2026.12.31-1"></script>
-<script src="dunya/fetih.js?v=2026.12.31-1"></script>
-<script src="dunya/menu.js?v=2026.12.31-1"></script>
-<script src="dunya/uyum.js?v=2026.12.31-1"></script>
-<script src="dunya/calis.js?v=2026.12.31-1"></script>
-<script src="dunya/canli.js?v=2026.12.31-1"></script>
-<script src="dunya/yonetim.js?v=2026.12.31-1"></script>
-<script src="dunya/kitap.js?v=2026.12.31-1"></script>
-<script src="dunya/kkitap.js?v=2026.12.31-1"></script>
-<script src="dunya/gunluk.js?v=2026.12.31-1"></script>
-<!--AKICI--><script src="dunya/akici.js?v=2026.12.31-1"></script><!--/AKICI-->
+<script src="dunya/giris.js?v=2026.12.31-2"></script>
+<script src="dunya/sahne.js?v=2026.12.31-2"></script>
+<script src="dunya/kusam.js?v=2026.12.31-2"></script>
+<script src="dunya/dunya.js?v=2026.12.31-2"></script>
+<script src="dunya/kovala.js?v=2026.12.31-2"></script>
+<script src="dunya/fetih.js?v=2026.12.31-2"></script>
+<script src="dunya/menu.js?v=2026.12.31-2"></script>
+<script src="dunya/uyum.js?v=2026.12.31-2"></script>
+<script src="dunya/calis.js?v=2026.12.31-2"></script>
+<script src="dunya/canli.js?v=2026.12.31-2"></script>
+<script src="dunya/yonetim.js?v=2026.12.31-2"></script>
+<script src="dunya/kitap.js?v=2026.12.31-2"></script>
+<script src="dunya/kkitap.js?v=2026.12.31-2"></script>
+<script src="dunya/gunluk.js?v=2026.12.31-2"></script>
+<!--AKICI--><script src="dunya/akici.js?v=2026.12.31-2"></script><!--/AKICI-->
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;
