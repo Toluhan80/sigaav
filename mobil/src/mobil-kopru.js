@@ -18,8 +18,10 @@
   function durumCubugu(renk) {
     if (!yerel || !P.StatusBar) return;
     const c = renk || RENK[R.dataset.dunya] || RENK.kok;
+    try { P.StatusBar.setOverlaysWebView({ overlay: true }); } catch (e) {}
     try { P.StatusBar.setBackgroundColor({ color: c }); } catch (e) {}
     try { P.StatusBar.setStyle({ style: 'DARK' }); } catch (e) {}
+    try { P.StatusBar.hide(); } catch (e) {}
   }
 
   // Durum çubuğunu aktif dünyanın rengine uydur
@@ -96,9 +98,10 @@
       }
     });
 
-    // Uygulama arka plandan dönünce sesi ve bulut eşitlemesini tazele
+    // Uygulama arka plandan dönünce tam ekranı, sesi ve bulut eşitlemesini tazele
     P.App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return;
+      durumCubugu();
       try { if (window.audioCtx && window.audioCtx.state === 'suspended') window.audioCtx.resume().catch(() => {}); } catch (e) {}
       try { if (window.__backup && window.__backup.cloudSync) window.__backup.cloudSync(false); } catch (e) {}
     });

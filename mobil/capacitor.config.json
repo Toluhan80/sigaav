@@ -30,7 +30,7 @@
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#101a13",
-      "overlaysWebView": false
+      "overlaysWebView": true
     }
   }
 }
