@@ -18,15 +18,18 @@ void main(){
   if(KA>0){g.x+=r*sin(T*1.6+g.y*.045+g.x*.03)*1.5;g.y+=r*r*sin(T*5.5+g.x*.28)*1.4;
   g+=s*(1.2-m.r)*vec2(sin(T*1.25+g.y*.21+sin(g.x*.05+T*.4)*2.),cos(T*1.05+g.x*.12+g.y*.09))*1.9;}
   vec2 u=clamp(g/W,vec2(.002),vec2(.998));
-  vec3 a=texture(A,u,BL).rgb,b=texture(B,u,BL).rgb;float k=0.;
+  vec3 a=texture(A,u,BL).rgb,b=texture(B,u,BL).rgb;float k=0.,hl=0.;
   if(KA>2&&BL<.5){vec2 e=.85/vec2(textureSize(B,0));vec3 a2=texture(A,u+e).rgb+texture(A,u-e).rgb+texture(A,u+vec2(e.x,-e.y)).rgb+texture(A,u-vec2(e.x,-e.y)).rgb,b2=texture(B,u+e).rgb+texture(B,u-e).rgb+texture(B,u+vec2(e.x,-e.y)).rgb+texture(B,u-vec2(e.x,-e.y)).rgb;a=clamp(a+(a-a2*.25)*.75,0.,1.);b=clamp(b+(b-b2*.25)*.75,0.,1.);}
-  for(int i=0;i<5;i++){vec2 d=(g-L[i].xy)/L[i].z;k+=L[i].w*exp(-dot(d,d))*(KA>0?.93+.07*n(vec2(T*7.,float(i)*9.)):1.);}
+  for(int i=0;i<5;i++){vec2 d=(g-L[i].xy)/L[i].z;k+=L[i].w*exp(-dot(d,d))*(KA>0?.93+.07*n(vec2(T*7.,float(i)*9.)):1.);if(KA>1)hl+=L[i].w*exp(-dot(d,d)*.42);}
   k+=L[5].w*smoothstep(L[5].y+34.,L[5].y-30.,g.y);
   vec3 q=mix(a,b,clamp(k,0.,1.));
   if(KA>0)q+=s*smoothstep(.74,.95,n(g*vec2(.16,.5)+vec2(T*.5,-T*.8)))*.16*FG*(1.-m.r);
   float f=KA<1?0.:smoothstep(.12,.75,m.r)*smoothstep(.38,.8,KA<2?n(g*vec2(.009,.02)+vec2(T*.045,T*.008)):fb(g*vec2(.009,.02)+vec2(T*.045,T*.008)));
-  q=mix(q,FG*(.35+.65*clamp(k,0.,1.)),f*FA*step(.01,1.-BL));
-  if(KA>2){float an=g.x*.82+g.y*.46,hz=smoothstep(.52,.9,n(vec2(an*.021+T*.03,T*.05)))*smoothstep(.62,.1,g.y/W.y);q+=FG*hz*.10*(.4+.6*k)*(1.-BL*.3);q+=q*q*clamp(k,0.,1.)*.10;}
+  q=mix(q,FG*(.35+.65*clamp(k,0.,1.)),min(.8,f*FA*(KA>1?1.3:1.))*step(.01,1.-BL));
+  // Yüksek ve Çok yüksek: ışık huzmeleri, fener parıltısı, derin renk; Çok yüksek'te hepsi daha güçlü
+  if(KA>1){float w=KA>2?1.:.72,an=g.x*.86+g.y*.40,y1=g.y/W.y,hz=smoothstep(.34,.74,n(vec2(an*.024+T*.025,T*.045)))*smoothstep(.95,.02,y1);if(KA>2)hz*=.75+.5*n(vec2(an*.085-T*.05,3.));
+  float y0=dot(q,vec3(.3,.59,.11));q=mix(vec3(y0),q,1.+.24*w);q=mix(q,q*q*(3.-2.*q),.38*w);
+  q+=(1.-q)*FG*hz*.40*w*(1.-BL*.7);q+=(1.-q)*mix(FG,vec3(1.,.66,.28),.6)*sqrt(clamp(hl,0.,1.))*.36*w*(1.-BL*.5);q+=q*q*clamp(k,0.,1.)*.2*w;}
   vec2 v=px/(R/Q)*2.-1.;q*=DK*(1.-.2*dot(v,v)*.6);
   o=vec4(q+(h(gl_FragCoord.xy)-.5)*.012,1.);
 }`;
