@@ -15,19 +15,14 @@
   };
   const sakin = () => R.classList.contains('anim-calm');
 
-  function durumCubugu(renk) {
+  function durumCubugu() {
     if (!yerel || !P.StatusBar) return;
-    const c = renk || RENK[R.dataset.dunya] || RENK.kok;
-    try { P.StatusBar.setOverlaysWebView({ overlay: true }); } catch (e) {}
-    try { P.StatusBar.setBackgroundColor({ color: c }); } catch (e) {}
-    try { P.StatusBar.setStyle({ style: 'DARK' }); } catch (e) {}
     try { P.StatusBar.hide(); } catch (e) {}
   }
 
-  // Durum çubuğunu aktif dünyanın rengine uydur
+  // Tam ekran modunu koru: yalnız durum çubuğunu gizle (MainActivity.tamEkran yerel bayraklarını ezme)
   if (yerel && P.StatusBar) {
     durumCubugu();
-    new MutationObserver(() => durumCubugu()).observe(R, { attributes: true, attributeFilter: ['data-dunya'] });
   }
 
   // Açılış perdesi hazır olunca kapat
@@ -136,6 +131,8 @@
       if (typeof showToast === 'function') showToast('Bildirimler tarayıcı sürümünde çalışır; mobil bildirim yakında eklenecek.');
     }, true);
     const basla = () => {
+      const fs = document.getElementById('app-menu-fs');
+      if (fs) fs.remove();
       yoneticiNotu();
       new MutationObserver(yoneticiNotu).observe(document.body, { childList: true, subtree: true });
     };
