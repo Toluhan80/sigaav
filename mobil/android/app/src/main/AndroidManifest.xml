@@ -24,6 +24,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Yönetici girişi tarayıcıda biter ve bu adresle uygulamaya döner (mobil-giris.html) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sigaavi" android:host="giris" />
+            </intent-filter>
+
         </activity>
 
         <provider

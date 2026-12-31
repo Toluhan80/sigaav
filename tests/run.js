@@ -673,6 +673,47 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     const errs = [a, a2, nw, old].flatMap(p => p.errs); ok('cihaz onayı: hata yok', !errs.length, errs.join('|'));
     for (const p of [a, a2, nw, old]) await p.context().close();
   }
+  console.log('APK yönetici girişi');
+  { // Google, uygulama içi pencerede giriş vermez: giriş tarayıcıdaki mobil-giris.html sayfasında yapılır, şifreli olarak uygulamaya döner
+    const KP = fs.readFileSync(path.join(ROOT, 'mobil/src/mobil-kopru.js'), 'utf8'), SAYFA = fs.readFileSync(path.join(ROOT, 'mobil-giris.html'), 'utf8'), AH = HTML.replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + KP + '</script></body>'), giden = [], er = []; let yonetici = true;
+    const c = await b.newContext({ viewport: { width: 390, height: 800 } });
+    await c.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { App: { addListener: (n, f) => { (window.__din = window.__din || {})[n] = f; } } } }; localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); });
+    await c.route(/^https?:/, r => { const q = r.request(), u = q.url(), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, j = (o, s) => r.fulfill({ status: s || 200, contentType: 'application/json', headers: H, body: JSON.stringify(o) });
+      if (u.split('#')[0] === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: AH });
+      if (/mobil-giris\.html/.test(u)) return r.fulfill({ status: 204, body: '' }); // telefonda bu adres tarayıcıda açılır, uygulama olduğu yerde kalır
+      if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+      if (/signInWithIdp/.test(u)) { giden.push(decodeURIComponent(JSON.parse(q.postData()).postBody)); return j({ idToken: 'fb', refreshToken: 'r', expiresIn: '3600', email: 'o@example.com' }); }
+      if (/documents\/owners\?/.test(u)) return yonetici ? j({}) : j({}, 403);
+      if (/documents\/(students|flags|joins)/.test(u)) return j({ documents: [] }); if (/runQuery/.test(u)) return j([{}]);
+      return r.fulfill({ status: 404, headers: H, body: '{}' }); });
+    const p = await c.newPage(); p.on('pageerror', e => er.push(e.message)); let adres = ''; p.on('request', q => { if (/mobil-giris/.test(q.url())) adres = q.url(); });
+    const ac = async () => { await p.goto('https://app.test/'); await p.waitForSelector('#g-admin', { timeout: 15000 }); await p.click('#g-admin'); await p.waitForSelector('#g-tar:not([disabled])'); };
+    await ac(); ok('APK: Google betiği yerine kendi düğmesi çıkar', await p.evaluate(() => !document.querySelector('script[src*="gsi/client"]') && /Google ile giriş yap/.test(document.getElementById('g-tar').textContent)));
+    await p.click('#g-tar'); await p.waitForTimeout(400); const durum = await p.evaluate(() => JSON.parse(localStorage.getItem('siga_mobil_giris')).t > 0).catch(() => false);
+    ok('APK: düğme tarayıcıdaki giriş sayfasını açar', /^https:\/\/toluhan80\.github\.io\/sigaav\/mobil-giris\.html\?v=1&k=[\w-]{87}$/.test(adres) && durum, adres);
+    // tarayıcı tarafı
+    const t = await b.newContext({ viewport: { width: 390, height: 800 } }), disari = []; let gsi = true;
+    await t.route(/^https?:/, r => { const u = r.request().url(); if (/mobil-giris\.html/.test(u)) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: SAYFA }); if (/gsi\/client/.test(u) && gsi) return r.fulfill({ contentType: 'text/javascript', body: "window.google={accounts:{id:{initialize:o=>{window.__cb=o.callback;window.__ci=o.client_id},renderButton:e=>{e.innerHTML='<button id=\"gs\">G</button>';e.firstChild.onclick=()=>window.__cb({credential:'BELGE.abc.ç'})}}}}" }); disari.push(u); return r.abort(); });
+    const g = await t.newPage(); g.on('pageerror', e => er.push(e.message)); await g.goto(adres); await g.click('#gs'); await g.waitForSelector('#don', { state: 'visible' });
+    const donus = await g.evaluate(() => document.getElementById('don').getAttribute('href'));
+    ok('giriş sayfası: sonuç yalnız uygulamanın paketine, şifreli döner', /^intent:\/\/giris\?k=[\w-]{87}&v=[\w-]{16}&d=[\w-]+#Intent;scheme=sigaavi;package=com\.toluhan80\.sigaavi;S\.browser_fallback_url=https%3A%2F%2Ftoluhan80\.github\.io%2Fsigaav%2Fmobil-giris\.html%3Fv%3D1%26eski%3D1;end$/.test(donus) && !/BELGE/.test(donus) && !disari.length && await g.evaluate(k => window.__ci === k && !localStorage.length && !sessionStorage.length, /GOOGLE_CLIENT_ID = '([^']+)'/.exec(HTML)[1]), donus);
+    const url = donus.replace('intent:', 'sigaavi:').split('#')[0];
+    // uygulama açık kalmışsa
+    await p.evaluate(u => window.__din.appUrlOpen({ url: u }), url); await p.waitForFunction(() => sessionStorage.getItem('siga_role') === 'admin', null, { timeout: 8000 }).catch(() => {});
+    ok('dönünce yönetici girişi tamamlanır, panel açılır', await p.evaluate(() => sessionStorage.getItem('siga_role') === 'admin' && !!document.getElementById('siga-panel') && !document.getElementById('siga-gate')) && giden[0] === 'id_token=BELGE.abc.ç&providerId=google.com', giden.join());
+    ok('anahtar kullanılınca silinir', await p.evaluate(() => localStorage.getItem('siga_mobil_giris') === null));
+    // uygulama arada kapanmışsa: ana kapıdan kendiliğinden sürer; yönetici olmayan hesap reddedilir
+    yonetici = false; giden.length = 0; await p.evaluate(() => { sessionStorage.clear(); localStorage.clear(); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); }); await ac(); await p.click('#g-tar'); await p.waitForTimeout(400);
+    await g.goto('about:blank'); await g.goto(adres); await g.click('#gs'); await g.waitForSelector('#don', { state: 'visible' }); const url2 = (await g.evaluate(() => document.getElementById('don').getAttribute('href'))).replace('intent:', 'sigaavi:').split('#')[0];
+    await p.goto('https://app.test/'); await p.waitForSelector('#g-admin'); await p.evaluate(u => window.__din.appUrlOpen({ url: u }), url2); await p.waitForFunction(() => /yönetici değil/.test((document.getElementById('g-err') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+    ok('uygulama arada kapansa da giriş sürer; yönetici olmayan hesap reddedilir', giden.length === 1 && await p.evaluate(() => /yönetici değil/.test(document.getElementById('g-err').textContent) && sessionStorage.getItem('siga_role') !== 'admin'), giden.join());
+    // başka anahtarla şifrelenmiş ya da süresi geçmiş dönüş
+    await p.click('#g-back'); await p.click('#g-admin'); await p.waitForSelector('#g-tar:not([disabled])'); await p.click('#g-tar'); await p.waitForTimeout(400); giden.length = 0;
+    await p.evaluate(u => window.__din.appUrlOpen({ url: u }), url); await p.waitForTimeout(400); const y1 = await p.evaluate(() => document.getElementById('g-err').textContent);
+    await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('siga_mobil_giris')); a.t -= 11 * 60e3; localStorage.setItem('siga_mobil_giris', JSON.stringify(a)); }); await p.evaluate(u => window.__din.appUrlOpen({ url: u }), url); await p.waitForTimeout(300);
+    ok('yabancı ya da süresi geçmiş dönüş kabul edilmez', /tamamlanamadı/.test(y1) && /süresi doldu/.test(await p.evaluate(() => document.getElementById('g-err').textContent)) && !giden.length, y1);
+    await g.goto('about:blank'); await g.goto('https://toluhan80.github.io/sigaav/mobil-giris.html'); ok('giriş sayfası uygulamasız açılırsa yönlendirir', await g.evaluate(() => /uygulamadan açılır/.test(document.body.innerText) && !document.getElementById('g')));
+    ok('APK girişi: hata yok', !er.length, er.join('|')); await t.close(); await c.close(); }
   console.log('Sınıf onayı');
   { const KAYIT = {}, uye = {}, own = {}; let kural = 'yeni', kapali = true, onayli = [], n = 0, istek = [];
     const c = await b.newContext({ viewport: { width: 390, height: 800 } }), C = 'NUR-SABIR-1234';

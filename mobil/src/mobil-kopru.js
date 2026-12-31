@@ -102,22 +102,45 @@
     });
   }
 
-  // Yönetici Google girişi notu: Google, gömülü WebView girişini kısıtlar
-  function yoneticiNotu() {
-    if (!yerel) return;
-    const box = document.getElementById('g-google');
-    if (!box || box.dataset.mobilNot) return;
-    box.dataset.mobilNot = '1';
-    const d = document.createElement('div');
-    d.style.cssText = 'margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);font-size:12.5px;line-height:1.45;text-align:center';
-    d.innerHTML = '<b>Not:</b> Google, uygulama içi pencerede girişi kısıtlayabilir. Yönetici paneli için tarayıcıda açabilirsiniz.';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = 'Tarayıcıda Aç';
-    btn.style.cssText = 'display:block;width:100%;margin-top:8px;padding:9px 12px;border-radius:10px;background:#047857;color:#fff;font-weight:800;font-size:13px';
-    btn.onclick = () => { window.open('https://toluhan80.github.io/sigaav/', '_blank'); };
-    d.appendChild(btn);
-    box.after(d);
+  // Yönetici girişi: Google, uygulama içi pencerede (WebView) hesap seçtirmez. Giriş telefonun tarayıcısında, sitenin mobil-giris.html sayfasında yapılır;
+  // sonuç bu girişe özel anahtarla şifrelenip sigaavi://giris adresiyle geri gelir. index.html, Google'ın betiği yerine buradaki id nesnesini kullanır.
+  const GIRIS = 'https://toluhan80.github.io/sigaav/mobil-giris.html?v=1', GK = 'siga_mobil_giris', GSURE = 10 * 60e3, EC = { name: 'ECDH', namedCurve: 'P-256' };
+  if (yerel) {
+    let geri = null, bekleyen = '';
+    const $ = i => document.getElementById(i), hata = t => { const e = $('g-err'); if (e) e.textContent = t; else if (t && typeof showToast === 'function') showToast(t); };
+    const kod = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), coz = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const sil = () => { try { localStorage.removeItem(GK); } catch (e) {} };
+    // tarayıcı açıkken Android uygulamayı kapatabilir: anahtar en çok 10 dakika durur, ilk kullanımda silinir
+    async function anahtar() {
+      const c = await crypto.subtle.generateKey(EC, true, ['deriveKey']), k = kod(await crypto.subtle.exportKey('raw', c.publicKey));
+      return { k, j: await crypto.subtle.exportKey('jwk', c.privateKey) };
+    }
+    const ver = c => { bekleyen = ''; hata(''); const b = $('g-tar'); if (b) { b.disabled = true; b.textContent = 'Giriş yapılıyor…'; } Promise.resolve(geri({ credential: c })).finally(() => { const x = $('g-tar'); if (x) { x.disabled = false; x.textContent = 'Google ile giriş yap'; } }); };
+    async function dondu(url) {
+      if (!/^sigaavi:\/\/giris\?/.test(url || '')) return;
+      const q = new URLSearchParams(url.slice(url.indexOf('?') + 1)); let a = null; try { a = JSON.parse(localStorage.getItem(GK) || 'null'); } catch (e) {}
+      if (!a) return; // bu telefonda başlatılmamış ya da zaten kullanılmış giriş
+      if (Date.now() - a.t > GSURE) { sil(); return hata('Girişin süresi doldu. Yeniden dene.'); }
+      let c = ''; try {
+        const an = await crypto.subtle.deriveKey({ name: 'ECDH', public: await crypto.subtle.importKey('raw', coz(q.get('k')), EC, false, []) }, await crypto.subtle.importKey('jwk', a.j, EC, false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        c = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: coz(q.get('v')) }, an, coz(q.get('d'))));
+      } catch (e) { return hata('Giriş tamamlanamadı. Yeniden dene.'); }
+      sil(); if (geri && $('g-google')) return ver(c);
+      bekleyen = c; // uygulama arada kapanmış: yönetici ekranı açılınca kaldığı yerden sürer
+      let n = 0; const t = setInterval(() => { const b = $('g-admin'); if (!bekleyen || ++n > 40) return clearInterval(t); if (b) { clearInterval(t); b.click(); } }, 250);
+    }
+    window.google = window.google || {};
+    window.google.accounts = Object.assign({}, window.google.accounts, { id: {
+      initialize(o) { geri = o.callback; },
+      renderButton(kutu) {
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'g-tar'; b.className = 'gr-b'; b.textContent = 'Google ile giriş yap';
+        if (!kutu.classList.contains('gr-go')) b.style.cssText = 'width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:800';
+        kutu.style.width = '100%'; kutu.replaceChildren(b); if (bekleyen) return ver(bekleyen);
+        let a = null; b.disabled = true; const yeni = () => anahtar().then(x => { a = x; b.disabled = false; }).catch(() => hata('Bu telefonda giriş açılamıyor. Paneli tarayıcıdan aç.')); yeni();
+        b.onclick = () => { if (!a) return; try { localStorage.setItem(GK, JSON.stringify({ j: a.j, t: Date.now() })); } catch (e) {} hata(''); location.href = GIRIS + '&k=' + a.k; a = null; b.disabled = true; setTimeout(yeni, 1500); };
+      }
+    } });
+    if (P.App && P.App.addListener) P.App.addListener('appUrlOpen', o => dondu(o && o.url));
   }
 
   // Web Push koruması: yerel WebView içinde başarısız web-VAPID istemini bastır
@@ -133,8 +156,6 @@
     const basla = () => {
       const fs = document.getElementById('app-menu-fs');
       if (fs) fs.remove();
-      yoneticiNotu();
-      new MutationObserver(yoneticiNotu).observe(document.body, { childList: true, subtree: true });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla); else basla();
   }

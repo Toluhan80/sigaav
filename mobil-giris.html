@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Sîga Avı: Yönetici girişi</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#101a13;color:#f3efe4;font:500 16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+  main{width:100%;max-width:360px}
+  h1{margin:0 0 8px;font-size:24px;line-height:1.2;font-weight:800;color:#fff}
+  p{margin:0 0 18px;color:#d9d3c3}
+  #g{display:flex;justify-content:center;min-height:44px;color-scheme:light}
+  #don{display:none;width:100%;min-height:56px;align-items:center;justify-content:center;border-radius:14px;background:#e2b95b;color:#1b1406;font-size:18px;font-weight:800;text-decoration:none}
+  #don:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  #m{min-height:24px;margin:16px 0 0;font-weight:700;color:#ffb9a8}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="b">Yönetici girişi</h1>
+  <p id="a">Yönetici Google hesabını seç. Sonra Sîga Avı uygulamasına döneceksin.</p>
+  <div id="g"></div>
+  <a id="don" rel="noopener">Uygulamaya dön</a>
+  <p id="m" role="status"></p>
+</main>
+<script>
+/* Telefon uygulamasının (APK) yönetici girişi. Google, uygulama içi pencerede hesap seçtirmediği için giriş burada, tarayıcıda yapılır.
+   Google'ın verdiği kısa ömürlü belge, uygulamanın bu girişe özel anahtarıyla şifrelenip yalnız com.toluhan80.sigaavi paketine geri verilir.
+   Bu sayfa hiçbir şey saklamaz ve hiçbir yere göndermez. */
+(function () {
+  const ISTEMCI = '73151862412-a6apkj8o6c1v8jh7mv80eqqvnpsa4abb.apps.googleusercontent.com', PAKET = 'com.toluhan80.sigaavi', BURASI = location.origin + location.pathname;
+  const $ = i => document.getElementById(i), yaz = t => { $('m').textContent = t; };
+  const coz = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), kod = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const h = new URLSearchParams(location.search), k = h.get('k') || '';
+  const bitir = (b, a) => { $('b').textContent = b; $('a').textContent = a; $('g').remove(); };
+  if (h.has('eski')) return bitir('Uygulama açılamadı', 'Telefonundaki Sîga Avı uygulaması eski. Yeni APK dosyasını kurup yeniden dene.');
+  if (!/^[\w-]{87}$/.test(k) || !(window.crypto && crypto.subtle)) return bitir('Bu sayfa uygulamadan açılır', 'Sîga Avı uygulamasında "Yönetici girişi"ne dokun.');
+  async function sifrele(metin) {
+    const uyg = await crypto.subtle.importKey('raw', coz(k), { name: 'ECDH', namedCurve: 'P-256' }, false, []), ben = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
+    const an = await crypto.subtle.deriveKey({ name: 'ECDH', public: uyg }, ben.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']), v = crypto.getRandomValues(new Uint8Array(12));
+    return 'k=' + kod(await crypto.subtle.exportKey('raw', ben.publicKey)) + '&v=' + kod(v) + '&d=' + kod(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: v }, an, new TextEncoder().encode(metin)));
+  }
+  async function geldi(y) {
+    try {
+      const d = $('don'); d.href = 'intent://giris?' + await sifrele(y.credential) + '#Intent;scheme=sigaavi;package=' + PAKET + ';S.browser_fallback_url=' + encodeURIComponent(BURASI + '?v=1&eski=1') + ';end';
+      $('b').textContent = 'Hesabın seçildi'; $('a').textContent = 'Girişi bitirmek için uygulamaya dön.'; $('g').style.display = 'none'; d.style.display = 'flex'; yaz('');
+    } catch (e) { yaz('Giriş uygulamaya aktarılamadı. Uygulamadan yeniden dene.'); }
+  }
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onerror = () => yaz('Google girişi yüklenemedi. İnternet bağlantını kontrol et.');
+  s.onload = () => { const G = window.google.accounts.id; G.initialize({ client_id: ISTEMCI, callback: geldi }); G.renderButton($('g'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'tr', width: 280 }); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+name: APK denemesi
+# apk/ ile başlayan dala gönderilince APK derlenir ve öykünücüde yönetici girişi denenir. Gizli anahtar kullanmaz, dağıtım yapmaz.
+on:
+  push:
+    branches: ['apk/**']
+permissions:
+  contents: read
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Derle
+        run: |
+          cd mobil && npm install --no-audit --no-fund --silent && npm run sync && cd android && chmod +x gradlew && ./gradlew assembleDebug --console=plain -q
+          ls -la app/build/outputs/apk/debug/
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p /tmp/nm && cd /tmp/nm && npm init -y >/dev/null && npm i --silent playwright
+      - name: Öykünücü
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: NODE_PATH=/tmp/nm/node_modules Y=cikti node mobil/scripts/emulator_giris.js mobil/android/app/build/outputs/apk/debug/app-debug.apk > cikti.txt 2>&1
+      - name: Resimler
+        if: always()
+        run: |
+          pip install -q pillow 2>/dev/null || true
+          python3 -c "
+          import glob,base64,io
+          from PIL import Image
+          for f in sorted(glob.glob('cikti/*.png')):
+              i=Image.open(f).convert('RGB'); i=i.resize((300,int(i.height*300/i.width))); b=io.BytesIO(); i.save(b,'JPEG',quality=60)
+              print('RESIM',f.split('/')[-1],base64.b64encode(b.getvalue()).decode())"
+      - if: always()
+        run: |
+          [ -f cikti.txt ] && tail -c 3500 cikti.txt | python3 -c "import sys;print('::notice title=sonuc::'+sys.stdin.read().replace('%','%25').replace('\n','%0A'))"
