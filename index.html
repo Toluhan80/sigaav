@@ -13108,6 +13108,35 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
         banner(); return s;
       })();
     }
+    // ---- sınıf onayı: telefon hangi öğrencinin olduğunu members/{kimlik} belgesine yazar; sunucu bunu yalnız öğretmenin onayladığı öğrenciye yazdırır.
+    // s: ok | bekle (henüz onaylanmadı) | off (kurallar eski ya da bağlantı yok). kapali: listeler onaysızlara kapatılmış
+    const UK = 'siga_uye_v1'; let U = { c: '', s: '', at: 0, sn: 0, p: null, kapali: false };
+    const uyeOku = () => { try { return localStorage.getItem(UK) || ''; } catch (e) { return ''; } }, uyeYaz = v => { try { if (v) localStorage.setItem(UK, v); else localStorage.removeItem(UK); } catch (e) {} };
+    function uyelik(code, force) {
+      if (U.c !== code) U = { c: code, s: '', at: 0, sn: 0, p: null, kapali: false };
+      const x = U; if (x.p) return x.p;
+      if (!force && x.s && Date.now() - x.at < (x.kapali ? 60e3 : x.sn)) return Promise.resolve(x.s);
+      return x.p = (async () => {
+        let s = 'off', sn = 30e3;
+        try {
+          const [sid] = await ids(code), B = read();
+          if (sid && !force && B && uyeOku() === B.u + ':' + sid) { s = 'ok'; sn = 12 * 36e5; }
+          else {
+            const k = await claim(code);
+            if (k === 'wait') s = 'bekle';
+            else if (k === 'ok' && sid && A) {
+              const r = await call('/members/' + A.u, { method: 'PATCH', body: JSON.stringify({ fields: { s: { stringValue: sid }, t: { integerValue: String(Date.now()) } } }) });
+              if (r.ok) { s = 'ok'; sn = 12 * 36e5; uyeYaz(A.u + ':' + sid); }
+              else if (r.status === 403) { uyeYaz(''); s = (await call('/members/' + A.u)).status === 403 ? 'off' : 'bekle'; sn = 5 * 60e3; } // eski kurallarda "members" tamamen kapalıdır
+            }
+          }
+        } catch (e) { s = 'off'; }
+        x.s = s; x.sn = s === 'bekle' ? 5 * 60e3 : sn; x.at = Date.now(); x.p = null;
+        if (s === 'ok' && x.kapali) { x.kapali = false; if (codeNow() === code) { if (window.showToast) window.showToast('✅ Öğretmenin seni sınıfa ekledi. Artık sıralamadasın.'); setTimeout(() => { try { window.__lbPush && window.__lbPush(); } catch (e) {} }, 500); } }
+        return s;
+      })();
+    }
+    const sinifIsi = (url, o) => /\/documents\/(leaderboard|presence|config\/katki)\b/.test(url) || (/:runQuery/.test(url) && /"collectionId":"(leaderboard|presence)"/.test((o && o.body) || '')) || (/:commit/.test(url) && /\/documents\/presence\//.test((o && o.body) || ''));
     let sent = '';
     async function request(code) {
       if (sent === code || !A) return; sent = code;
@@ -13116,7 +13145,7 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     }
     function approved(code) {
       sent = ''; if (window.showToast) window.showToast('✅ Öğretmenin bu telefonu onayladı.');
-      if (codeNow() !== code) return;
+      if (codeNow() !== code) return; uyelik(code, true);
       setTimeout(() => { try { window.__backup && window.__backup.cloudSync(false); } catch (e) {} try { window.__lbPush && window.__lbPush(); } catch (e) {} window.dispatchEvent(new Event('online')); }, 500);
     }
     // Uygulamada kayıtlı koda ait telefon onay bekliyorsa üstte ince uyarı
@@ -13150,12 +13179,26 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
     window.__own = {
       gate, num, ids,
       taken: async c => role() !== 'admin' && await ask(c, false) === 'wait',
+      sinif: () => U.kapali && U.c === codeNow() && role() !== 'admin', // true: öğretmen henüz sınıfa eklemedi, listeler kapalı
+      sinifBak: () => { const c = codeNow(); return c && role() !== 'admin' ? uyelik(c, Date.now() - U.at > 10e3) : Promise.resolve('off'); },
+      SINIF: 'Öğretmenin seni henüz sınıfa eklemedi. Ekleyince listeyi görürsün, sen de sıralamaya girersin. Çalışmaya devam et, puanların kaybolmaz.',
       waiting: c => !!(ST[c || codeNow()] && ST[c || codeNow()].s === 'wait')
     };
     // Sunucu isteklerine cihaz kimliğini ekle (yönetici istekleri kendi kimliğiyle gider)
     window.fetch = async function (url, opt) {
       if (typeof url !== 'string' || url.indexOf(ROOT) !== 0 || (opt && opt.headers && opt.headers.Authorization)) return raw(url, opt);
-      const c = codeNow(); if (!c && !read()) return raw(url, opt); // girişten önce de cihaz kimliği gerekir (onaylı yedeği okumak için)
+      const c = codeNow(), sn = !!c && role() !== 'admin' && sinifIsi(url, opt); if (sn) await uyelik(c);
+      let r = await gonder(url, opt, c);
+      if (role() === 'admin') { // öğretmen listeleri kendi oturumuyla görür
+        if (r.status === 403 && window.__adminToken) { let t = ''; try { t = await window.__adminToken(); } catch (e) {} if (t) return raw(url, Object.assign({}, opt, { headers: Object.assign({}, (opt || {}).headers, { Authorization: 'Bearer ' + t }) })); }
+      } else if (sn && U.c === c) {
+        if (r.status === 403 && U.s !== 'off' && Date.now() - U.at > (U.s === 'ok' ? 60e3 : 10e3) && await uyelik(c, true) === 'ok') r = await gonder(url, opt, c); // onay yeni gelmiş ya da kayıt değişmiş olabilir: bir kez yeniden bakılır
+        if (r.status === 403 && U.s === 'bekle') U.kapali = true; else if (r.ok) U.kapali = false;
+      }
+      return r;
+    };
+    async function gonder(url, opt, c) {
+      if (!c && !read()) return raw(url, opt); // girişten önce de cihaz kimliği gerekir (onaylı yedeği okumak için)
       const wr = opt && opt.method && opt.method !== 'GET' && !/:runQuery/.test(url);
       if (c && role() !== 'admin' && (wr || /\/backups\//.test(url))) await claim(c);
       const t = await token(); if (!t) return raw(url, opt);
@@ -13164,8 +13207,8 @@ var o=window.startEscapeGame;if(typeof o==='function')window.startEscapeGame=fun
       if (A) { A.e = 0; try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} }
       const t2 = await token(); if (!t2) return raw(url, opt);
       return raw(url, Object.assign({}, opt, { headers: Object.assign({}, (opt || {}).headers, { Authorization: 'Bearer ' + t2 }) }));
-    };
-    setInterval(() => { const c = codeNow(); if (c && role() !== 'admin' && document.visibilityState === 'visible' && navigator.onLine) claim(c); else banner(); }, 4000);
+    }
+    setInterval(() => { const c = codeNow(); if (c && role() !== 'admin' && document.visibilityState === 'visible' && navigator.onLine) claim(c).then(s => { if (s === 'ok' && codeNow() === c) uyelik(c); }); else banner(); }, 4000);
   })();
   </script>
   <script>
@@ -13548,9 +13591,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.31-7';
+    const APP_VERSION = '2026.12.31-8';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.31-8', d: '2026-12-31', t: 'Listeler sınıfımıza özel', items: ['🔒 Yeni kaydolanlar, öğretmen onaylayınca sıralamaya girer. Şimdiki öğrenciler onaylı sayılır; puanlar ve ilerleme aynı kalır'] },
       { v: '2026.12.31-7', d: '2026-12-31', t: 'Daha sade cevap ekranı', items: ['🧹 Doğru cevaptan sonra çıkan kedi kaldırıldı'] },
       { v: '2026.12.31-6', d: '2026-12-31', t: 'Işık huzmeleri', items: ['☀️ "Yüksek" ve "Çok yüksek" grafikte dünyalara ışık huzmeleri, fener parıltısı ve daha canlı renkler geldi'] },
       { v: '2026.12.31-5', d: '2026-12-31', t: 'Harita onarımı', items: ['🛠️ Uygulamaya geri dönünce harita kararırsa artık kendiliğinden yerine geliyor', '⚡ Dünyalar arasında gezerken telefonun belleği daha az doluyor'] },
@@ -13963,6 +14007,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const label = c => { try { const n = window.__sigaName && window.__sigaName.get(c); if (n && localStorage.getItem('siga_lb_name_ok_' + c) === '1') return n; } catch (e) {} return 'İsimsiz oyuncu'; };
     function dayStreak() { try { if (typeof window.__streakDays === 'function') return window.__streakDays(); } catch (e) {} return 0; }
     let pushT = null, noLook = false;
+    const sinifDisi = () => !!(window.__own && window.__own.sinif && window.__own.sinif()); // öğretmen henüz sınıfa eklemedi
     window.__adDurum = c => { try { const o = JSON.parse(localStorage.getItem('siga_fl_ad_' + c) || 'null'); return o && (o.k === 'name' || o.k === 'ok') ? o : null; } catch (e) { return null; } };
     function lbPush() {
       clearTimeout(pushT); pushT = setTimeout(async () => {
@@ -13975,7 +14020,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (window.__mkt && !noLook) { const a = $('skin-av'); body.fields.av = { stringValue: ((a && a.dataset.av) || '🌱').slice(0, 8) }; body.fields.x = S(window.__mkt.look()); }
         // yeni alanlar kurallarda yoksa (403) sıralama durmasın: onlarsız yaz
         const nf = window.__news && window.__news.fields(); if (nf) Object.assign(body.fields, nf);
-        try { let r = await put(); if (r.status === 403 && body.fields.ev) { delete body.fields.ev; delete body.fields.et; r = await put(); } if (r.status === 403 && body.fields.x) { delete body.fields.av; delete body.fields.x; const r2 = await put(); if (r2.ok) noLook = true; else r = r2; } if (r.status === 403 && window.__flagPull) window.__flagPull(); } catch (e) {}
+        try { let r = await put(); if (r.status === 403 && sinifDisi()) return; if (r.status === 403 && body.fields.ev) { delete body.fields.ev; delete body.fields.et; r = await put(); } if (r.status === 403 && body.fields.x) { delete body.fields.av; delete body.fields.x; const r2 = await put(); if (r2.ok) noLook = true; else r = r2; } if (r.status === 403 && window.__flagPull) window.__flagPull(); } catch (e) {}
       }, 1200);
     }
     window.__lbPush = lbPush; window.__lbId = sha; window.__lbLabel = label;
@@ -13986,7 +14031,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         for (let i = 0; i < 5; i++) {
           const r = await fetch(lbUrl('') + '?pageSize=300&key=' + f.apiKey + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { cache: 'no-store', signal: ac ? ac.signal : undefined });
-          if (!r.ok) throw new Error(r.status === 403 ? 'Sıralama henüz açılmadı (öğretmenin Firestore kuralını güncellemesi gerekiyor).' : 'Sunucu yanıtı: ' + r.status);
+          if (!r.ok) throw new Error(r.status === 403 ? sinifDisi() ? window.__own.SINIF : 'Sıralama şu an açılamıyor. Uygulamayı kapatıp yeniden aç.' : 'Sunucu yanıtı: ' + r.status);
           const j = await r.json() || {}; (j.documents || []).forEach(dc => { const F = dc.fields || {}, NUMS = ['w', 'm', 'pw', 'best', 'ds', 'tot', 't'], g = k => F[k] ? (NUMS.includes(k) ? +F[k].integerValue || 0 : String(F[k].stringValue || '')) : null; out.push({ id: dc.name.split('/').pop(), lbl: /-••\d{0,2}$/.test(g('lbl') || '') ? 'İsimsiz oyuncu' : (g('lbl') || 'İsimsiz oyuncu'), av: g('av') || '', x: g('x') || '', w: g('w') || 0, wk: g('wk') || '', m: g('m') || 0, mo: g('mo') || '', pw: g('pw') || 0, best: g('best') || 0, ds: g('ds') || 0, tot: g('tot') || 0, rk: g('rk') || '', t: g('t') || 0 }); });
           tok = j.nextPageToken || ''; if (!tok) break;
         }
@@ -14177,7 +14222,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try {
         const f = FB(); if (!f || !f.apiKey) throw new Error('Sunucu ayarı yok');
         const r = await fetch('https://firestore.googleapis.com/v1/projects/' + f.projectId + '/databases/(default)/documents/config/katki?key=' + f.apiKey, { cache: 'no-store' });
-        if (!r.ok && r.status !== 404) throw new Error(r.status === 403 ? 'Bu liste henüz açılmadı.' : 'Sunucu yanıtı: ' + r.status);
+        if (!r.ok && r.status !== 404) throw new Error(r.status === 403 ? sinifDisi() ? window.__own.SINIF : 'Bu liste şu an açılamıyor.' : 'Sunucu yanıtı: ' + r.status);
         const F = r.ok ? (await r.json()).fields || {} : {}, mp = k => ((F[k] || {}).mapValue || {}).fields || {}, R = mp('r'), U = mp('u'), N = mp('n'), me = codeNow() ? await sha(codeNow()) : '', by = {};
         [...new Set([...Object.keys(R), ...Object.keys(U)])].forEach(id => { const sid = id.slice(0, id.lastIndexOf('_')), nm = (N[sid] || {}).stringValue; if (!nm) return; const o = by[sid] = by[sid] || { sid, nm, n: 0, u: 0, p: 0 }; o.n++; if (U[id]) o.u++; o.p += R[id] ? +R[id].integerValue || 0 : 0; });
         const L = Object.values(by).sort((a, b) => b.u - a.u || b.p - a.p || a.nm.localeCompare(b.nm, 'tr'));
@@ -14489,7 +14534,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const listOf = j => { let a = []; try { a = JSON.parse(j || '[]'); } catch (e) {} return (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object'); };
     const scoreL = a => a.map(w => ({ v: txt(w.v), s: txt(w.s), ar: txt(w.ar), c: num(w.c), t: num(w.t) })).filter(w => w.v && w.t > 0);
     const readStu = d => {
-      const o = tidy(val(d.fields), ['name', 'code', 'rk'], ['tot', 'n', 'q', 'acc', 'last', 't']); o.id = d.name.split('/').pop(); o.acc = Math.max(0, Math.min(100, o.acc));
+      const o = tidy(val(d.fields), ['name', 'code', 'rk'], ['tot', 'n', 'q', 'acc', 'last', 't']); o.id = d.name.split('/').pop(); o.cr = Date.parse(d.createTime || '') || 0; o.acc = Math.max(0, Math.min(100, o.acc));
       const vs = listOf(o.vs); o.tm = window.__time.read(vs.find(x => x.v === '_t')); o.weakL = scoreL(listOf(o.weak)).filter(w => w.s); o.vsL = scoreL(vs.filter(x => x.v !== '_t')); return o;
     };
     const readRes = x => tidy(Object.assign(val(x.document.fields), { id: x.document.name.split('/').pop() }), ['sid', 'code', 'name', 'mode', 'modeId', 'verb'], ['score', 'correct', 'total', 'pct', 't']);
@@ -14655,6 +14700,32 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       try { await commitA([{ delete: docN('owners/' + sid) }, { delete: docN('owners/' + bid) }]); if (window.showToast) window.showToast('📱 Telefonlar sıfırlandı.'); }
       catch (e) { if (window.showToast) window.showToast('⚠️ ' + whyNot(e)); }
     }
+    // ---------- sınıf onayı: config/onay { on: listeler kapalı mı, ids: onaylı öğrenciler } ----------
+    const ONAY_T = Date.parse('2027-01-01T00:00:00+03:00'); // bu andan önce kaydolan herkes kendiliğinden onaylı sayılır
+    const sv = id => ({ stringValue: id }), yeniler = () => P.on && DATA ? DATA.students.filter(s => !P.on.ids.has(s.id)).sort((a, b) => b.cr - a.cr) : [], yeniMi = s => !!P.on && !P.on.ids.has(s.id);
+    const onayW = (ek, o) => Object.assign({ update: { name: docN('config/onay'), fields: Object.assign({ t: TS(Date.now()) }, o) }, updateMask: { fieldPaths: ['t', ...Object.keys(o || {})] } }, ek ? { updateTransforms: [Object.assign({ fieldPath: 'ids' }, ek)] } : {});
+    async function loadOnay() { // null: sunucu kuralları eski, bölüm görünmez
+      try { const f = (await authFetch(BASE() + '/config/onay')).fields || {}; return { on: !!(f.on || {}).booleanValue, ids: new Set((((f.ids || {}).arrayValue || {}).values || []).map(x => x.stringValue)) }; }
+      catch (e) { return /: 404$/.test(e.message) ? { ilk: true } : null; }
+    }
+    async function onayKur() { // ilk açılış: şimdiki öğrencilerin hepsi onaylanır, listeler henüz kapatılmaz
+      const ids = DATA.students.filter(s => s.cr < ONAY_T).map(s => s.id);
+      try { await commitA([{ update: { name: docN('config/onay'), fields: { on: { booleanValue: false }, ids: { arrayValue: { values: ids.map(sv) } }, t: TS(Date.now()) } }, currentDocument: { exists: false } }]); P.on = { on: false, ids: new Set(ids) }; }
+      catch (e) { console.warn(e); P.on = await loadOnay(); if (P.on && P.on.ilk) P.on = null; }
+    }
+    async function onayla(ids) {
+      if (!P.on || P.act || !ids.length) return; P.act = 'onay'; draw();
+      try { for (let i = 0; i < ids.length; i += 200) { const l = ids.slice(i, i + 200); await commitA([onayW({ appendMissingElements: { values: l.map(sv) } })]); l.forEach(x => P.on.ids.add(x)); } if (window.showToast) window.showToast(ids.length > 1 ? '✅ ' + ids.length + ' öğrenci sınıfa eklendi.' : '✅ Sınıfa eklendi.'); }
+      catch (e) { if (window.showToast) window.showToast('⚠️ ' + whyNot(e)); }
+      P.act = ''; draw();
+    }
+    async function onayAc() { // açılırken onaysızların sıralama kaydı da kalkar; onaylanınca telefonları yeniden yazar
+      if (!P.on || P.act) return; const on = !P.on.on; P.act = 'onay'; draw();
+      try { await commitA([onayW(null, { on: { booleanValue: on } }), ...(on ? yeniler().slice(0, 200).flatMap(s => ['leaderboard', 'presence'].map(c => ({ delete: docN(c + '/' + s.id) }))) : [])]); P.on.on = on; if (window.showToast) window.showToast(on ? '🔒 Listeler yalnız sınıfına açık.' : '🔓 Listeler herkese açık.'); }
+      catch (e) { if (window.showToast) window.showToast('⚠️ ' + whyNot(e)); }
+      P.act = ''; draw();
+    }
+    const onayHtml = () => { const Y = yeniler(); return !P.on ? '' : `<h3>Sınıf onayı${Y.length > 1 ? `<button type="button" class="lnk" data-onall="1"${P.act ? ' disabled' : ''}>Hepsini onayla (${Y.length})</button>` : ''}</h3><div class="cd l"><button type="button" class="r" role="switch" data-onac="1" aria-checked="${P.on.on}"${P.act ? ' disabled' : ''}><span class="g">Listeleri yalnız sınıfım görsün<small>${P.on.on ? 'Açık: onaylamadığın kişi adları göremez.' : 'Kapalı: adresi bilen herkes sıralamayı görebilir.'}</small></span><span class="sw"></span></button>` + Y.map(s => `<div class="r" style="flex-wrap:wrap"><span class="g">${esc(s.name || '(adsız)')}<small>Yeni kayıt • ${esc(s.code || '')} • ${ago(s.cr || s.t)}</small></span><button type="button" class="btn w" data-st="${esc(s.id)}">Kaydına bak</button><button type="button" class="btn" data-onay="${esc(s.id)}"${P.act ? ' disabled' : ''}>Onayla</button></div>`).join('') + '</div>'; };
     const flYaz = (id, k, nm) => { P.fl = Object.assign({}, P.fl, { [id]: { k, nm, t: Date.now() } }); };
     // ad düzelttirme: işaret konur ve sıralama kaydı silinir; öğrenci onaylanana kadar geri yazamaz
     async function askFix(s) { await commitA([flagW(s.id, 'name', s.name || ''), { delete: docN('leaderboard/' + s.id) }]); flYaz(s.id, 'name', s.name || ''); }
@@ -14693,6 +14764,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         await commitA([del('rewards/' + s.id), ...(Array.isArray(rq) ? rq : []).filter(x => x.document).map(x => ({ delete: x.document.name }))]); FBK = null;
       } catch (e) { console.warn(e); }
       try { await commitA([{ update: { name: docN('config/katki'), fields: {} }, updateMask: { fieldPaths: ['n.`' + s.id + '`'] } }]); } catch (e) { console.warn(e); } // adı katkı listesinden de silinir
+      try { await commitA([Object.assign(onayW({ removeAllFromArray: { values: [sv(s.id)] } }), { currentDocument: { exists: true } })]); if (P.on) P.on.ids.delete(s.id); } catch (e) { console.warn(e); } // onay listesinden de çıkar (liste yoksa sunucu yazmaz)
       try { await commitA([del('owners/' + s.id), ...(bid ? [del('owners/' + bid)] : [])]); } catch (e) { console.warn(e); }
     }
     async function stAct(id, k) {
@@ -14704,7 +14776,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     }
     async function pLoadData(force) {
       if (P.busy || (DATA && !force)) return; P.busy = true; P.dataErr = ''; if (P.tab === 'home' || P.tab === 'stu') draw();
-      try { [DATA, P.fl, P.joins] = await Promise.all([loadAll(), loadFlags().catch(() => ({})), loadJoins().catch(() => [])]); } catch (e) { P.dataErr = e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message; }
+      try { [DATA, P.fl, P.joins, P.on] = await Promise.all([loadAll(), loadFlags().catch(() => ({})), loadJoins().catch(() => []), loadOnay()]); if (P.on && P.on.ilk) { P.on = null; await onayKur(); } } catch (e) { P.dataErr = e.name === 'AbortError' ? 'Bağlantı zaman aşımına uğradı.' : e.message; }
       P.busy = false; if (P.tab === 'home' || P.tab === 'stu') draw();
     }
     async function pLoadErrs() {
@@ -14722,7 +14794,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const avg = wr7.length ? Math.round(wr7.reduce((a, r) => a + (r.pct || 0), 0) / wr7.length) : null;
       const need = students.map(s => ({ s, d: drop(s.id), i: idle(s) })).filter(x => x.d || x.i), cw = classWeak();
       const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i)); const e = new Date(d); e.setDate(e.getDate() + 1); return { l: d.toLocaleDateString('tr-TR', { weekday: 'short' }), n: results.filter(r => r.t >= +d && r.t < +e).length }; }), mx = Math.max(1, ...days.map(d => d.n));
-      return hd + `<div class="k"><div><b>${act}/${students.length}</b><span>Test çözen</span></div><div><b>${wr7.length}</b><span>Çözülen test</span></div><div><b${avg == null ? '' : ` style="color:${pc(avg)}"`}>${avg == null ? '—' : '%' + avg}</b><span>Ortalama</span></div></div>` + joinHtml() + tools +
+      return hd + `<div class="k"><div><b>${act}/${students.length}</b><span>Test çözen</span></div><div><b>${wr7.length}</b><span>Çözülen test</span></div><div><b${avg == null ? '' : ` style="color:${pc(avg)}"`}>${avg == null ? '—' : '%' + avg}</b><span>Ortalama</span></div></div>` + joinHtml() + (yeniler().length ? onayHtml() : '') + tools +
         `<h3>İlgilenmen gerekenler${need.length > 4 ? `<button type="button" class="lnk" data-a="need">Hepsi (${need.length}) ›</button>` : ''}</h3><div class="cd l">` + (need.slice(0, 4).map(x => `<button type="button" class="r" data-st="${esc(x.s.id)}"><span class="g">${esc(x.s.name || '(adsız)')}<small>${x.d ? `Başarı %${x.d.o}’den %${x.d.n}’e indi` : idleTxt(x.s)}</small></span><span class="tag ${x.d ? 'amb' : 'red'}">${x.d ? 'Düşüşte' : 'Girmiyor'}</span></button>`).join('') || '<p style="padding:12px 0;font-weight:700;font-size:14px">Şu an takip gerektiren öğrenci yok 🎉</p>') + '</div>' +
         `<h3>En çok zorlanılan sîgalar${cw.length ? '<button type="button" class="lnk" data-a="cweak">Görev yap ›</button>' : ''}</h3><div class="cd l">` + (cw.slice(0, 5).map(w => `<div class="r"><span class="g">${esc(w.s)}<small>${esc(vName(w.v))}</small></span><span dir="rtl" class="arabic-text" style="font-size:20px">${esc(w.ar || '')}</span>${pcTag(Math.round(w.c / w.t * 100))}</div>`).join('') || '<p style="padding:12px 0;font-weight:700;font-size:14px">Öğrenciler test çözdükçe burada görünür.</p>') + '</div>' +
         `<h3>Son 7 gün</h3><div class="cd"><div class="d7">${days.map(d => `<div>${d.n || ''}<i style="height:${Math.round(d.n / mx * 58)}px"></i>${d.l}</div>`).join('')}</div></div>`;
@@ -14769,7 +14841,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         box = '<div class="cd l">' + [...g.values()].sort((a, b) => b.t - a.t).map(o => `<div class="r"><span class="g">${esc(o.m)}<small>${esc([o.ua, o.scr, o.s].filter(Boolean).join(' • '))}</small><small>${o.n} kez • ${esc([...o.v].join(', '))}</small></span><span class="tag amb">${ago(o.t)}</span></div>`).join('') + '</div>';
       }
       return `<h1>Sistem</h1><div class="sub">Uygulamanın durumu</div><h3>Sürüm</h3><div class="cd l"><div class="r"><span class="g">Bu cihazdaki sürüm</span><span class="tag grn">${esc(window.SIGA_APP_VERSION || '?')}</span></div></div>
-        <h3>Son hatalar<button type="button" class="lnk" data-a="errs">Yenile</button></h3>${box}<h3>Uygulama</h3><button type="button" class="btn w" data-a="use">👀 Uygulamaya geç</button><button type="button" class="btn w" data-a="out" style="margin-top:8px"><span class="old">Çıkış yap</span></button>`;
+        <h3>Son hatalar<button type="button" class="lnk" data-a="errs">Yenile</button></h3>${box}${yeniler().length ? '' : onayHtml()}<h3>Uygulama</h3><button type="button" class="btn w" data-a="use">👀 Uygulamaya geç</button><button type="button" class="btn w" data-a="out" style="margin-top:8px"><span class="old">Çıkış yap</span></button>`;
     }
     // ---------- geri bildirimler ----------
     let FBK = null;
@@ -14853,7 +14925,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       if (P.tab === 'fb') draw();
     }
     // yeni yüz (dunya/yonetim.js) panelin verisini buradan okur; yoksa eski görünüm çizilir
-    const YC = { get P() { return P; }, get D() { return DATA; }, get hata() { return ERRS; }, get fb() { return FBK; }, get q() { return query; }, get sira() { return sortBy; }, get WEEK() { return WEEK; }, stRows, nmTag, idle, drop, idleTxt, classWeak, vName, ago, dt, FBR, fbName, num: u => window.__own.num(u), FEATS: () => window.__adm.FEATS, arayuz: () => window.__adm.arayuz(), draw: () => draw(), foot: () => foot() }, yv = () => window.__yon && window.__yon.acik() ? window.__yon : null;
+    const YC = { get P() { return P; }, get D() { return DATA; }, get hata() { return ERRS; }, get fb() { return FBK; }, get q() { return query; }, get sira() { return sortBy; }, get WEEK() { return WEEK; }, stRows, nmTag, yeniler, yeniMi, idle, drop, idleTxt, classWeak, vName, ago, dt, FBR, fbName, num: u => window.__own.num(u), FEATS: () => window.__adm.FEATS, arayuz: () => window.__adm.arayuz(), draw: () => draw(), foot: () => foot() }, yv = () => window.__yon && window.__yon.acik() ? window.__yon : null;
     const stYaz = () => { const y = yv(); if (y) return y.listele(); const l = $('ap-list'); if (l) l.innerHTML = stHtml(); };
     function foot() { // kaydet çubuğu + sekmeler; içerik yeniden çizilmeden güncellenebilir
       const f = $('ap-foot'); if (!f) return; const dr = dirty(), Y = yv(); if (Y) { f.innerHTML = Y.alt(YC, dr); return; }
@@ -14897,6 +14969,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
         if (d.f) { P.filt = d.f; return draw(); }
         if (d.tg) { P.openSt = P.openSt === d.tg ? '' : d.tg; P.ask = ''; P.stMsg = null; stYaz(); return; }
         if (d.jok) return joinAct(d.jok, true); if (d.jno) return joinAct(d.jno, false); if (d.dev) return resetDev(d.dev);
+        if (d.onay) return onayla([d.onay]); if (d.onall) return onayla(yeniler().map(s => s.id)); if (d.onac) return onayAc();
         if (d.fix) return stAct(d.fix, 'name'); if (d.dyes) return stAct(d.dyes, 'del'); if (d.adok) return stAct(d.adok, 'ok'); if (d.adred) return stAct(d.adred, 'red');
         if (d.dask || d.dno) { P.ask = d.dask || ''; P.stMsg = null; stYaz(); return; }
         if (d.st) { P.openSt = d.st; P.filt = 'need'; query = ''; pTab('stu'); const el = document.querySelector('#ap-list .st.on'); if (el) el.scrollIntoView({ block: 'center' }); return; }
@@ -17169,9 +17242,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     let myId = '', myFor = '', skew = 0, off = '', beatT = 0, beatB = -1, seenG = '', D = null, cool = {};
     const sNow = () => Date.now() + skew, sleep = ms => new Promise(r => setTimeout(r, ms));
     const shown = id => { const e = $(id); return !!e && !e.classList.contains('hidden'); };
+    const sinifDisi = () => !!(window.__own && window.__own.sinif && window.__own.sinif()); // sınıfa eklenmemiş öğrencide aktif kişiler ve düello isteği kapalıdır
     const inGame = () => ['quiz-screen', 'match-screen', 'survival-screen', 'escape-screen', 'fetih-screen', 'live-screen', 'tablefill-screen'].some(shown) || !!(window.__livePlayerActive && window.__livePlayerActive()) || !!(window.__liveHostActive && window.__liveHostActive());
     const busy = () => inGame() || !!(D && D.st !== 'done');
-    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && ['member', 'admin'].includes(sessionStorage.getItem('siga_role')) && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && !(window.__own && window.__own.waiting(code())) && navigator.onLine); } catch (e) { return false; } }
+    function on() { try { return !!(fb() && fb().apiKey && fb().projectId && !off && code() && ['member', 'admin'].includes(sessionStorage.getItem('siga_role')) && !(window.__featOff && window.__featOff('mey')) && !$('siga-gate') && !(window.__own && window.__own.waiting(code())) && !sinifDisi() && navigator.onLine); } catch (e) { return false; } }
     async function me() { const c = code(); if (myFor !== c) { myId = await window.__lbId(c); myFor = c; } return myId; }
     const enc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(Math.round(v)) } : { stringValue: String(v) }]));
     const dec = d => { const o = { _u: d.updateTime }; Object.entries(d.fields || {}).forEach(([k, v]) => { o[k] = v.integerValue != null ? +v.integerValue : v.timestampValue != null ? Date.parse(v.timestampValue) : v.stringValue; }); return o; };
@@ -17182,6 +17256,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       const w = { update: { name: root() + path, fields: enc(o) }, updateMask: { fieldPaths: Object.keys(o) }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] };
       if (pre) w.currentDocument = pre;
       const t0 = Date.now(), r = await fetch(api(':commit'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [w] }), keepalive: !!keep });
+      if (r.status === 403 && sinifDisi()) return false;
       if (r.status === 403 && o.x != null) { const q = Object.assign({}, o); delete q.x; return commit(path, q, pre, keep); } // görünüm alanı kurallarda yoksa onsuz yaz
       if (r.status === 403) off = 'rules'; if (!r.ok) return false;
       const j = await r.json().catch(() => ({})); if (j.commitTime) saat(j.commitTime, t0); return true;
@@ -17197,7 +17272,7 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
     const kil = x => String(x.x || '')[11] === 'k' ? 1 : 0;
     async function online() {
       const id = await me(), r = await fetch(api(':runQuery'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'presence' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'GREATER_THAN', value: { timestampValue: new Date(sNow() - ALIVE).toISOString() } } }, orderBy: [{ field: { fieldPath: 't' }, direction: 'DESCENDING' }], limit: 60 } }) });
-      if (r.status === 403) off = 'rules'; if (!r.ok) throw new Error('sunucu ' + r.status);
+      if (r.status === 403 && !sinifDisi()) off = 'rules'; if (!r.ok) throw new Error('sunucu ' + r.status);
       const j = await r.json(); return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => Object.assign(dec(x.document), { id: x.document.name.split('/').pop() })).filter(x => x.id !== id && x.b < 2).sort((a, b) => a.b - b.b || kil(a) - kil(b) || String(a.nm).localeCompare(String(b.nm), 'tr'));
     }
     const RULES_MSG = 'Bu liste henüz açılmadı; öğretmeninin sunucu ayarını yapması gerekiyor. Aşağıdan linkle meydan okuyabilirsin.';
@@ -17207,11 +17282,12 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
       while (ov.isConnected) {
         if (document.visibilityState === 'visible') {
           if (off) { put('<div class="on-em">' + RULES_MSG + '</div>'); return; }
+          if (sinifDisi()) { put('<div class="on-em">' + window.__own.SINIF + '</div>'); await sleep(15e3); if (ov.isConnected) await window.__own.sinifBak(); continue; }
           if (!navigator.onLine) put('<div class="on-em">📡 İnternet bağlantın yok.</div>');
           else try {
             await beat(); const L = await online(); cnt.textContent = L.length ? '(' + L.length + ')' : '';
             put(L.map(x => '<div class="on-r">' + face(x, 42) + '<b>' + esc(x.nm) + deco(x) + ttl(x) + '</b>' + (x.b ? '<span class="on-b">Oyunda</span>' : kil(x) ? '<span class="on-b">🔒 Test bekliyor</span>' : '<button type="button" data-du="' + esc(x.id) + '" data-nm="' + esc(x.nm) + '" data-av="' + esc(String(x.av || '🌱').slice(0, 8)) + '" data-x="' + esc(String(x.x || '').slice(0, 12)) + '">⚔️ Düello</button>') + '</div>').join('') || '<div class="on-em">Şu an başka aktif kimse yok. Aşağıdan linkle meydan okuyabilirsin.</div>');
-          } catch (e) { if (!off) put('<div class="on-em">⚠️ Liste alınamadı, tekrar deneniyor…</div>'); }
+          } catch (e) { if (sinifDisi()) continue; if (!off) put('<div class="on-em">⚠️ Liste alınamadı, tekrar deneniyor…</div>'); }
           if (off) continue;
         }
         await sleep(10e3);
@@ -21325,27 +21401,27 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.31-7">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.31-7">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.31-7">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.31-7">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.31-7">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.31-8">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.31-8">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.31-8">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.31-8">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.31-8">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.31-7"></script>
-<script src="dunya/sahne.js?v=2026.12.31-7"></script>
-<script src="dunya/kusam.js?v=2026.12.31-7"></script>
-<script src="dunya/dunya.js?v=2026.12.31-7"></script>
-<script src="dunya/kovala.js?v=2026.12.31-7"></script>
-<script src="dunya/fetih.js?v=2026.12.31-7"></script>
-<script src="dunya/menu.js?v=2026.12.31-7"></script>
-<script src="dunya/uyum.js?v=2026.12.31-7"></script>
-<script src="dunya/calis.js?v=2026.12.31-7"></script>
-<script src="dunya/canli.js?v=2026.12.31-7"></script>
-<script src="dunya/yonetim.js?v=2026.12.31-7"></script>
-<script src="dunya/kitap.js?v=2026.12.31-7"></script>
-<script src="dunya/kkitap.js?v=2026.12.31-7"></script>
-<script src="dunya/gunluk.js?v=2026.12.31-7"></script>
-<!--AKICI--><script src="dunya/akici.js?v=2026.12.31-7"></script><!--/AKICI-->
+<script src="dunya/giris.js?v=2026.12.31-8"></script>
+<script src="dunya/sahne.js?v=2026.12.31-8"></script>
+<script src="dunya/kusam.js?v=2026.12.31-8"></script>
+<script src="dunya/dunya.js?v=2026.12.31-8"></script>
+<script src="dunya/kovala.js?v=2026.12.31-8"></script>
+<script src="dunya/fetih.js?v=2026.12.31-8"></script>
+<script src="dunya/menu.js?v=2026.12.31-8"></script>
+<script src="dunya/uyum.js?v=2026.12.31-8"></script>
+<script src="dunya/calis.js?v=2026.12.31-8"></script>
+<script src="dunya/canli.js?v=2026.12.31-8"></script>
+<script src="dunya/yonetim.js?v=2026.12.31-8"></script>
+<script src="dunya/kitap.js?v=2026.12.31-8"></script>
+<script src="dunya/kkitap.js?v=2026.12.31-8"></script>
+<script src="dunya/gunluk.js?v=2026.12.31-8"></script>
+<!--AKICI--><script src="dunya/akici.js?v=2026.12.31-8"></script><!--/AKICI-->
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;

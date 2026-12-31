@@ -673,6 +673,34 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     const errs = [a, a2, nw, old].flatMap(p => p.errs); ok('cihaz onayı: hata yok', !errs.length, errs.join('|'));
     for (const p of [a, a2, nw, old]) await p.context().close();
   }
+  console.log('Sınıf onayı');
+  { const KAYIT = {}, uye = {}, own = {}; let kural = 'yeni', kapali = true, onayli = [], n = 0, istek = [];
+    const c = await b.newContext({ viewport: { width: 390, height: 800 } }), C = 'NUR-SABIR-1234';
+    await c.route(/^https?:/, r => { const q = r.request(), u = new URL(q.url()), m = q.method(), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, j = (o, st) => r.fulfill({ status: st || 200, contentType: 'application/json', headers: H, body: JSON.stringify(o) });
+      if (q.url().split('#')[0] === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+      if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+      if (/accounts:signUp/.test(u.href)) { const id = 'cihaz' + (++n); return j({ idToken: id, refreshToken: 'r', localId: id, expiresIn: '3600' }); }
+      if (u.host !== 'firestore.googleapis.com') return r.fulfill({ status: 404, body: '' });
+      const kim = (q.headers().authorization || '').replace('Bearer ', ''), [, col, id] = (u.pathname.split('/documents')[1] || '').split('/'), g = m !== 'GET' && q.postData() ? JSON.parse(q.postData()) : null, siniftan = !kapali || onayli.includes(uye[kim]); istek.push(m + ' ' + (col || 'sorgu'));
+      if (col === 'owners') { const k = id || u.searchParams.get('documentId'); if (m === 'GET') return !own[k] ? j({}, 404) : own[k] === kim ? j({}) : j({}, 403); own[k] = kim; return j({}); }
+      if (col === 'members') { if (kural === 'eski') return j({}, 403); if (m === 'GET') return uye[id] ? j({}) : j({}, 404); const s = g.fields.s.stringValue; if (id !== kim || own[s] !== kim || !onayli.includes(s)) return j({}, 403); uye[id] = s; return j({}); }
+      if (col === 'leaderboard') { if (m === 'GET') return siniftan ? j({ documents: Object.keys(KAYIT).map(k => ({ name: 'x/leaderboard/' + k, fields: KAYIT[k] })) }) : j({}, 403); if (kapali && !onayli.includes(id)) return j({}, 403); KAYIT[id] = g.fields; return j({}); }
+      if (/:runQuery/.test(u.pathname)) return /leaderboard|presence/.test(q.postData()) && !siniftan ? j({}, 403) : j([]);
+      if (/:commit/.test(u.pathname)) return /presence/.test(q.postData()) && kapali && !onayli.some(x => q.postData().includes(x)) ? j({}, 403) : j({ commitTime: new Date().toISOString() });
+      return m === 'GET' ? j({}, 404) : j({}); });
+    await c.addInitScript(k => { sessionStorage.setItem('siga_role', 'member'); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); if (localStorage.getItem('t_seed')) return; localStorage.setItem('t_seed', '1'); localStorage.setItem('siga_avi_ogrenci_kodu', JSON.stringify(k)); localStorage.setItem('siga_name_v1', JSON.stringify({ [k]: 'Can Demir' })); ['siga_lb_name_ok_', 'siga_nm_warn_v1_'].forEach(x => localStorage.setItem(x + k, '1')); }, C);
+    KAYIT.baska = { lbl: { stringValue: 'Başka Öğrenci' }, tot: { integerValue: '900' } };
+    const p = await c.newPage(), er = []; p.on('pageerror', e => er.push(e.message)); await p.clock.install(); await p.goto('https://app.test/'); await p.waitForTimeout(1500); await hizli(p, 9000);
+    const sira = async () => { await p.evaluate(() => { document.querySelectorAll('.nt-ov').forEach(e => e.remove()); openLeaderboard('t'); }); await p.waitForTimeout(700); return p.evaluate(() => [...document.querySelectorAll('.nt-ov')].map(e => e.textContent).join(' ')); };
+    const s1 = await sira(); ok('onaysız öğrenci sıralamada ad görmez, nedenini okur', /henüz sınıfa eklemedi/.test(s1) && !/Başka/.test(s1), s1.slice(0, 160));
+    ok('onaysız öğrencide aktif kişiler kapalı', await p.evaluate(() => __own.sinif() === true)); istek = [];
+    await p.evaluate(() => { userProfile.totalScore = 420; userProfile.totalQuizzes = 4; saveLocalCache(); __lbPush(); __sumPush(); return __backup.cloudSync(false); }); await hizli(p, 3000); await p.waitForTimeout(500);
+    ok('onaysız öğrencinin yedeği ve özeti yazılır, sıralamaya bir kez denenir', istek.includes('PATCH backups') && istek.includes('PATCH students') && istek.filter(x => x === 'PATCH leaderboard').length === 1, istek.join());
+    const [sid] = await p.evaluate(k => __own.ids(k), C); onayli.push(sid); await hizli(p, 15000); const s2 = await sira(); await hizli(p, 3000); await p.waitForTimeout(500);
+    ok('onaydan sonra liste açılır, puanı kaybolmadan sıralamaya girer', /Başka Öğrenci/.test(s2) && KAYIT[sid] && KAYIT[sid].tot.integerValue === '420' && await p.evaluate(() => __own.sinif() === false), s2.slice(0, 160));
+    istek = []; await p.reload(); await p.waitForTimeout(1500); await hizli(p, 9000); ok('sonraki açılışta üyelik yeniden yazılmaz, liste açık', /Başka Öğrenci/.test(await sira()) && !istek.some(x => /members/.test(x)), istek.join());
+    kural = 'eski'; kapali = false; await p.evaluate(() => localStorage.removeItem('siga_uye_v1')); await p.reload(); await p.waitForTimeout(1500); await hizli(p, 9000); ok('eski kurallarda sıralama eskisi gibi', /Başka Öğrenci/.test(await sira()) && await p.evaluate(() => __own.sinif() === false));
+    ok('sınıf onayı: hata yok', !er.length, er.join('|')); await c.close(); }
   console.log('Bot düellosu, emoji, rütbe sandığı');
   { const bctx = await b.newContext({ viewport: { width: 390, height: 800 } });
   await bctx.addInitScript(() => { try { sessionStorage.setItem('siga_role', 'member'); } catch (e) {} });
@@ -800,13 +828,14 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await Q(() => { hideAllScreens(); document.getElementById('live-screen').classList.remove('hidden'); const c = document.createElement('canvas'); c.style.cssText = 'display:block;width:100%;height:400px'; document.getElementById('live-body').replaceChildren(c); RRScene.init(c); window.__cz = 0; const o = __sandik.hazine; __sandik.hazine = (...a) => o(...a).then(z => { const k = z.ciz; z.ciz = (...x) => { window.__cz++; return k(...x); }; return z; }); RRScene.ttStart([{ key: 'a', name: 'Ahmet', on: true }, { key: 'b', name: 'Ömer', on: true }]); RRScene.ttSet('a', 9, 5); RRScene.start(); });
     await q.waitForFunction(() => window.__cz > 20, null, { timeout: 30000 }).catch(() => {}); ok('canlı Hazine Sandığı sahnesi yeni sandıkları çizer', await Q(() => window.__cz > 20)); await Q(() => RRScene.stop()); ok('sandık testinde hata yok', !se.length, se.join('|')); await sc.close(); }
   console.log('Yönetici paneli');
-  const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false;
+  const actx = await b.newContext({ viewport: { width: 390, height: 800 } }); let pub = null, cfgFail = false, cm = [], cmFail = false, ony = null;
   const enc = o => ({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x }])) });
   const NOW = Date.now(), STU = [['s1', 'Örnek Bir', 92, 1], ['s2', 'Örnek İki', 58, 2], ['s3', '<img src=x onerror=window.__xss=1>', 64, 240]];
   await actx.addInitScript(() => { sessionStorage.setItem('siga_role', 'admin'); sessionStorage.setItem('siga_admin_tok', JSON.stringify({ idToken: 'x', refreshToken: 'y', exp: Date.now() + 9e6 })); localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); });
   await actx.route(/^https?:/, r => { const q = r.request(), u = q.url(), j = o => r.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
     if (u === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
     if (/config\/classroom/.test(u)) { if (q.method() === 'PATCH') { pub = JSON.parse(JSON.parse(q.postData()).fields.json.stringValue); return j({}); } return cfgFail ? r.fulfill({ status: 503, body: '' }) : j({ fields: { json: { stringValue: JSON.stringify({ v: 1, verbs: ['nasara', 'ketebe'], feat: { surv: false }, note: '3. hafta' }) } } }); }
+    if (/config\/onay/.test(u)) return ony === null ? r.fulfill({ status: 403, body: '{}' }) : ony === 0 ? r.fulfill({ status: 404, body: '{}' }) : j(ony);
     if (/documents\/students/.test(u)) return j({ documents: STU.map(s => ({ name: 'x/students/' + s[0], ...enc({ name: s[1], code: 'KOD-KOD-1234', acc: s[2], tot: s[2] * 10, n: 12, last: NOW - s[3] * 36e5, rk: 'Çırak', weak: JSON.stringify([{ v: 'nasara', s: 'Cahd-ı Mutlak', ar: 'لَمْ يَنْصُرْ', c: 2, t: 6 }, { v: 'ketebe', s: 'Emr-i Gâib', ar: 'لِيَكْتُبْ', c: 3, t: 6 }, { v: 'nasara', s: 'Mâzî', ar: 'نَصَرَ', c: 4, t: 6 }]) }) })) });
     if (/documents\/joins/.test(u)) return j({ documents: [{ name: 'x/joins/dev9', ...enc({ c: 'KOD-KOD-1234', dev: 'Android • Chrome', t: NOW }) }] });
     if (/documents\/flags/.test(u)) return j({ documents: [{ name: 'x/flags/s1', ...enc({ k: 'name', nm: 'Örnek Bir', t: NOW }) }] });
@@ -854,6 +883,15 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   ok('panelden arayüz kapatılabilir, Kervan Yolu kapatılamaz', pub.feat.ui_arena === false && pub.feat.ui_blok === true && await X(() => document.querySelectorAll('[data-ft^="ui_"]').length === 4 && !document.querySelector('[data-ft="ui_kervan"]')));
   await tab('sys'); await xp.waitForTimeout(300); ok('Sistem: sürüm ve hatalar', await X(() => document.getElementById('ap-body').textContent.includes(SIGA_APP_VERSION) && /TypeError: a/.test(document.getElementById('ap-body').textContent)));
   cfgFail = true; await X(() => openAdminPanel('cfg')); await xp.waitForTimeout(400); ok('ayar okunamazsa düzenleme kapalı (üstüne yazılmaz)', await X(() => /okunamadı/.test(document.getElementById('ap-body').textContent) && !document.querySelector('[data-v]')));
+  ok('sınıf onayı: eski kurallarda bölüm görünmez', await X(() => !document.querySelector('[data-onac]')));
+  { ony = 0; cm.length = 0; const yen = async t => { await X(() => openAdminPanel()); await xp.waitForTimeout(200); await xp.click('[data-a="ref"]'); await xp.waitForTimeout(900); if (t) await tab(t); }; await yen('sys'); const w = cm[0] && cm[0][0];
+    ok('sınıf onayı: ilk açılışta şimdiki öğrenciler onaylanır, listeler kapanmaz', cm.length === 1 && /config\/onay$/.test(w.update.name) && w.currentDocument.exists === false && w.update.fields.on.booleanValue === false && w.update.fields.ids.arrayValue.values.length === 3 && await X(() => document.querySelector('[data-onac]').getAttribute('aria-checked') === 'false'), JSON.stringify(cm));
+    ony = { fields: { on: { booleanValue: false }, ids: { arrayValue: { values: [{ stringValue: 's1' }, { stringValue: 's3' }] } } } }; cm.length = 0; await yen();
+    ok('sınıf onayı: onaysız öğrenci Özet sayfasında bekler', await X(() => document.querySelectorAll('[data-onay]').length === 1 && document.querySelector('[data-onay]').dataset.onay === 's2'));
+    await X(() => document.querySelector('[data-onac]').click()); await xp.waitForTimeout(400);
+    ok('sınıf onayı: anahtar açılınca onaysızın sıralama kaydı kalkar', cm.length === 1 && cm[0][0].update.fields.on.booleanValue === true && !cm[0][0].update.fields.ids && cm[0].slice(1).map(x => x.delete.split('/documents/')[1]).join() === 'leaderboard/s2,presence/s2', JSON.stringify(cm)); cm.length = 0;
+    await X(() => document.querySelector('[data-onay]').click()); await xp.waitForTimeout(400);
+    ok('sınıf onayı: onay yalnız o öğrenciyi listeye ekler', cm.length === 1 && cm[0][0].updateTransforms[0].appendMissingElements.values[0].stringValue === 's2' && !('ids' in cm[0][0].update.fields) && await X(() => !document.querySelector('[data-onay]')), JSON.stringify(cm)); ony = null; }
   ok('panelde sayfa hatası yok', xerr.length === 0, xerr[0]); await actx.close();
   console.log('Öğretmenin işareti (öğrenci telefonu)');
   const gc = await b.newContext({ viewport: { width: 390, height: 800 } }); let flg = { k: 'name', nm: 'Ali Veli', t: 5 };
