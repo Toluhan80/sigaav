@@ -675,12 +675,13 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
   }
   console.log('APK yönetici girişi');
   { // Google, uygulama içi pencerede giriş vermez: giriş tarayıcıdaki mobil-giris.html sayfasında yapılır, şifreli olarak uygulamaya döner
-    const KP = fs.readFileSync(path.join(ROOT, 'mobil/src/mobil-kopru.js'), 'utf8'), SAYFA = fs.readFileSync(path.join(ROOT, 'mobil-giris.html'), 'utf8'), AH = HTML.replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + KP + '</script></body>'), giden = [], er = []; let yonetici = true;
+    const KP = fs.readFileSync(path.join(ROOT, 'mobil/src/mobil-kopru.js'), 'utf8'), SAYFA = fs.readFileSync(path.join(ROOT, 'mobil-giris.html'), 'utf8'), AH = HTML.replace(/<\/body>(?![\s\S]*<\/body>)/, () => '<script>' + KP + '</script></body>'), giden = [], er = []; let yonetici = true, surumJson = null;
     const c = await b.newContext({ viewport: { width: 390, height: 800 } });
-    await c.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { App: { addListener: (n, f) => { (window.__din = window.__din || {})[n] = f; } } } }; localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); });
+    await c.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { App: { addListener: (n, f) => { (window.__din = window.__din || {})[n] = f; }, getInfo: () => Promise.resolve({ build: '10', version: '2026.12.31-8' }) } } }; localStorage.setItem('siga_seen_ver', JSON.stringify('9999')); });
     await c.route(/^https?:/, r => { const q = r.request(), u = q.url(), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, j = (o, s) => r.fulfill({ status: s || 200, contentType: 'application/json', headers: H, body: JSON.stringify(o) });
       if (u.split('#')[0] === 'https://app.test/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: AH });
       if (/mobil-giris\.html/.test(u)) return r.fulfill({ status: 204, body: '' }); // telefonda bu adres tarayıcıda açılır, uygulama olduğu yerde kalır
+      if (/mobil-surum\.json/.test(u)) return surumJson ? j(surumJson) : r.fulfill({ status: 404, headers: H, body: '{}' });
       if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
       if (/signInWithIdp/.test(u)) { giden.push(decodeURIComponent(JSON.parse(q.postData()).postBody)); return j({ idToken: 'fb', refreshToken: 'r', expiresIn: '3600', email: 'o@example.com' }); }
       if (/documents\/owners\?/.test(u)) return yonetici ? j({}) : j({}, 403);
@@ -724,6 +725,18 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await p.fill('#g-kod-in', yedek.kod); await p.click('#g-kod-ok'); await p.waitForFunction(() => sessionStorage.getItem('siga_role') === 'admin', null, { timeout: 8000 }).catch(() => {});
     ok('yapıştırılan şifreli kodla yönetici girişi tamamlanır', kutuAcik && /Geçersiz/.test(gecersizErr) && await p.evaluate(() => sessionStorage.getItem('siga_role') === 'admin' && !!document.getElementById('siga-panel') && localStorage.getItem('siga_mobil_giris') === null) && giden[0] === 'id_token=BELGE.abc.ç&providerId=google.com', gecersizErr + '|' + giden.join());
     await g.goto('about:blank'); await g.goto('https://toluhan80.github.io/sigaav/mobil-giris.html'); ok('giriş sayfası uygulamasız açılırsa yönlendirir', await g.evaluate(() => /uygulamadan açılır/.test(document.body.innerText) && !document.getElementById('g')));
+    // APK içi yeni sürüm bildirimi
+    surumJson = { version: '2026.12.31-8', versionCode: 10, apkUrl: 'https://example.test/app.apk' };
+    await p.evaluate(() => window.__mobil.surumDenetle());
+    ok('sürüm kontrolü: aynı sürümde şerit çıkmaz', await p.evaluate(() => !document.getElementById('mobil-upd')));
+    surumJson = { version: '2026.12.31-9', versionCode: 12, apkUrl: 'javascript:alert(1)' };
+    await p.evaluate(() => window.__mobil.surumDenetle());
+    ok('sürüm kontrolü: güvensiz URL reddedilir', await p.evaluate(() => !document.getElementById('mobil-upd')));
+    surumJson = { version: '2026.12.31-9', versionCode: 12, apkUrl: 'https://example.test/app.apk', notes: 'Yeni özellik' };
+    await p.evaluate(() => window.__mobil.surumDenetle());
+    const updTxt = await p.evaluate(() => (document.getElementById('mobil-upd') || {}).textContent || '');
+    await p.click('#mobil-upd-x').catch(() => {});
+    ok('sürüm kontrolü: yeni sürümde şerit açılır ve kapanır', /v2026\.12\.31-9/.test(updTxt) && /Yeni özellik/.test(updTxt) && await p.evaluate(() => !document.getElementById('mobil-upd')), updTxt);
     ok('APK girişi: hata yok', !er.length, er.join('|')); await t.close(); await c.close(); }
   console.log('Sınıf onayı');
   { const KAYIT = {}, uye = {}, own = {}; let kural = 'yeni', kapali = true, onayli = [], n = 0, istek = [];

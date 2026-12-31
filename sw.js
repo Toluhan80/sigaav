@@ -98,7 +98,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (u.origin === self.location.origin && /\/mobil-giris\.html$/.test(u.pathname)) return; // APK'nın yönetici girişi: hep ağdan, kayıtlı sayfayla karışmaz
+  if (u.origin === self.location.origin && /\/(mobil-giris\.html|mobil-surum\.json)$/.test(u.pathname)) return; // APK'nın yönetici girişi ve sürüm bilgisi: hep ağdan, kayıtlı dosyayla karışmaz
   if (u.origin === self.location.origin && r.mode === 'navigate') return e.respondWith(navigate(e));
   if (u.origin === self.location.origin && /\/dunya\/.+\.(webp|woff2)$/.test(u.pathname)) return e.respondWith(resim(e));
   if (u.origin === self.location.origin && /\/dunya\/.+\.(js|css)$/.test(u.pathname) && u.searchParams.has('v')) return e.respondWith(surumlu(r));

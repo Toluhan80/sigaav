@@ -93,14 +93,68 @@
       }
     });
 
-    // Uygulama arka plandan dönünce tam ekranı, sesi ve bulut eşitlemesini tazele
+    // Uygulama arka plandan dönünce tam ekranı, sesi, bulut eşitlemesini ve APK sürümünü tazele
     P.App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return;
       durumCubugu();
       try { if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); } catch (e) {}
       try { if (window.__backup && window.__backup.cloudSync) window.__backup.cloudSync(false); } catch (e) {}
+      surumDenetle(false);
     });
   }
+
+  // APK içi yeni sürüm kontrolü: dosyalar cihazdan okunduğu için mobil-surum.json ağdan denetlenir
+  const SURUM_URL = 'https://toluhan80.github.io/sigaav/mobil-surum.json', SURUM_ARALIK = 30 * 60e3, SURUM_KAPAT = 'siga_mobil_upd_kapat';
+  let sonDenetim = 0;
+  function surumBuyuk(a, b) {
+    const pa = String(a || '').split(/[.-]/).map(Number), pb = String(b || '').split(/[.-]/).map(Number);
+    for (let i = 0, n = Math.max(pa.length, pb.length); i < n; i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x !== y) return x > y;
+    }
+    return false;
+  }
+  async function surumDenetle(zorla) {
+    if (!yerel) return;
+    if (!zorla && (document.hidden || navigator.onLine === false || Date.now() - sonDenetim < SURUM_ARALIK || document.getElementById('mobil-upd'))) return;
+    sonDenetim = Date.now();
+    try {
+      const info = P.App && P.App.getInfo ? await P.App.getInfo().catch(() => null) : null;
+      const mevcutKod = Number(info && info.build) || 0;
+      const mevcutSurum = (info && info.version) || window.SIGA_APP_VERSION || '';
+      const r = await fetch(SURUM_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || typeof d.apkUrl !== 'string' || !/^https:\/\//.test(d.apkUrl)) return;
+      const uzakKod = Number(d.versionCode) || 0, uzakSurum = String(d.version || '').trim();
+      const yeniMi = (mevcutKod > 0 && uzakKod > 0)
+        ? (uzakKod > mevcutKod || (uzakKod === mevcutKod && !!mevcutSurum && surumBuyuk(uzakSurum, mevcutSurum)))
+        : (!!uzakSurum && !!mevcutSurum && surumBuyuk(uzakSurum, mevcutSurum));
+      if (!yeniMi) return;
+      const anahtar = (uzakKod || '') + ':' + uzakSurum;
+      try { if (!zorla && sessionStorage.getItem(SURUM_KAPAT) === anahtar) return; } catch (e) {}
+      const eski = document.getElementById('mobil-upd'); if (eski) eski.remove();
+      const u = document.createElement('div');
+      u.id = 'mobil-upd';
+      u.setAttribute('role', 'status');
+      u.style.cssText = 'position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top,10px));z-index:420;max-width:32rem;margin:0 auto;background:linear-gradient(90deg,#065f46,#047857);color:#fff;border-radius:16px;padding:12px 14px;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+      const sol = document.createElement('div'); sol.style.cssText = 'min-width:0;flex:1;text-align:left';
+      const baslik = document.createElement('div'); baslik.textContent = '🆕 Yeni sürüm yayında' + (uzakSurum ? ' (v' + uzakSurum + ')' : '') + '!';
+      sol.appendChild(baslik);
+      const not = d.notes ? String(d.notes).trim().slice(0, 90) : '';
+      if (not) { const alt = document.createElement('div'); alt.style.cssText = 'font-size:12px;font-weight:600;opacity:.92;margin-top:2px;line-height:1.3'; alt.textContent = not; sol.appendChild(alt); }
+      const sag = document.createElement('div'); sag.style.cssText = 'display:flex;gap:6px;flex-shrink:0';
+      const indir = document.createElement('button'); indir.type = 'button'; indir.id = 'mobil-upd-go'; indir.textContent = 'İndir';
+      indir.style.cssText = 'background:#fff;color:#065f46;border:0;border-radius:10px;padding:7px 12px;font-weight:900;font-size:14px;cursor:pointer';
+      indir.onclick = () => { location.href = d.apkUrl; };
+      const kapat = document.createElement('button'); kapat.type = 'button'; kapat.id = 'mobil-upd-x'; kapat.setAttribute('aria-label', 'Kapat'); kapat.textContent = '✕';
+      kapat.style.cssText = 'background:transparent;color:#fff;border:0;padding:7px 6px;font-weight:900;font-size:14px;cursor:pointer';
+      kapat.onclick = () => { try { sessionStorage.setItem(SURUM_KAPAT, anahtar); } catch (e) {} u.remove(); };
+      sag.append(indir, kapat); u.append(sol, sag);
+      if (document.body) document.body.appendChild(u);
+    } catch (e) {}
+  }
+  if (yerel) setTimeout(() => surumDenetle(false), 6000);
 
   // Yönetici girişi: Google, uygulama içi pencerede (WebView) hesap seçtirmez. Giriş telefonun tarayıcısında, sitenin mobil-giris.html sayfasında yapılır;
   // sonuç bu girişe özel anahtarla şifrelenip sigaavi://giris adresiyle geri gelir. index.html, Google'ın betiği yerine buradaki id nesnesini kullanır.
@@ -199,6 +253,7 @@
     yerel,
     platform: (Cap && Cap.getPlatform && Cap.getPlatform()) || 'web',
     get surum() { return window.SIGA_APP_VERSION || ''; },
-    durumCubugu
+    durumCubugu,
+    surumDenetle: () => surumDenetle(true)
   };
 })();

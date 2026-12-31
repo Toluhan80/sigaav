@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def ksPath = keystoreProps.getProperty('storeFile') ?: System.getenv('SIGA_KEYSTORE')
+def ksStorePass = keystoreProps.getProperty('storePassword') ?: System.getenv('SIGA_KEYSTORE_PASS')
+def ksAlias = keystoreProps.getProperty('keyAlias') ?: System.getenv('SIGA_KEY_ALIAS')
+def ksKeyPass = keystoreProps.getProperty('keyPassword') ?: System.getenv('SIGA_KEY_PASS')
+def ksFile = ksPath ? (new File(ksPath).isAbsolute() ? new File(ksPath) : rootProject.file(ksPath)) : null
+def hasReleaseSigning = ksFile != null && ksFile.exists() && ksStorePass && ksAlias && ksKeyPass
+
 android {
     namespace "com.toluhan80.sigaavi"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,7 +19,7 @@ android {
         applicationId "com.toluhan80.sigaavi"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
+        versionCode 11
         versionName "2026.12.31-8"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,8 +28,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile ksFile
+                storePassword ksStorePass
+                keyAlias ksAlias
+                keyPassword ksKeyPass
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

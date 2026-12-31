@@ -12,6 +12,8 @@ npm run hazirla:ultra # Çok yüksek grafik resimleriyle birlikte üretir
 npm run ikon         # manifest.webmanifest içindeki simgeden Android ikon/açılış görseli üretir
 npm run sync         # mobil/www/ üretir ve Android projesine eşitler
 npm run apk          # Debug APK derler: android/app/build/outputs/apk/debug/app-debug.apk
+npm run apk:release  # İmzalı Release APK derler: android/app/build/outputs/apk/release/app-release.apk
+npm run aab          # İmzalı Google Play AAB derler: android/app/build/outputs/bundle/release/app-release.aab
 npm test             # mobil/www/ açılış, WebGL2 ve sahte Firestore geri yükleme testleri
 ```
 
@@ -25,11 +27,13 @@ npm run hazirla && npx cap sync ios
 npx cap open ios
 ```
 
-## Google Play Release `.aab` İmzalama
+## İmzalı Release APK ve Google Play `.aab`
 
-1. Kendi bilgisayarınızda bir keystore oluşturun (`keytool -genkey -v -keystore siga-avi.keystore ...`).
-2. `mobil/android/app/build.gradle` içine `signingConfigs.release` ayarını ekleyin (keystore şifresini depoya yazmayın!).
-3. Android Studio veya `./gradlew bundleRelease` ile `.aab` paketini üretip Play Console'a yükleyin.
+1. Kalıcı keystore dosyasını (`.jks`) **depoya eklemeden** güvenli bir yerde saklayın (`keytool -genkeypair ...`).
+2. `mobil/android/keystore.properties` dosyasını (gitignored) oluşturup şu alanları yazın ya da ortam değişkenlerini (`SIGA_KEYSTORE`, `SIGA_KEYSTORE_PASS`, `SIGA_KEY_ALIAS`, `SIGA_KEY_PASS`) tanımlayın:
+   - `storeFile` (mutlak yol veya `mobil/android/` klasörüne göre göreli yol)
+   - `storePassword`, `keyAlias`, `keyPassword`
+3. `npm run apk:release` ile imzalı APK, `npm run aab` ile Play Console için `.aab` üretin. Yeni sürüm yayınlarken kökteki `mobil-surum.json` dosyasını (`version`, `versionCode`, `apkUrl`, `notes`) güncelleyin.
 
 ## Önemli Yerel Notlar (Dağıtmadan Önce Kontrol Edin)
 

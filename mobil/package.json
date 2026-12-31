@@ -8,6 +8,8 @@
     "ikon": "python3 scripts/ikon_uret.py",
     "sync": "node scripts/hazirla.js && npx cap sync android",
     "apk": "node scripts/hazirla.js && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:release": "node scripts/hazirla.js && npx cap sync android && cd android && ./gradlew assembleRelease",
+    "aab": "node scripts/hazirla.js && npx cap sync android && cd android && ./gradlew bundleRelease",
     "test": "NODE_PATH=../node_modules node scripts/test_mobil.js"
   },
   "dependencies": {
