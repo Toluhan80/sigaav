@@ -110,6 +110,8 @@
     const $ = i => document.getElementById(i), hata = t => { const e = $('g-err'); if (e) e.textContent = t; else if (t && typeof showToast === 'function') showToast(t); };
     const kod = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), coz = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const sil = () => { try { localStorage.removeItem(GK); } catch (e) {} };
+    const aktifAnahtar = () => { try { const a = JSON.parse(localStorage.getItem(GK) || 'null'); return !!(a && a.t && Date.now() - a.t <= GSURE); } catch (e) { return false; } };
+    const adresCoz = ham => { const t = String(ham || '').trim(); return /^intent:\/\/giris\?/.test(t) ? t.replace(/^intent:/, 'sigaavi:').split('#')[0] : t; };
     // tarayıcı açıkken Android uygulamayı kapatabilir: anahtar en çok 10 dakika durur, ilk kullanımda silinir
     async function anahtar() {
       const c = await crypto.subtle.generateKey(EC, true, ['deriveKey']), k = kod(await crypto.subtle.exportKey('raw', c.publicKey));
@@ -125,7 +127,8 @@
         const an = await crypto.subtle.deriveKey({ name: 'ECDH', public: await crypto.subtle.importKey('raw', coz(q.get('k')), EC, false, []) }, await crypto.subtle.importKey('jwk', a.j, EC, false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
         c = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: coz(q.get('v')) }, an, coz(q.get('d'))));
       } catch (e) { return hata('Giriş tamamlanamadı. Yeniden dene.'); }
-      sil(); if (geri && $('g-google')) return ver(c);
+      sil(); const kk = $('g-kod-kutu'), ki = $('g-kod-in'); if (kk) kk.style.display = 'none'; if (ki) ki.value = '';
+      if (geri && $('g-google')) return ver(c);
       bekleyen = c; // uygulama arada kapanmış: yönetici ekranı açılınca kaldığı yerden sürer
       let n = 0; const t = setInterval(() => { const b = $('g-admin'); if (!bekleyen || ++n > 40) return clearInterval(t); if (b) { clearInterval(t); b.click(); } }, 250);
     }
@@ -133,14 +136,46 @@
     window.google.accounts = Object.assign({}, window.google.accounts, { id: {
       initialize(o) { geri = o.callback; },
       renderButton(kutu) {
+        const koyu = kutu.classList.contains('gr-go');
         const b = document.createElement('button'); b.type = 'button'; b.id = 'g-tar'; b.className = 'gr-b'; b.textContent = 'Google ile giriş yap';
-        if (!kutu.classList.contains('gr-go')) b.style.cssText = 'width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:800';
-        kutu.style.width = '100%'; kutu.replaceChildren(b); if (bekleyen) return ver(bekleyen);
+        if (!koyu) b.style.cssText = 'width:100%;padding:13px;border-radius:14px;background:#047857;color:#fff;font-weight:800';
+        const kk = document.createElement('div'); kk.id = 'g-kod-kutu';
+        kk.style.cssText = 'display:' + (aktifAnahtar() ? 'flex' : 'none') + ';flex-direction:column;gap:8px;width:100%;padding:10px;border-radius:12px;border:1px solid ' + (koyu ? 'rgba(226,185,91,.35)' : '#d6d3d1') + ';background:' + (koyu ? 'rgba(255,255,255,.06)' : '#f5f5f4') + ';color:' + (koyu ? '#f3efe4' : '#1c1917') + ';text-align:left;box-sizing:border-box';
+        const acik = document.createElement('div'); acik.style.cssText = 'font-size:12px;line-height:1.35;font-weight:600;color:' + (koyu ? '#d9d3c3' : '#44403c'); acik.textContent = 'Tarayıcı geri dönmediyse kopyaladığın kodu yapıştır:';
+        const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'g-kod-in'; inp.placeholder = 'sigaavi://giris?...'; inp.autocomplete = 'off'; inp.spellcheck = false;
+        inp.style.cssText = 'width:100%;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (koyu ? 'rgba(255,255,255,.22)' : '#a8a29e') + ';background:' + (koyu ? '#0d1510' : '#fff') + ';color:' + (koyu ? '#f3efe4' : '#1c1917') + ';font-size:13px;box-sizing:border-box';
+        const satir = document.createElement('div'); satir.style.cssText = 'display:flex;gap:8px;width:100%';
+        const yapBtn = document.createElement('button'); yapBtn.type = 'button'; yapBtn.id = 'g-kod-yap'; yapBtn.textContent = 'Panodan yapıştır';
+        yapBtn.style.cssText = 'flex:1;min-width:0;min-height:40px;padding:8px 6px;border-radius:10px;border:1px solid ' + (koyu ? 'rgba(226,185,91,.55)' : '#047857') + ';background:transparent;color:' + (koyu ? '#f3efe4' : '#065f46') + ';font-size:13px;font-weight:700';
+        const okBtn = document.createElement('button'); okBtn.type = 'button'; okBtn.id = 'g-kod-ok'; okBtn.textContent = 'Tamamla';
+        okBtn.style.cssText = 'flex:1;min-width:0;min-height:40px;padding:8px 6px;border-radius:10px;border:0;background:' + (koyu ? '#e2b95b' : '#047857') + ';color:' + (koyu ? '#1b1406' : '#fff') + ';font-size:13px;font-weight:800';
+        satir.append(yapBtn, okBtn); kk.append(acik, inp, satir);
+        const tamamla = ham => {
+          const u = adresCoz(ham);
+          if (!/^sigaavi:\/\/giris\?/.test(u)) return hata('Geçersiz giriş kodu. Tarayıcıdaki "Giriş kodunu kopyala" düğmesini kullan.');
+          let varMi = false; try { varMi = !!localStorage.getItem(GK); } catch (e) {}
+          if (!varMi) return hata('Önce "Google ile giriş yap"a dokunup girişi başlat.');
+          dondu(u);
+        };
+        okBtn.onclick = () => tamamla(inp.value);
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tamamla(inp.value); } };
+        yapBtn.onclick = async () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              const t = await navigator.clipboard.readText();
+              if (t && t.trim()) { inp.value = t.trim(); return tamamla(t); }
+            }
+          } catch (e) {}
+          inp.focus(); hata("Kutuya basılı tutup Yapıştır'a dokun.");
+        };
+        kutu.style.width = '100%'; kutu.style.flexDirection = 'column'; kutu.style.gap = '10px';
+        kutu.replaceChildren(b, kk); if (bekleyen) return ver(bekleyen);
         let a = null; b.disabled = true; const yeni = () => anahtar().then(x => { a = x; b.disabled = false; }).catch(() => hata('Bu telefonda giriş açılamıyor. Paneli tarayıcıdan aç.')); yeni();
-        b.onclick = () => { if (!a) return; try { localStorage.setItem(GK, JSON.stringify({ j: a.j, t: Date.now() })); } catch (e) {} hata(''); location.href = GIRIS + '&k=' + a.k; a = null; b.disabled = true; setTimeout(yeni, 1500); };
+        b.onclick = () => { if (!a) return; try { localStorage.setItem(GK, JSON.stringify({ j: a.j, t: Date.now() })); } catch (e) {} kk.style.display = 'flex'; hata(''); location.href = GIRIS + '&k=' + a.k; a = null; b.disabled = true; setTimeout(yeni, 1500); };
       }
     } });
     if (P.App && P.App.addListener) P.App.addListener('appUrlOpen', o => dondu(o && o.url));
+    if (P.App && P.App.getLaunchUrl) P.App.getLaunchUrl().then(o => { if (o && o.url) dondu(o.url); }).catch(() => {});
   }
 
   // Web Push koruması: yerel WebView içinde başarısız web-VAPID istemini bastır

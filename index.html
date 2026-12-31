@@ -8628,8 +8628,11 @@ html.dark #siga-panel input[type="text"],html.dark #siga-panel input:not([type="
     function menuInit() {
       const btn = document.getElementById('app-menu-btn'), pop = document.getElementById('app-menu-pop'), it = document.getElementById('app-menu-item');
       if (!btn || !pop || !it) return;
-      btn.onclick = e => { e.stopPropagation(); const open = pop.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+      const pinBottom = () => { if (it.parentNode === pop && pop.lastElementChild !== it) pop.appendChild(it); };
+      btn.onclick = e => { e.stopPropagation(); pinBottom(); const open = pop.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
       pop.onclick = e => e.stopPropagation();
+      new MutationObserver(pinBottom).observe(pop, { childList: true });
+      pinBottom();
       document.addEventListener('click', menuClose);
       document.addEventListener('keydown', e => { if (e.key === 'Escape') menuClose(); });
       const fsb = document.getElementById('app-menu-fs');

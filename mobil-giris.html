@@ -16,6 +16,13 @@
   #g{display:flex;justify-content:center;min-height:44px;color-scheme:light}
   #don{display:none;width:100%;min-height:56px;align-items:center;justify-content:center;border-radius:14px;background:#e2b95b;color:#1b1406;font-size:18px;font-weight:800;text-decoration:none}
   #don:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  #sorun{display:none;margin:14px auto 0;padding:8px 12px;border:0;background:transparent;color:#d9d3c3;font:600 14px/1.4 inherit;text-decoration:underline;cursor:pointer}
+  #sorun:focus-visible{outline:2px solid #e2b95b;outline-offset:3px;border-radius:6px}
+  #yedek{display:none;flex-direction:column;gap:10px;margin-top:16px;padding:14px;border:1px solid rgba(226,185,91,.35);border-radius:14px;background:rgba(255,255,255,.05);text-align:center}
+  #yedek p{margin:0;font-size:13px;line-height:1.45;color:#d9d3c3}
+  .yk{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;padding:10px 14px;border:1px solid rgba(226,185,91,.6);border-radius:12px;background:transparent;color:#f3efe4;font:700 15px/1.2 inherit;text-decoration:none;cursor:pointer}
+  .yk:focus-visible{outline:3px solid #e2b95b;outline-offset:2px}
+  #kod{display:none;width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:#0a110c;color:#f3efe4;font:500 13px/1.3 ui-monospace,monospace}
   #m{min-height:24px;margin:16px 0 0;font-weight:700;color:#ffb9a8}
 </style>
 </head>
@@ -24,7 +31,14 @@
   <h1 id="b">Yönetici girişi</h1>
   <p id="a">Yönetici Google hesabını seç. Sonra Sîga Avı uygulamasına döneceksin.</p>
   <div id="g"></div>
-  <a id="don" rel="noopener">Uygulamaya dön</a>
+  <a id="don">Uygulamaya dön</a>
+  <button id="sorun" type="button">Uygulamaya dönmedi mi?</button>
+  <div id="yedek">
+    <p>Tarayıcı uygulamayı açmadıysa doğrudan bağlantıyı dene ya da kodu kopyalayıp Sîga Avı'na yapıştır:</p>
+    <a id="don2" class="yk">Doğrudan uygulamayı aç</a>
+    <button id="kopya" class="yk" type="button">Giriş kodunu kopyala</button>
+    <input id="kod" type="text" readonly aria-label="Şifreli giriş kodu">
+  </div>
   <p id="m" role="status"></p>
 </main>
 <script>
@@ -39,6 +53,34 @@
   const bitir = (b, a) => { $('b').textContent = b; $('a').textContent = a; $('g').remove(); };
   if (h.has('eski')) return bitir('Uygulama açılamadı', 'Telefonundaki Sîga Avı uygulaması eski. Yeni APK dosyasını kurup yeniden dene.');
   if (!/^[\w-]{87}$/.test(k) || !(window.crypto && crypto.subtle)) return bitir('Bu sayfa uygulamadan açılır', 'Sîga Avı uygulamasında "Yönetici girişi"ne dokun.');
+  let zamanlayici = 0;
+  const acYedek = () => { clearTimeout(zamanlayici); $('yedek').style.display = 'flex'; $('sorun').style.display = 'none'; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(zamanlayici); });
+  $('don').addEventListener('click', () => {
+    clearTimeout(zamanlayici);
+    zamanlayici = setTimeout(() => { if (!document.hidden) acYedek(); }, 1200);
+  });
+  $('sorun').addEventListener('click', acYedek);
+  $('kod').addEventListener('click', () => $('kod').select());
+  $('kod').addEventListener('focus', () => $('kod').select());
+  $('kopya').addEventListener('click', async () => {
+    const deger = $('kod').value, el = $('kod'), btn = $('kopya');
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(deger); ok = true; }
+    } catch (e) {}
+    if (!ok) {
+      el.style.display = 'block'; el.focus(); el.select();
+      try { ok = document.execCommand && document.execCommand('copy'); } catch (e) {}
+    }
+    if (ok) {
+      btn.textContent = 'Kod kopyalandı ✓';
+      yaz("Kod kopyalandı. Şimdi Sîga Avı'na dönüp yapıştır.");
+    } else {
+      el.style.display = 'block'; el.focus(); el.select();
+      yaz("Aşağıdaki kodu seçip kopyala, sonra Sîga Avı'na dönüp yapıştır.");
+    }
+  });
   async function sifrele(metin) {
     const uyg = await crypto.subtle.importKey('raw', coz(k), { name: 'ECDH', namedCurve: 'P-256' }, false, []), ben = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']);
     const an = await crypto.subtle.deriveKey({ name: 'ECDH', public: uyg }, ben.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']), v = crypto.getRandomValues(new Uint8Array(12));
@@ -46,8 +88,10 @@
   }
   async function geldi(y) {
     try {
-      const d = $('don'); d.href = 'intent://giris?' + await sifrele(y.credential) + '#Intent;scheme=sigaavi;package=' + PAKET + ';S.browser_fallback_url=' + encodeURIComponent(BURASI + '?v=1&eski=1') + ';end';
-      $('b').textContent = 'Hesabın seçildi'; $('a').textContent = 'Girişi bitirmek için uygulamaya dön.'; $('g').style.display = 'none'; d.style.display = 'flex'; yaz('');
+      const sifre = await sifrele(y.credential), duz = 'sigaavi://giris?' + sifre, d = $('don');
+      d.href = 'intent://giris?' + sifre + '#Intent;scheme=sigaavi;package=' + PAKET + ';S.browser_fallback_url=' + encodeURIComponent(BURASI + '?v=1&eski=1') + ';end';
+      $('don2').href = duz; $('kod').value = duz; $('kopya').textContent = 'Giriş kodunu kopyala';
+      $('b').textContent = 'Hesabın seçildi'; $('a').textContent = 'Girişi bitirmek için uygulamaya dön.'; $('g').style.display = 'none'; d.style.display = 'flex'; $('sorun').style.display = 'inline-block'; yaz('');
     } catch (e) { yaz('Giriş uygulamaya aktarılamadı. Uygulamadan yeniden dene.'); }
   }
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;

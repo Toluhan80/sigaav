@@ -712,6 +712,17 @@ async function open(ctx) { const p = await ctx.newPage(); p.errs = []; p.on('pag
     await p.evaluate(u => window.__din.appUrlOpen({ url: u }), url); await p.waitForTimeout(400); const y1 = await p.evaluate(() => document.getElementById('g-err').textContent);
     await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('siga_mobil_giris')); a.t -= 11 * 60e3; localStorage.setItem('siga_mobil_giris', JSON.stringify(a)); }); await p.evaluate(u => window.__din.appUrlOpen({ url: u }), url); await p.waitForTimeout(300);
     ok('yabancı ya da süresi geçmiş dönüş kabul edilmez', /tamamlanamadı/.test(y1) && /süresi doldu/.test(await p.evaluate(() => document.getElementById('g-err').textContent)) && !giden.length, y1);
+    // yedek yol: tarayıcı geri dönmezse kopyalanan şifreli kod uygulamaya yapıştırılarak giriş tamamlanır
+    yonetici = true; giden.length = 0; await p.click('#g-back'); await p.click('#g-admin'); await p.waitForSelector('#g-tar:not([disabled])'); await p.click('#g-tar'); await p.waitForTimeout(400);
+    await g.goto('about:blank'); await g.goto(adres); await g.click('#gs'); await g.waitForSelector('#don', { state: 'visible' }); await g.click('#sorun'); await g.waitForSelector('#yedek', { state: 'visible' });
+    const yedek = await g.evaluate(() => ({ d2: document.getElementById('don2').getAttribute('href'), kod: document.getElementById('kod').value }));
+    const yedekRe = /^sigaavi:\/\/giris\?k=[\w-]{87}&v=[\w-]{16}&d=[\w-]+$/;
+    ok('giriş sayfası: yedek doğrudan bağlantı ve şifreli kod hazırlar', yedekRe.test(yedek.d2) && yedek.d2 === yedek.kod && !/BELGE/.test(yedek.kod), JSON.stringify(yedek));
+    const kutuAcik = await p.evaluate(() => getComputedStyle(document.getElementById('g-kod-kutu')).display !== 'none');
+    await p.fill('#g-kod-in', 'gecersiz-kod'); await p.click('#g-kod-ok'); await p.waitForTimeout(200);
+    const gecersizErr = await p.evaluate(() => document.getElementById('g-err').textContent);
+    await p.fill('#g-kod-in', yedek.kod); await p.click('#g-kod-ok'); await p.waitForFunction(() => sessionStorage.getItem('siga_role') === 'admin', null, { timeout: 8000 }).catch(() => {});
+    ok('yapıştırılan şifreli kodla yönetici girişi tamamlanır', kutuAcik && /Geçersiz/.test(gecersizErr) && await p.evaluate(() => sessionStorage.getItem('siga_role') === 'admin' && !!document.getElementById('siga-panel') && localStorage.getItem('siga_mobil_giris') === null) && giden[0] === 'id_token=BELGE.abc.ç&providerId=google.com', gecersizErr + '|' + giden.join());
     await g.goto('about:blank'); await g.goto('https://toluhan80.github.io/sigaav/mobil-giris.html'); ok('giriş sayfası uygulamasız açılırsa yönlendirir', await g.evaluate(() => /uygulamadan açılır/.test(document.body.innerText) && !document.getElementById('g')));
     ok('APK girişi: hata yok', !er.length, er.join('|')); await t.close(); await c.close(); }
   console.log('Sınıf onayı');
