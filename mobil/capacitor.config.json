@@ -11,14 +11,12 @@
       "identitytoolkit.googleapis.com",
       "securetoken.googleapis.com",
       "accounts.google.com",
-      "toluhan80.github.io",
       "*.peerjs.com"
     ]
   },
   "android": {
     "backgroundColor": "#101a13",
-    "allowMixedContent": false,
-    "webContentsDebuggingEnabled": true
+    "allowMixedContent": false
   },
   "plugins": {
     "SplashScreen": {

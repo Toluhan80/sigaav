@@ -102,7 +102,7 @@
     P.App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return;
       durumCubugu();
-      try { if (window.audioCtx && window.audioCtx.state === 'suspended') window.audioCtx.resume().catch(() => {}); } catch (e) {}
+      try { if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); } catch (e) {}
       try { if (window.__backup && window.__backup.cloudSync) window.__backup.cloudSync(false); } catch (e) {}
     });
   }
