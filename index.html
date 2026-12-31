@@ -13548,9 +13548,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2026.12.31-6';
+    const APP_VERSION = '2026.12.31-7';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2026.12.31-7', d: '2026-12-31', t: 'Daha sade cevap ekranı', items: ['🧹 Doğru cevaptan sonra çıkan kedi kaldırıldı'] },
       { v: '2026.12.31-6', d: '2026-12-31', t: 'Işık huzmeleri', items: ['☀️ "Yüksek" ve "Çok yüksek" grafikte dünyalara ışık huzmeleri, fener parıltısı ve daha canlı renkler geldi'] },
       { v: '2026.12.31-5', d: '2026-12-31', t: 'Harita onarımı', items: ['🛠️ Uygulamaya geri dönünce harita kararırsa artık kendiliğinden yerine geliyor', '⚡ Dünyalar arasında gezerken telefonun belleği daha az doluyor'] },
       { v: '2026.12.31-4', d: '2026-12-31', t: 'Akıcılık onarımı', items: ['🔋 "Yüksek" grafikte zorlanan telefonlar daha az ısınsın diye kare hızı kendini ayarlıyor', '🛠️ Yolculuk\'tan çıkarken düğmeler haritayla birlikte kayıyor'] },
@@ -21092,7 +21093,7 @@ for (const [t, o, z, h] of [['arena', ARENA, 5, 1], ['saha', SAHA, 6, 2], ['mure
     const DORT = {
       arena: { lncS: 'madalya', lncG: 'kupa', yol: 'bilet', muh: 'madalya', tablo: 'rozet', gramer: 'cekirdek', yeni: 'kupa', mkt: ['usta', 25, [0, 1]], cark: 'kilickalkan', hizli: 'yildirim', kacis: 'kronometre', st: ['maskot', 19, [0, 2]], gm: ['nobetci', 19, [0, 2, 3]], alt: ['maskot', 'dron'], dogru: ['maskot', 19, [2]], yanlis: ['dron', 17, [1]] },
       saha: { lncS: 'taktik', lncG: 'sampkupa', yol: 'krampon', muh: 'sampkupa', tablo: 'taktik', gramer: 'duduk', yeni: 'forma', mkt: ['malzemeci', 25, [0, 1, 2]], cark: 'top', hizli: 'kale', kacis: 'yesil', st: ['futbolcu', 19, [0, 2]], gm: ['hakem', 18, [0, 1, 2]], alt: ['futbolcu', 'hakem'], dogru: ['hakem', 18, [1, 2]], yanlis: ['direktor', 25, [1]] },
-      murekkep: { lncS: 'rahle', lncG: 'kandil', yol: 'usturlap', muh: 'kitap', tablo: 'hokka', gramer: 'rahle', yeni: 'gul', mkt: ['hattat', 26, [0, 1, 2]], cark: ['kedi', 20, [0, 1]], hizli: 'kandil', kacis: 'hilal', st: ['katip', 21, [0, 1]], gm: ['usturlaphalka', 23, [0, 1]], alt: ['hattat', 'kedi'], dogru: ['kedi', 20, [1]], yanlis: ['katip', 21, [2]] },
+      murekkep: { lncS: 'rahle', lncG: 'kandil', yol: 'usturlap', muh: 'kitap', tablo: 'hokka', gramer: 'rahle', yeni: 'gul', mkt: ['hattat', 26, [0, 1, 2]], hizli: 'kandil', kacis: 'hilal', st: ['katip', 21, [0, 1]], gm: ['usturlaphalka', 23, [0, 1]], alt: ['hattat', 'katip'], yanlis: ['katip', 21, [2]] },
       kervan: { lncS: 'harita', lncG: 'can', yol: 'pusula', muh: 'fener', tablo: 'kumas', gramer: 'harita', yeni: 'hurma', mkt: ['tuccar', 26, [0, 1, 2]], cark: 'can', hizli: 'matara', kacis: 'anahtar', st: ['rehber', 19, [0, 2]], gm: ['sahin', 25, [0, 1]], alt: ['rehber', 'tuccar'], dogru: ['tuccar', 26, [2]], yanlis: ['rehber', 19, [2]] }
     };
     for (const u in DORT) { const D = DORT[u], ad = v => u + '.' + (Array.isArray(v) ? v[0] : v), kt = v => Array.isArray(v) ? v[1] : 0, ha = v => Array.isArray(v) ? v[2] : [0], L = YERLER[u] = [];
@@ -21100,7 +21101,7 @@ for (const [t, o, z, h] of [['arena', ARENA, 5, 1], ['saha', SAHA, 6, 2], ['mure
       L.push({ s: '#hm2-st', f: ad(D.st), css: 'right:8px;bottom:0', w: 108, z: 1, y: -.2, a: ha(D.st), kt: kt(D.st), ustu: '#hm2-go' }, { s: '#hm2-gm', f: ad(D.gm), css: u === 'kervan' ? 'right:10px;top:3px' : 'right:8px;top:2px', w: u === 'kervan' ? 124 : 92, z: u === 'kervan' ? 0 : 1, y: u === 'kervan' ? -1.2 : -.25, a: ha(D.gm), kt: kt(D.gm) },
         { s: '#lnc-ov', f: u + '.' + D.alt[0], css: 'left:5%;bottom:0', dip: 8, alt: 1, max: 164, z: 1, y: .35, a: [0, 1] }, { s: '#lnc-ov', f: u + '.' + D.alt[1], css: 'right:7%;bottom:0', dip: 8, alt: 1, max: 140, z: 1, y: -.4, a: [0, 1] },
         { s: '#yol-ov .yl-node.cur', f: ad(D.st), w: u === 'kervan' ? 92 : 66, z: 1, y: -.3, a: ha(D.st), kt: kt(D.st), yan: 1 },
-        { s: '#feedback-box', f: e => dogruMu(e) ? ad(D.dogru) : '', css: 'right:4px;bottom:0', w: 84, z: 1, y: -.2, a: ha(D.dogru), kt: kt(D.dogru), dip: 3 }, { s: '#single-score-bar', f: () => yanlisMi() ? ad(D.yanlis) : '', css: 'right:6px;bottom:0', w: 58, z: 1, y: -.2, a: ha(D.yanlis), kt: kt(D.yanlis), dip: 2, sig: '#result-card' }); }
+        { s: '#feedback-box', f: e => D.dogru && dogruMu(e) ? ad(D.dogru) : '', css: 'right:4px;bottom:0', w: 84, z: 1, y: -.2, a: ha(D.dogru), kt: kt(D.dogru), dip: 3 }, { s: '#single-score-bar', f: () => yanlisMi() ? ad(D.yanlis) : '', css: 'right:6px;bottom:0', w: 58, z: 1, y: -.2, a: ha(D.yanlis), kt: kt(D.yanlis), dip: 2, sig: '#result-card' }); }
     const RENK = { blok: ['#CDBE9A', '#A89873'], arena: ['#2A2A4E', '#1C1B38'], saha: ['#B9C2BE', '#6C4A2C'], murekkep: ['#6B3F22', '#4A2812'], kervan: ['#D9AB68', '#B9803F'] };
     let M = null, isci = null, kapali = false, raf = 0, sira = 0, son = 0, kay = 0, ort = 0, say = 0, kad = navigator.deviceMemory && navigator.deviceMemory <= 2 ? 2 : 0; const veri = {}, F = new Set(), bekle = [];
     const ui = () => { const d = document.documentElement; return d.dataset.ui || (d.classList.contains('kv') ? 'kervan' : ''); }, sabit = () => document.documentElement.classList.contains('anim-calm') || !!(window.__kvLv && window.__kvLv() !== 'Tam') || kad > 1;
@@ -21324,27 +21325,27 @@ html.sade-ana #welcome-screen{visibility:hidden}
 html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
-<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.31-6">
-<link rel="stylesheet" href="dunya/menu.css?v=2026.12.31-6">
-<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.31-6">
-<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.31-6">
-<link rel="stylesheet" href="dunya/giris.css?v=2026.12.31-6">
+<link rel="stylesheet" href="dunya/dunya.css?v=2026.12.31-7">
+<link rel="stylesheet" href="dunya/menu.css?v=2026.12.31-7">
+<link rel="stylesheet" href="dunya/uyum.css?v=2026.12.31-7">
+<link rel="stylesheet" href="dunya/kitap.css?v=2026.12.31-7">
+<link rel="stylesheet" href="dunya/giris.css?v=2026.12.31-7">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
-<script src="dunya/giris.js?v=2026.12.31-6"></script>
-<script src="dunya/sahne.js?v=2026.12.31-6"></script>
-<script src="dunya/kusam.js?v=2026.12.31-6"></script>
-<script src="dunya/dunya.js?v=2026.12.31-6"></script>
-<script src="dunya/kovala.js?v=2026.12.31-6"></script>
-<script src="dunya/fetih.js?v=2026.12.31-6"></script>
-<script src="dunya/menu.js?v=2026.12.31-6"></script>
-<script src="dunya/uyum.js?v=2026.12.31-6"></script>
-<script src="dunya/calis.js?v=2026.12.31-6"></script>
-<script src="dunya/canli.js?v=2026.12.31-6"></script>
-<script src="dunya/yonetim.js?v=2026.12.31-6"></script>
-<script src="dunya/kitap.js?v=2026.12.31-6"></script>
-<script src="dunya/kkitap.js?v=2026.12.31-6"></script>
-<script src="dunya/gunluk.js?v=2026.12.31-6"></script>
-<!--AKICI--><script src="dunya/akici.js?v=2026.12.31-6"></script><!--/AKICI-->
+<script src="dunya/giris.js?v=2026.12.31-7"></script>
+<script src="dunya/sahne.js?v=2026.12.31-7"></script>
+<script src="dunya/kusam.js?v=2026.12.31-7"></script>
+<script src="dunya/dunya.js?v=2026.12.31-7"></script>
+<script src="dunya/kovala.js?v=2026.12.31-7"></script>
+<script src="dunya/fetih.js?v=2026.12.31-7"></script>
+<script src="dunya/menu.js?v=2026.12.31-7"></script>
+<script src="dunya/uyum.js?v=2026.12.31-7"></script>
+<script src="dunya/calis.js?v=2026.12.31-7"></script>
+<script src="dunya/canli.js?v=2026.12.31-7"></script>
+<script src="dunya/yonetim.js?v=2026.12.31-7"></script>
+<script src="dunya/kitap.js?v=2026.12.31-7"></script>
+<script src="dunya/kkitap.js?v=2026.12.31-7"></script>
+<script src="dunya/gunluk.js?v=2026.12.31-7"></script>
+<!--AKICI--><script src="dunya/akici.js?v=2026.12.31-7"></script><!--/AKICI-->
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;
