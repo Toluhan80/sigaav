@@ -95,9 +95,13 @@
 
     // Uygulama arka plandan dönünce tam ekranı, sesi, bulut eşitlemesini ve APK sürümünü tazele
     P.App.addListener('appStateChange', ({ isActive }) => {
-      if (!isActive) return;
+      if (!isActive) {
+        try { if (window.__ses && window.__ses.duraklat) window.__ses.duraklat(); } catch (e) {}
+        return;
+      }
       durumCubugu();
       try { if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); } catch (e) {}
+      try { if (window.__ses && window.__ses.surdur) window.__ses.surdur(); } catch (e) {}
       try { if (window.__backup && window.__backup.cloudSync) window.__backup.cloudSync(false); } catch (e) {}
       surumDenetle(false);
     });

@@ -89,6 +89,28 @@ const ok = (name, cond, extra) => {
     ok('WebGL2 sahne çalışıyor', info1.webgl);
     ok('dünya arayüzü açık', info1.dunya);
     ok('Service Worker mobil pakette devre dışı', info1.swCount === 0, 'swCount=' + info1.swCount);
+    const sesInfo = await p1.evaluate(() => {
+      const s = window.__ses;
+      if (!s) return { ok: false };
+      const btn = document.getElementById('app-menu-music');
+      const pop = document.getElementById('app-menu-pop');
+      const before = s.muzikAcik;
+      if (btn) btn.click();
+      const after = s.muzikAcik;
+      const saved = localStorage.getItem('siga_music_v1');
+      s.muzikDegistir(true);
+      s.efekt('correct'); s.efekt('wrong'); s.efekt('sandik'); s.efekt('seviye'); s.efekt('para');
+      s.duraklat(); s.surdur();
+      return {
+        ok: true,
+        dunyaSayisi: s.dunyalari.length,
+        hasBtn: !!btn,
+        toggled: before === true && after === false && saved === '0',
+        lastId: pop && pop.lastElementChild ? pop.lastElementChild.id : ''
+      };
+    });
+    ok('ses/müzik motoru yüklü (7 dünya) ve menü düğmesi çalışır', sesInfo.ok && sesInfo.dunyaSayisi === 7 && sesInfo.hasBtn && sesInfo.toggled && errs1.length === 0, JSON.stringify(sesInfo) + ' ' + (errs1[0] || ''));
+    ok('menüde Çıkış yap en altta kalır', sesInfo.lastId === 'app-menu-item', sesInfo.lastId);
     await ctx1.close();
 
     console.log('2) Öğrenci kodu ile buluttan geri yükleme (sahte Firestore)');
