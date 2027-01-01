@@ -2,7 +2,7 @@
 (function () {
   const KEY = 'siga_grafik_v1', R = document.documentElement, AD = ['Düşük', 'Orta', 'Yüksek', 'Çok yüksek'];
   // cs: sahnenin çözünürlük tavanı, ara: iki çizim arası ms, tz: tanecik oranı, ts: tanecik tuvali, ks: Büyük Kaçış tuvali, kf: konfeti oranı
-  const V = [{ cs: .75, ara: 46, tz: 0, ts: 1, ks: 1, kf: .35 }, { cs: 1.1, ara: 28, tz: .45, ts: 1, ks: 1, kf: .7 }, { cs: 1.75, ara: 16, tz: 1, ts: 1, ks: 1.5, kf: 1 }, { cs: 3, ara: 14, tz: 1.8, ts: 2, ks: 3, kf: 1.6 }];
+  const V = [{ cs: 1, ara: 46, tz: 0, ts: 1, ks: 1, kf: .35 }, { cs: 1.4, ara: 28, tz: .45, ts: 1, ks: 1, kf: .7 }, { cs: 1.75, ara: 16, tz: 1, ts: 1, ks: 1.5, kf: 1 }, { cs: 3, ara: 14, tz: 1.8, ts: 2, ks: 3, kf: 1.6 }];
   let k = 2, secili = false; try { const s = localStorage.getItem(KEY); if (s !== null && V[+s]) { k = +s; secili = true; } } catch (e) {} if (!secili && navigator.deviceMemory && navigator.deviceMemory <= 4) k = 1;
   const uygula = () => { for (let i = 0; i < 4; i++) R.classList.toggle('gk-' + i, i === k); window.__gk = secili ? k : null; if (window.__kvKarar) window.__kvKarar(); };
   const svg = (w, h, s) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${s}</svg>`) + '")';
