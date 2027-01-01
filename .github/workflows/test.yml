@@ -1,8 +1,11 @@
 name: Testler
-# test/ ile başlayan dala gönderilince bütün testler 4 makineye bölünüp aynı anda çalışır.
+# main veya test/ dalına gönderilince ve main PR'larında bütün testler 8 parçaya bölünüp aynı anda çalışır.
 on:
   push:
-    branches: ['test/**']
+    branches: ['main', 'test/**']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
