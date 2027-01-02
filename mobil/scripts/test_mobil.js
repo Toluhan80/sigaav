@@ -19,6 +19,7 @@ const MIME = {
   '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.pdf': 'application/pdf',
+  '.mp3': 'audio/mpeg',
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json'
 };

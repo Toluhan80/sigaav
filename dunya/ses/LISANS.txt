@@ -1,0 +1,16 @@
+Sîga Avı — Dünya Ortam Müzikleri Lisans ve Atıf Bilgisi
+========================================================
+
+Aşağıdaki 7 dünya ortam müziği Kevin MacLeod (incompetech.com) tarafından bestelenmiştir
+ve Creative Commons Attribution 4.0 (CC BY 4.0) lisansı ile kullanılmaktadır:
+https://creativecommons.org/licenses/by/4.0/
+
+- kok.mp3     (Orman)     : "Suonatore di Liuto" — Kevin MacLeod (incompetech.com)
+- kale.mp3    (Kale)      : "Lord of the Land" — Kevin MacLeod (incompetech.com)
+- rasat.mp3   (Rasathane) : "Floating Cities" — Kevin MacLeod (incompetech.com)
+- endulus.mp3 (Endülüs)   : "Desert City" — Kevin MacLeod (incompetech.com)
+- kalyon.mp3  (Kalyon)    : "Master of the Feast" — Kevin MacLeod (incompetech.com)
+- sefer.mp3   (Sefer)     : "Drums of the Deep" — Kevin MacLeod (incompetech.com)
+- bozkir.mp3  (Bozkır)    : "Eastern Thought" — Kevin MacLeod (incompetech.com)
+
+Değişiklik: Mobil paket boyutu ve kesintisiz döngü için 60 sn kırpma, ses dengeleme ve 64 kbps MP3 sıkıştırma uygulanmıştır.

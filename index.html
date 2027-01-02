@@ -13631,9 +13631,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2027.01.01-3';
+    const APP_VERSION = '2027.01.02-1';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2027.01.02-1', d: '2027-01-02', t: 'Gerçekçi dünya müzikleri', items: ['🎼 7 dünya için gerçek stüdyo kaydı enstrümantal oyun müzikleri eklendi; dünya değişince yumuşak geçiş yapar'] },
       { v: '2027.01.01-3', d: '2027-01-01', t: 'Ortam müziği ve yeni ses efektleri', items: ['🎵 7 dünyaya özel çevrimdışı ortam müziği ve ambiyans eklendi (⋮ menüsünden ayrı açılıp kapatılır)', '🔊 Doğru, yanlış, sandık, ödül ve menü ses efektleri yenilendi; ses tercihi artık kaydediliyor'] },
       { v: '2027.01.01-2', d: '2027-01-01', t: 'Yenilenen kahramanlar ve avatarlar', items: ['🎨 7 kahraman portresi ve 12 avatar yüksek kaliteyle yenilendi'] },
       { v: '2027.01.01-1', d: '2027-01-01', t: 'Daha net görüntü, daha iyi tekrar', items: ['🖥️ "Düşük" ve "Orta" grafik ayarlarında görüntü daha net', '🧠 İlk kez doğru bildiğin sîga birkaç gün sonra bir kez daha sorulur', '🕌 15 yeni ayet ve hadis sorusu: kâtebe, kâtele, ezhebe, semmea'] },
@@ -21484,7 +21485,7 @@ html.sade-ana body{overflow:hidden}
 <script src="dunya/kkitap.js?v=2027.01.01-1"></script>
 <script src="dunya/gunluk.js?v=2027.01.01-1"></script>
 <!--AKICI--><script src="dunya/akici.js?v=2027.01.01-1"></script><!--/AKICI-->
-<script src="dunya/ses.js?v=2027.01.01-3"></script>
+<script src="dunya/ses.js?v=2027.01.02-1"></script>
 <script id="sade-js">/* Ana ekranı dünyalara, alt barı beş bölüme bağlar; ekranlar uygulamanın kendisinindir. */
 (function () {
   const $ = i => document.getElementById(i), kok = document.documentElement, tik = s => { const e = document.querySelector(s); if (e) e.click(); }, D = () => window.__dunya, M = () => window.__menu;
