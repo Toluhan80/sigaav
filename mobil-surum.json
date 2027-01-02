@@ -1,6 +1,6 @@
 {
-  "version": "2027.01.02-2",
-  "versionCode": 15,
+  "version": "2027.01.02-3",
+  "versionCode": 16,
   "apkUrl": "https://drive.google.com/file/d/1TTiaPljEEQp1D80NeZNpXcyWPAz_Jts3/view?usp=drivesdk",
-  "notes": "Market sekmesindeki kasma giderildi, sekme ve eşya önizlemeleri hızlandırıldı"
+  "notes": "Profil, Yolculuk, Oyun, Çalışma, Rütbe ve Görüş sekmelerindeki geçiş kasmaları giderildi"
 }

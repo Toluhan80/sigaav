@@ -20,11 +20,11 @@ html.dun.dun-sahne{background:#0b0d10!important}html.dun.dun-sahne body{backgrou
 #dun *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}#dun button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;border-radius:0;box-shadow:none}#dun button:focus-visible{outline:3px solid var(--d-v);outline-offset:2px}
 #dun h2,#dun p{margin:0}#dun .d-baslik{font-family:DAmiri,Amiri,serif;font-weight:700}
 #d-toz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
-#dun .d-ek{position:absolute;inset:0;max-width:520px;margin:auto;opacity:0;visibility:hidden;overflow:clip;transition:opacity .35s,visibility .35s}#dun .d-ek.on{opacity:1;visibility:visible}
+#dun .d-ek{position:absolute;inset:0;max-width:520px;margin:auto;opacity:0;visibility:hidden;overflow:clip;transition:opacity .15s,visibility .15s}#dun .d-ek.on{opacity:1;visibility:visible}#dun .d-ek:not(.on),#dun .d-ek:not(.on) *,#dun .d-ek:not(.on) *::before{animation-play-state:paused!important}
 #dun .d-cam{background:var(--d-p);border:1px solid var(--d-k);box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
-.d-cer{border:solid transparent!important;border-width:var(--c,20px)!important;border-image:var(--d-pan) 56 fill/var(--c,20px)/3px stretch!important;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
-.d-btn{border:solid transparent!important;border-width:14px 18px!important;border-image:var(--d-dug) 48 54 fill/18px 20px/4px stretch!important;color:var(--d-bf)!important;font-weight:800!important;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));transition:transform .12s,filter .12s;background:none!important;box-shadow:none!important}
-.d-btn:active{transform:translateY(3px) scale(.985);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)) brightness(.92)}
+.d-cer{border:solid transparent!important;border-width:var(--c,20px)!important;border-image:var(--d-pan) 56 fill/var(--c,20px)/3px stretch!important;contain:layout style paint}
+.d-btn{border:solid transparent!important;border-width:14px 18px!important;border-image:var(--d-dug) 48 54 fill/18px 20px/4px stretch!important;color:var(--d-bf)!important;font-weight:800!important;transition:transform .12s;background:none!important;box-shadow:none!important}
+.d-btn:active{transform:translateY(3px) scale(.985);filter:brightness(.92)}
 #dun .d-para{display:flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 9px!important;border-radius:20px!important;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
 #dun .d-para i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0a02c 60%,#8a5a10);box-shadow:inset 0 0 0 2px rgba(110,66,0,.45)}
 /* profil */
@@ -41,8 +41,8 @@ html.dun.dun-sahne{background:#0b0d10!important}html.dun.dun-sahne body{backgrou
 #dun .d-cub{height:9px;margin:9px 0 7px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}#dun .d-cub i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--d-b),var(--d-v))}
 #dun .d-kun small{display:block;font-size:13px;font-weight:600;line-height:1.3;color:var(--d-s)}
 #dun .d-lev{flex:none;position:relative;--c:19px}#dun .d-say{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:8px;text-align:center}#dun .d-say div+div{border-left:1px solid var(--d-k)}#dun .d-say b{display:block;font-size:20px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}#dun .d-say span{font-size:13px;font-weight:600;color:var(--d-s)}
-#dun .d-roz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 5px}#dun .d-roz button{aspect-ratio:1;border-radius:50%;background:url(img/madalya-demir.webp) center/100%;display:grid;place-items:center;font-size:clamp(15px,4.6vw,21px);line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}#dun .d-roz button span{filter:grayscale(1) brightness(.75);opacity:.55}
-#dun .d-roz .al{background-image:url(img/madalya-altin.webp);filter:drop-shadow(0 0 7px rgba(255,190,80,.55))}#dun .d-roz .al span{filter:drop-shadow(0 1px 1px rgba(60,30,0,.6));opacity:1}
+#dun .d-roz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 5px}#dun .d-roz button{aspect-ratio:1;border-radius:50%;background:url(img/madalya-demir.webp) center/100%;display:grid;place-items:center;font-size:clamp(15px,4.6vw,21px);line-height:1}#dun .d-roz button span{filter:grayscale(1) brightness(.75);opacity:.55}
+#dun .d-roz .al{background-image:url(img/madalya-altin.webp);box-shadow:0 0 7px rgba(255,190,80,.55)}#dun .d-roz .al span{filter:none;opacity:1}
 #dun .d-uc{flex:none;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#dun .d-uc button{--c:13px;height:clamp(58px,10vh,76px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap}#dun .d-uc svg{width:22px;height:22px;flex:none;color:var(--d-v)}
 #dun svg.d-iz,#aa-nav svg.d-iz{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:379px){#dun .d-uc button{--c:9px;font-size:12.5px}#dun .d-uc{gap:6px}#dun .d-kun{--c:15px}}

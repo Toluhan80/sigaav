@@ -140,7 +140,7 @@
   }
   function ac(ad) {
     if (D().geri) D().geri();
-    kapat(true); if (ad === 'calis' && window.__kk && window.__kk.ac(1)) return durum(); if (ad === 'gorus') return yedek.fb(); simdi = ad; sec = ''; if (ad === 'market') { if (!M()) { simdi = ''; return; } if (window.__featOff && window.__featOff('mkt')) { simdi = ''; return showToast('🔒 Market şu an öğretmen tarafından kapalı.'); } syf = 0; M().settle(true); }
+    kapat(true); if (ad === 'calis' && window.__kk && window.__kk.ac(1)) return durum(); if (ad === 'gorus') { yedek.fb(); return durum(); } simdi = ad; sec = ''; if (ad === 'market') { if (!M()) { simdi = ''; return; } if (window.__featOff && window.__featOff('mkt')) { simdi = ''; return showToast('🔒 Market şu an öğretmen tarafından kapalı.'); } syf = 0; M().settle(true); }
     if (ad === 'sira') { sira = 'w'; golgeAc(() => yedek.lb('w')); } if (ad === 'rutbe') rut = 'r'; if (ad === 'fikir') { fik = 'k'; golgeAc(() => yedek.kt()); }
     kap.classList.add('on'); ciz(); durum();
   }

@@ -125,14 +125,14 @@
       if (k.i === 3) { await uc({ ...bakis('prof'), dk: 1 }, 1600); if (gec()) return; await Promise.all([yak(5, 1400), yak(4, 1400)]); if (gec()) return; patla(.2); await bekle(700); if (gec()) return; } else yak(biten, 900, .3);
       await Promise.all([uc(bakis('yol'), 1400), yuru(k.i, biten)]); return;
     }
-    fiil = f != null ? f : k ? k.f : n ? F.indexOf(n.v) : F.length - 1; if (fiil < 0) fiil = 0; biten = bitenSay(p, fiil); yuruyor = false; isikKur(); cizYol(); uc(bakis('yol'));
+    fiil = f != null ? f : k ? k.f : n ? F.indexOf(n.v) : F.length - 1; if (fiil < 0) fiil = 0; biten = bitenSay(p, fiil); yuruyor = false; isikKur(); cizYol(); uc(bakis('yol'), 320);
   }
   window.addEventListener('siga:yol', e => { const d = e.detail || {}; if (!d.first) return; const f = fiiller().indexOf(d.verb), i = dugum(f).findIndex(n => n.id === d.id); if (f >= 0 && i >= 0) kutlama = { f, i }; });
   function fiilGec(y) { if (yuruyor) return; fiil = Math.max(0, Math.min(fiiller().length - 1, fiil + y)); biten = bitenSay(ilerleme(), fiil); isikKur(); cizYol(); }
 
   // --- ekranlar
   function goster() { kutu.querySelectorAll('.d-ek').forEach(x => x.classList.toggle('on', x.id === 'd-' + ekran)); if (window.__sade) window.__sade.yenile(); }
-  function git(e, hiz) { if (e === 'yol') return yolAc(); if (e !== 'kah') geri(); else kilitler(); if (e === 'prof') cizProf(); ekran = e; goster(); uc(bakis(e), hiz); }
+  function git(e, hiz) { if (e === 'yol') return yolAc(); if (e !== 'kah') geri(); else kilitler(); if (e === 'prof') cizProf(); ekran = e; goster(); uc(bakis(e), hiz === undefined ? 320 : hiz); }
   // kahraman: profildeki portrenin boydan hali; yana kaydırınca sıradaki gelir
   let tut = null;
 
@@ -232,7 +232,7 @@
   // --- döngü: yalnız sahne görünürken çizer, soru ekranında yavaşlar, ağır telefonda çözünürlüğü düşürür
   let sonT = 0, ort = 16, say = 0, agir = 0, tekrar = 0, sonDur = '', sonYakin = false, durEl = null, kutuSol = 0;
   // örtülü sahne: soru ya da menü arkasındaki karartılmış dünya, geçiş bittikten sonra saniyede bir çizilir
-  let ortuT = 0, ortuIm = ''; const ortulu = () => !!document.querySelector('#siga-gate.gr') || R.classList.contains('dmn-on') || !!acikEk('quiz-screen');
+  let ortuT = 0, ortuIm = ''; const durgunOrtuMu = () => /(^| )(dmn|cal|kk|ktp)-on( |$)/.test(R.className), ortulu = () => !!document.querySelector('#siga-gate.gr') || durgunOrtuMu() || !!acikEk('quiz-screen');
   let kare = 0; const calisir = () => acik && tema && !document.hidden && R.classList.contains('dun-sahne'), uyan = () => { if (!kare && calisir()) kare = requestAnimationFrame(dongu); };   // sahne kapalıyken döngü durur
   document.addEventListener('visibilitychange', uyan);
   function dongu(n) {
@@ -245,8 +245,9 @@
         if (yk !== sonYakin) { sonYakin = yk; durEl.classList.toggle('yakin', yk); }
       }
     }
-    if (ortulu()) { const im = [tema, W0, H0, Q, G.k].join(); if (!ortuT || im !== ortuIm) { ortuT = n; ortuIm = im; sonT = 0; } else if (R.classList.contains('dmn-on') || (n - ortuT > 1500 && ara < 1000)) return; } else ortuT = 0;
-    if (ara < (evde ? agir ? 30 : G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && R.classList.contains('dmn-on') && sonT && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
+    const durgunOrtu = durgunOrtuMu();
+    if (ortulu()) { const im = [tema, W0, H0, Q, G.k, durgunOrtu].join(); if (!ortuT || im !== ortuIm) { ortuT = n; ortuIm = im; sonT = 0; } else if (durgunOrtu || (n - ortuT > 1500 && ara < 1000)) return; } else ortuT = 0;
+    if (ara < (evde ? agir ? 30 : G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && durgunOrtu && sonT && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
     if (evde && ara < 400 && !ortulu()) { ort += (ara - ort) * .05; if (++say > 90 && ort > (agir || G.k !== 2 ? 46 : 27)) { if (!G.secili && Q > .8) { Q *= .75; say = 0; ort = agir ? 33 : G.v.ara; S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); } else if (G.k === 2 && !agir) { agir = n; say = 0; ort = 33; } } if (agir && tekrar < 2 && n - agir > 20000) { agir = 0; tekrar++; say = 0; ort = G.v.ara; } }   // 'Yüksek'te 60 kare tutmuyorsa otomatik ayarda çözünürlük düşer, yine yetmezse 30 kareye inilir: telefon ısınmasın. Geçici takılma olabilir diye 20 sn sonra, en çok iki kez, 60 yeniden denenir
   }
 
