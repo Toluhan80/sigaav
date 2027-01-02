@@ -13631,9 +13631,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2027.01.02-1';
+    const APP_VERSION = '2027.01.02-2';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2027.01.02-2', d: '2027-01-02', t: 'Market hızlandırma', items: ['⚡ Market sekmesindeki kasma giderildi: sekme geçişleri, eşya önizlemeleri ve arka plan çizimi çok daha akıcı'] },
       { v: '2027.01.02-1', d: '2027-01-02', t: 'Gerçekçi dünya müzikleri', items: ['🎼 7 dünya için gerçek stüdyo kaydı enstrümantal oyun müzikleri eklendi; dünya değişince yumuşak geçiş yapar'] },
       { v: '2027.01.01-3', d: '2027-01-01', t: 'Ortam müziği ve yeni ses efektleri', items: ['🎵 7 dünyaya özel çevrimdışı ortam müziği ve ambiyans eklendi (⋮ menüsünden ayrı açılıp kapatılır)', '🔊 Doğru, yanlış, sandık, ödül ve menü ses efektleri yenilendi; ses tercihi artık kaydediliyor'] },
       { v: '2027.01.01-2', d: '2027-01-01', t: 'Yenilenen kahramanlar ve avatarlar', items: ['🎨 7 kahraman portresi ve 12 avatar yüksek kaliteyle yenilendi'] },
@@ -21465,18 +21466,18 @@ html.sade-ana body{overflow:hidden}
 #siga-upd,#home-due-btn,#home-weak-pill,#daily-goal,#dg-edit,#prog-weak-cta,#home-search{display:none!important}
 </style>
 <link rel="stylesheet" href="dunya/dunya.css?v=2027.01.01-1">
-<link rel="stylesheet" href="dunya/menu.css?v=2027.01.01-1">
+<link rel="stylesheet" href="dunya/menu.css?v=2027.01.02-2">
 <link rel="stylesheet" href="dunya/uyum.css?v=2027.01.01-1">
 <link rel="stylesheet" href="dunya/kitap.css?v=2027.01.01-1">
 <link rel="stylesheet" href="dunya/giris.css?v=2027.01.01-1">
 <canvas id="d-sahne" aria-hidden="true"></canvas>
 <script src="dunya/giris.js?v=2027.01.01-1"></script>
 <script src="dunya/sahne.js?v=2027.01.01-1"></script>
-<script src="dunya/kusam.js?v=2027.01.01-1"></script>
-<script src="dunya/dunya.js?v=2027.01.01-1"></script>
+<script src="dunya/kusam.js?v=2027.01.02-2"></script>
+<script src="dunya/dunya.js?v=2027.01.02-2"></script>
 <script src="dunya/kovala.js?v=2027.01.01-1"></script>
 <script src="dunya/fetih.js?v=2027.01.01-1"></script>
-<script src="dunya/menu.js?v=2027.01.01-1"></script>
+<script src="dunya/menu.js?v=2027.01.02-2"></script>
 <script src="dunya/uyum.js?v=2027.01.01-1"></script>
 <script src="dunya/calis.js?v=2027.01.01-1"></script>
 <script src="dunya/canli.js?v=2027.01.01-1"></script>
@@ -21507,7 +21508,7 @@ html.sade-ana body{overflow:hidden}
   document.addEventListener('click', e => {
     if (!TAM()) return;
     const n = e.target.closest && e.target.closest('#aa-nav [data-s]'); if (!n) return sonra(); e.stopPropagation(); e.preventDefault(); const k = n.dataset.s; if (M().simdi() === k && k !== 'ana' && k !== 'yol') return;
-    if ($('fb-ov')) window.__fb.close(); M().kapat(); if ((k === 'mkt' || k === 'fb') && $('welcome-screen').classList.contains('hidden')) { if (typeof stopSurvivalTimer === 'function') stopSurvivalTimer(); if (typeof stopMatchTimer === 'function') stopMatchTimer(); goToHome('study'); if ($('welcome-screen').classList.contains('hidden')) return sonra(); if (window.__calis) window.__calis.tur(); D().git('prof', 0); } if (k === 'mkt') M().ac('market'); else if (k === 'fb') M().ac('gorus'); else { const ev = !$('welcome-screen').classList.contains('hidden'); if (!ev) goToHome('study'); D().git(k === 'ana' ? 'prof' : k, ev ? undefined : 0); } sonra();
+    if ($('fb-ov')) window.__fb.close(); if (k !== 'mkt' && k !== 'fb') M().kapat(); if ((k === 'mkt' || k === 'fb') && $('welcome-screen').classList.contains('hidden')) { if (typeof stopSurvivalTimer === 'function') stopSurvivalTimer(); if (typeof stopMatchTimer === 'function') stopMatchTimer(); goToHome('study'); if ($('welcome-screen').classList.contains('hidden')) return sonra(); if (window.__calis) window.__calis.tur(); D().git('prof', 0); } if (k === 'mkt') M().ac('market'); else if (k === 'fb') M().ac('gorus'); else { const ev = !$('welcome-screen').classList.contains('hidden'); if (!ev) goToHome('study'); D().git(k === 'ana' ? 'prof' : k, ev ? undefined : 0); } sonra();
   }, true);
   window.__sade = { veri, yenile: durum, oyun: i => OYUN[i]() };
   function basla() { if (!TAM()) { console.warn('Dünya katmanı eksik indi, sade ana ekranla sürülüyor'); return; } M().basla(); window.basla_dunya(); window.basla_uyum(); if (window.__calis) window.__calis.kur(); new MutationObserver(sonra).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); setInterval(durum, 1500); durum(); }

@@ -42,8 +42,8 @@
   function tak(id, v) { M.wear(id, v); const x = IT[id]; if (x && ORT.includes(x.k)) { const o = oku(); (o[t] || (o[t] = {}))[x.k] = v ? id : ''; try { localStorage.setItem(window.__ogrAnahtar(KEY), JSON.stringify(o)); } catch (e) {} } }
   const yuva = () => Y.map(s => 'w-' + t + '-' + s), takili = () => { const st = M.state(), o = {}; yuva().concat(ORT).forEach(k => { const id = st.on[k]; if (id && st.own[id] != null && IT[id]) o[k] = id; }); return o; };
   // karakterin resmi: üstüne takılı eşyaların saydam resimleri biner. ck: çerçeve de çizilsin
-  function resim(on, ck) { on = on || takili(); return '<span class="kp' + (ck && on.ring ? ' frm fr-' + on.ring : '') + '"><img src="dunya/img/pro-' + t + '.webp" alt="">' + yuva().reverse().filter(k => on[k]).map(k => '<img src="' + resimYolu('es-' + IT[on[k]].r3) + '" alt="">').join('') + '</span>'; }
-  window.__kusam = { rozetId: x => RKOD[String(x || '')[4]] || '', sahip, fiyat, DN, hediye() {}, kur, tak, takili, resim, yuva, esya: () => IT, renk: fx => RK[fx], kucuk: id => '<img class="ek" src="dunya/img/ek-' + IT[id].r3 + '.webp" alt="" draggable="false">',
+  function resim(on, ck) { on = on || takili(); return '<span class="kp' + (ck && on.ring ? ' frm fr-' + on.ring : '') + '"><img src="dunya/img/pro-' + t + '.webp" alt="" decoding="async">' + yuva().reverse().filter(k => on[k]).map(k => '<img src="' + resimYolu('es-' + IT[on[k]].r3) + '" alt="" decoding="async">').join('') + '</span>'; }
+  window.__kusam = { rozetId: x => RKOD[String(x || '')[4]] || '', sahip, fiyat, DN, hediye() {}, kur, tak, takili, resim, yuva, esya: () => IT, renk: fx => RK[fx], kucuk: id => '<img class="ek" src="dunya/img/ek-' + IT[id].r3 + '.webp" alt="" decoding="async" draggable="false">',
     don(kap) {   // seçili eşya hafifçe sağa sola döner; yalnız "Çok yüksek" grafikte ve animasyon açıkken
       const h = kap.querySelector('[data-dn]'); if (h && window.__kalite && window.__kalite.k === 3 && !document.documentElement.classList.contains('anim-calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches) h.classList.add('dnr');
     } };

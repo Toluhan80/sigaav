@@ -102,12 +102,14 @@ html.dkur.dayar .dm-ay{min-height:0;max-height:none!important}html.dkur.dayar .d
 .dm-dn .dm-ic.mk{background:none}
 /* çerçeveli yüzeyler */
 .dm-dn .dm-k,html.dun .dm-dn .bx>p,.dm-dn .dm-u{background:none!important;border:solid transparent!important;border-radius:0!important;box-shadow:none!important;border-width:var(--c)!important;border-image:var(--d-pan) 56 fill/var(--c)/3px stretch!important;filter:drop-shadow(0 7px 10px rgba(0,0,0,.42))}
+.dm-dn .mk .dm-k,.dm-dn .mk .dm-u{filter:none;contain:layout style paint}
 .dm-dn .dm-k{--c:18px;padding:0 3px!important}.dm-dn .dm-cz{padding:0 2px!important;min-height:86px}html.dun .dm-dn .bx>p{--c:17px;padding:0 3px!important;color:var(--d-text)!important}
-.dm-dn .dm-u{--c:13px;padding:0!important}.dm-dn .dm-u.on{filter:drop-shadow(0 0 9px var(--d-v))}.dm-dn .dm-u.on>b{color:var(--d-v)}
+.dm-dn .dm-u{--c:13px;padding:0!important}.dm-dn .dm-u.on{filter:drop-shadow(0 0 8px var(--d-v))}.dm-dn .dm-u.on>b{color:var(--d-v)}
 /* sekme */
 .dm-dn .dm-sek button{border:1px solid var(--d-k)!important;border-radius:21px!important;box-shadow:0 4px 12px rgba(0,0,0,.3)!important;background:var(--d-p)!important;color:var(--d-text)!important}.dm-dn .dm-sek button[aria-selected=true]{background:var(--d-v)!important;color:var(--d-bf)!important;border-color:var(--d-v)!important;transform:none;box-shadow:0 0 14px -2px var(--d-v)!important}
 /* düğme */
 .dm-dn .dm-u .al,html.dun .dm-dn #fb-send{background:none!important;box-shadow:none!important;border:solid transparent!important;border-radius:0!important;border-image:var(--d-dug) 48 54 fill/var(--by) var(--bx)/3px stretch!important;border-width:var(--by) var(--bx)!important;color:var(--d-bf)!important;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.dm-dn .mk .dm-u .al{filter:none}
 .dm-dn .dm-u .al{--by:8px;padding:0!important;white-space:nowrap}html.dun .dm-dn #fb-send{--by:14px;--bx:18px;min-height:56px!important;padding:0 8px!important;font-size:18px!important}
 .dm-dn .dm-u .al:active,html.dun .dm-dn.dm-dn #fb-send:active{filter:brightness(.92);box-shadow:none!important}
 .dm-dn .dm-u .al.y,.dm-dn .dm-u .al:disabled{border:1px solid var(--d-k)!important;border-image:none!important;border-radius:12px!important;background:rgba(255,255,255,.1)!important;filter:none}.dm-dn .dm-u .al.y{border-color:var(--d-v)!important;color:var(--d-v)!important}.dm-dn .dm-u .al:disabled{color:var(--d-s)!important}
@@ -141,14 +143,14 @@ html.dun .ft{--kagit:var(--d-z1);--kagit2:var(--d-z2);--yazi:var(--d-text);--sol
 .kp.frm::after{content:'';position:absolute;inset:0;padding:var(--fw);border-radius:inherit;background:var(--fr);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .mk .dm-cz{align-items:stretch;gap:10px;min-height:0!important}.mk .kb{flex:none;height:clamp(112px,21vh,190px)}.mk .kb .kp{height:100%;aspect-ratio:400/480;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,var(--d-b),transparent 74%);--s:64px}.mk .kb img{width:100%;height:100%;object-fit:contain;object-position:50% 100%}
 .mk .ky{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}.mk .ky h3{margin:0;font:700 21px/1.15 DAmiri,Amiri,serif;color:#fff;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mk .ky em{font-style:normal;font-weight:700;font-size:14px;color:var(--d-v)}.mk .ky p{flex:none!important}
-.dm-u .ek{max-width:100%;max-height:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}.dm-u .eg{font-size:clamp(30px,6vh,50px);line-height:1}.dm-u .kh{height:100%;aspect-ratio:1;max-width:100%}.dm-u .kh .kp{height:100%;width:100%;border-radius:50%;overflow:hidden;background:var(--d-z1);--s:60px}.dm-u .kh img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.dm-u .ek{max-width:100%;max-height:100%;height:100%;object-fit:contain}.dm-u .eg{font-size:clamp(30px,6vh,50px);line-height:1}.dm-u .kh{height:100%;aspect-ratio:1;max-width:100%}.dm-u .kh .kp{height:100%;width:100%;border-radius:50%;overflow:hidden;background:var(--d-z1);--s:60px}.dm-u .kh img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .dm-u .r{position:relative}.dm-u .r>*{min-height:0}
 .dm-kim .kp{flex:none;width:88px;height:88px;border-radius:14px;overflow:hidden;--s:60px}.dm-kim .kp img{width:100%!important;height:100%!important;border-radius:0!important}.dm-kim .kp img+img{border:0!important;background:none!important}
 @media(max-height:680px){.dm-kim .kp{width:66px;height:66px}.mk .ky h3{font-size:18px}.mk .ky p{font-size:13px}.mk .ky p b{font-size:14.5px}}
 .mk .dm-u .r{min-height:0!important;flex:1 1 0!important}
 /* market: dönen eşya ve dünyalar */
 .mk .ek3{display:grid;place-items:center;height:100%;aspect-ratio:1;max-width:100%}.mk .ek3.dnr .ek{animation:dnDon 2.6s ease-in-out infinite alternate}html.anim-calm .mk .ek3.dnr .ek{animation:none}@media(prefers-reduced-motion:reduce){.mk .ek3.dnr .ek{animation:none}}@keyframes dnDon{from{transform:perspective(500px) rotateY(-24deg)}to{transform:perspective(500px) rotateY(24deg)}}
-.dm-u .dh i{position:absolute;inset:0;background-size:cover;background-position:50% 22%}.dm-u .dh{border-radius:9px!important;overflow:hidden;position:relative}.dm-u .dh img{position:absolute;left:50%;bottom:0;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}.dm-u .dh s,#dun .d-sec s{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:rgba(8,10,12,.85);border:1px solid var(--d-k);color:var(--d-v);display:grid;place-items:center;text-decoration:none}.dm-u .dh s svg,#dun .d-sec s svg{width:14px;height:14px}
+.dm-u .dh i{position:absolute;inset:0;background-size:cover;background-position:50% 22%}.dm-u .dh{border-radius:9px!important;overflow:hidden;position:relative}.dm-u .dh img{position:absolute;left:50%;bottom:0;max-width:none;transform:translateX(-50%)}.dm-u .dh s,#dun .d-sec s{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;background:rgba(8,10,12,.85);border:1px solid var(--d-k);color:var(--d-v);display:grid;place-items:center;text-decoration:none}.dm-u .dh s svg,#dun .d-sec s svg{width:14px;height:14px}
 
 .dm-u .al .pr{display:inline-block;width:15px;height:15px;border-radius:50%;margin-right:5px;vertical-align:-2.5px;background:radial-gradient(circle at 35% 30%,#fff1c0,#f0b63c 60%,#8a5a10);box-shadow:inset 0 0 0 1.5px rgba(110,66,0,.5)}.dm-u .dh img{height:100%}
 .mk .ek3{position:relative}.mk .ek3 .ek{position:absolute;inset:0;width:100%;height:100%}
@@ -194,7 +196,7 @@ html.anim-calm .s1>s{animation:none}@media(prefers-reduced-motion:reduce){.s1>s{
 .dm .dm-r.sr.ben .n{background:var(--d-bf);color:var(--d-v)}
 
 /* Market: 3B ürün resimleri */
-.u3{display:block;height:100%;aspect-ratio:1;max-width:100%;background-size:300% 300%;background-repeat:no-repeat;filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}.u3.kck{display:inline-block;height:auto;width:1.6em;vertical-align:-.42em;filter:brightness(1.18) drop-shadow(0 0 1px rgba(255,240,205,.75)) drop-shadow(0 1px 2px rgba(0,0,0,.6))}.sr-rz{position:absolute;left:-10px;bottom:-6px;z-index:2}.sr-rz .u3.kck{width:30px;vertical-align:0}.s1 .sr-rz .u3.kck{width:40px}
+.u3{display:block;height:100%;aspect-ratio:1;max-width:100%;background-size:300% 300%;background-repeat:no-repeat}.u3.kck{display:inline-block;height:auto;width:1.6em;vertical-align:-.42em;filter:brightness(1.18) drop-shadow(0 0 1px rgba(255,240,205,.75)) drop-shadow(0 1px 2px rgba(0,0,0,.6))}.sr-rz{position:absolute;left:-10px;bottom:-6px;z-index:2}.sr-rz .u3.kck{width:30px;vertical-align:0}.s1 .sr-rz .u3.kck{width:40px}
 .dm-u .kh.u3c{position:relative;display:grid;place-items:center}.mk .dm-u .r:has(.u3c){container-type:size}.dm-u .kh.u3c{width:min(100cqw,100cqh);height:min(100cqw,100cqh)}.dm-u .kh.u3c .kp{width:76%;height:76%}.u3c .u3{position:absolute;inset:0;width:100%}
 
 .mk .dm-sek{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.mk .dm-sek button{font-size:clamp(12px,3.35vw,15px);letter-spacing:-.2px;padding:0!important;min-width:0!important}.mk .dm-dn,.mk .kb{height:clamp(104px,18vh,170px)}

@@ -84,7 +84,7 @@
   }
   function yerles() {
     if (!tema) return; H0 = innerHeight; const nv = $('aa-nav'), yan = nv && nv.offsetHeight > nv.offsetWidth ? nv.offsetWidth : 0, EN = innerWidth - yan; /* masaüstünde menü solda */ const gen = EN > H0 * .85; W0 = gen ? Math.round(H0 * .62) : EN; const sol = (EN - W0) / 2; R.classList.toggle('dun-gen', gen); R.style.setProperty('--d-gx', sol + 'px'); R.style.setProperty('--d-gw', W0 + 'px'); R.style.setProperty('--d-res', `url(${new URL(G.img(tema), document.baseURI)})`); const nav = $('aa-nav'), alan = H0 - (yan ? 0 : (nav && nav.offsetHeight) || 74), s = Math.max(W0 / 500, H0 / 844, Math.min(W0 / 390, (alan - 8) / 740)); M = { s, x: (W0 - 500 * s) / 2, y: Math.min(0, Math.max(alan - 844 * s, alan - 72 - NOK[tema].d[0][1] * s)) };
-    S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); if (tx) { ts = Math.min(G.v.ts, devicePixelRatio || 1); tv.width = Math.round(W0 * ts); tv.height = Math.round(H0 * ts); tx.setTransform(ts, 0, 0, ts, 0, 0); } if (!yuruyor) { uc(bakis(evde ? ekran : 'soru'), 0); cizYol(); }
+    S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); ortuIm = ''; if (tx) { ts = Math.min(G.v.ts, devicePixelRatio || 1); tv.width = Math.round(W0 * ts); tv.height = Math.round(H0 * ts); tx.setTransform(ts, 0, 0, ts, 0, 0); } if (!yuruyor) { uc(bakis(evde ? ekran : 'soru'), 0); cizYol(); }
   }
 
   // --- yolculuk: her fiil bir harita. 1-4 fiilin durakları, 5 sıradaki fiilin kapısı
@@ -245,8 +245,8 @@
         if (yk !== sonYakin) { sonYakin = yk; durEl.classList.toggle('yakin', yk); }
       }
     }
-    if (ortulu()) { const im = [tema, W0, H0, Q, G.k].join(); if (!ortuT || im !== ortuIm) { ortuT = n; ortuIm = im; } if (n - ortuT > 1500 && ara < 1000) return; } else ortuT = 0;
-    if (ara < (evde ? agir ? 30 : G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && R.classList.contains('dmn-on') && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
+    if (ortulu()) { const im = [tema, W0, H0, Q, G.k].join(); if (!ortuT || im !== ortuIm) { ortuT = n; ortuIm = im; sonT = 0; } else if (R.classList.contains('dmn-on') || (n - ortuT > 1500 && ara < 1000)) return; } else ortuT = 0;
+    if (ara < (evde ? agir ? 30 : G.v.ara : G.k > 2 ? 46 : 95)) return; if (evde && R.classList.contains('dmn-on') && sonT && ara < 95) return; sonT = n; hz = Math.min(3, ara / 33); S.ciz(n / 1000, sakin() || !G.k); if (sakin()) return; if (evde) toz();
     if (evde && ara < 400 && !ortulu()) { ort += (ara - ort) * .05; if (++say > 90 && ort > (agir || G.k !== 2 ? 46 : 27)) { if (!G.secili && Q > .8) { Q *= .75; say = 0; ort = agir ? 33 : G.v.ara; S.boy(W0, H0, Math.min(Q, devicePixelRatio || 1)); } else if (G.k === 2 && !agir) { agir = n; say = 0; ort = 33; } } if (agir && tekrar < 2 && n - agir > 20000) { agir = 0; tekrar++; say = 0; ort = G.v.ara; } }   // 'Yüksek'te 60 kare tutmuyorsa otomatik ayarda çözünürlük düşer, yine yetmezse 30 kareye inilir: telefon ısınmasın. Geçici takılma olabilir diye 20 sn sonra, en çok iki kez, 60 yeniden denenir
   }
 
@@ -258,9 +258,9 @@
       if (ev && !evde) { evde = true; KS.hediye(); if (ekran !== 'kah' && kayitli() !== tema) giy(kayitli()); kilitler(); if (kutlama || ekran === 'yol') yolAc(); else { cizProf(); goster(); uc(bakis(ekran), 700); } if (R.classList.contains('dmn-on')) perde(true); } else if (!ev && evde) { evde = false; uc(bakis('soru'), 700); }
       if (ev && ekran === 'prof') cizProf();
     },
-    kip, geri, gec(k) { if (T[k] && sahip(k)) { sakla(k); giy(k); } }, tazele() { Q = G.v.cs; ort = 16; say = 0; agir = tekrar = 0; S.temizle(); if (acik && tema) giy(tema); }, tema: () => tema, profil: () => { if (evde && ekran === 'prof') cizProf(); }, perde: v => perde(v)
+    kip, geri, gec(k) { if (T[k] && sahip(k)) { sakla(k); giy(k); ortuIm = ''; } }, tazele() { Q = G.v.cs; ort = 16; say = 0; agir = tekrar = 0; ortuIm = ''; S.temizle(); if (acik && tema) giy(tema); }, tema: () => tema, profil: () => { if (evde && ekran === 'prof') cizProf(); }, perde: v => perde(v)
   };
-  const perde = v => { if (evde) uc(v ? { ...bakis('soru'), bl: 1, dk: .95 } : bakis(ekran), 600); };
+  const perde = v => { if (evde) { uc(v ? { ...bakis('soru'), bl: 1, dk: .95 } : bakis(ekran), v ? 0 : 600); if (v) ortuIm = ''; } };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#yc-map'); if (b) { e.stopPropagation(); e.preventDefault(); ekran = 'yol'; if (typeof goToHome === 'function') goToHome('study'); } }, true);
   window.basla_dunya = () => {
     if (tuval) document.body.prepend(tuval); document.body.appendChild(kutu); durEl = $('d-dur'); addEventListener('resize', () => { if (acik) { yerles(); kutuSol = kutu.getBoundingClientRect().left; } }); if (window.ResizeObserver && $('aa-nav')) new ResizeObserver(() => { if (acik) { yerles(); kutuSol = kutu.getBoundingClientRect().left; } }).observe($('aa-nav'));   // sol menü açılıp kapanınca sahne yeniden ortalanır
