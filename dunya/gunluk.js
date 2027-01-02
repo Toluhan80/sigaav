@@ -34,9 +34,21 @@
     r.classList.toggle('on', on); h.classList.toggle('on', on); h.classList.toggle('ates', n >= 5);
   }
   function ucan(p) {   // doğru şıkkın üstünden süzülen puan
-    if (!hareket() || !(p > 0)) return; const b = document.querySelector('#options-grid .border-emerald-600') || $('siga-builder-panel'); if (!b || !b.offsetHeight) return; const r = b.getBoundingClientRect(), x = document.createElement('div');
+    if (sakin() || !(p > 0)) return; const b = document.querySelector('#options-grid .border-emerald-600') || $('siga-builder-panel'); if (!b || !b.offsetHeight) return; const r = b.getBoundingClientRect(), x = document.createElement('div');
     x.className = 'kb-uc'; x.setAttribute('aria-hidden', 'true'); x.textContent = '+' + p + (K.x > 1 ? ' (x' + xy(K.x) + '!)' : ''); x.style.left = r.left + r.width / 2 + 'px'; x.style.top = Math.max(70, r.top + 6) + 'px'; document.body.append(x);
     const a = x.animate([{ transform: 'translate(-50%,8px) scale(.7)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(1.1)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-74px) scale(1)', opacity: 0 }], { duration: 950, easing: 'ease-out' }); a.onfinish = () => x.remove(); setTimeout(() => x.remove(), 1300);
+  }
+  const MIL = { 3: '🔥 3× Seri!', 5: '⚡ 5× Ateş!', 8: '🌟 8× Durdurulamaz!', 10: '👑 10× Efsane!' };
+  function mil(n) {   // kombo eşiklerinde kısa, akışı bozmayan kutlama rozeti
+    const t = MIL[n]; if (!t || sakin()) return; const k = $('question-prompt') && $('question-prompt').parentNode; const top = k ? Math.max(54, k.getBoundingClientRect().top - 22) : 64;
+    document.querySelectorAll('.kb-mil').forEach(x => x.remove()); const x = document.createElement('div'); x.className = 'kb-mil'; x.setAttribute('aria-hidden', 'true'); x.textContent = t; x.style.top = top + 'px'; document.body.append(x);
+    const a = x.animate([{ transform: 'translate(-50%,10px) scale(.72)', opacity: 0 }, { transform: 'translate(-50%,-4px) scale(1.06)', opacity: 1, offset: .22 }, { transform: 'translate(-50%,-8px) scale(1)', opacity: 1, offset: .76 }, { transform: 'translate(-50%,-28px) scale(.94)', opacity: 0 }], { duration: 1150, easing: 'ease-out' }); a.onfinish = () => x.remove(); setTimeout(() => x.remove(), 1400);
+  }
+  function sikEfekt(ok) {
+    if (sakin()) return;
+    const el = ok ? document.querySelector('#options-grid .option-btn.border-emerald-600,#options-grid .option-btn.is-ok') : document.querySelector('#options-grid .option-btn.border-rose-500,#options-grid .option-btn.border-rose-600,#options-grid .option-btn.is-no');
+    if (!el) return; const c = ok ? 'ak-pop' : 'ak-sars'; el.classList.remove(c); void el.offsetWidth; el.classList.add(c);
+    el.addEventListener('animationend', () => el.classList.remove(c), { once: true });
   }
   const titre = () => { if (!hareket()) return; const k = $('question-prompt').parentNode; if (k.animate) k.animate([0, -7, 6, -4, 3, 0].map(x => ({ transform: 'translateX(' + x + 'px)' })), { duration: 300 }); };
 
@@ -45,7 +57,10 @@
     const a = answered, c = correctCount, p = score, qs = questions, i = currentIdx, r = o.apply(ben, arg); if (a || !answered || qs !== questions || i !== currentIdx || !acik('quiz-screen')) return r;
     try {
       const ok = correctCount > c, ms = Date.now() - K.t0; yeniMi(); if (!ok) { K.n = K.s = 0; K.x = 1; }
-      if (tekli()) { if (ok) ucan(score - p); else titre(); halka(); } if (meta() && meta().id === 'gunun_avi') avCevap(ok);
+      const esik = ok && tekli() && !!MIL[K.n];
+      if (window.__titret) window.__titret(ok ? (esik ? 'seri' : 'dogru') : 'yanlis');
+      sikEfekt(ok);
+      if (tekli()) { if (ok) { ucan(score - p); if (esik) mil(K.n); } else titre(); halka(); } if (meta() && meta().id === 'gunun_avi') avCevap(ok);
       if (gameMode === 'single') { if (ok) { ilerle('seri5', K.s, 1); if (ms < 4000) ilerle('hizli5', 1); } }
     } catch (x) { console.error(x); } return r;
   }

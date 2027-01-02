@@ -1,6 +1,6 @@
 {
-  "version": "2027.01.02-4",
-  "versionCode": 17,
+  "version": "2027.01.02-5",
+  "versionCode": 18,
   "apkUrl": "https://drive.google.com/file/d/1TTiaPljEEQp1D80NeZNpXcyWPAz_Jts3/view?usp=drivesdk",
-  "notes": "Oyun kurulum başlığı null hatası giderildi"
+  "notes": "Yerel dokunsal titreşim (Haptics), 3x/5x/8x/10x kombo rozetleri ve şık tepki efektleri eklendi"
 }

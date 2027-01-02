@@ -254,6 +254,7 @@
     const ac = () => { if (olu) return; acik = true; img.src = yol('acik'); isik.style.opacity = '1';
       an(img, [{ transform: 'scale(.9,1.12)' }, { transform: 'scale(1.1,.9)', offset: .4 }, { transform: 'scale(1)' }], { duration: 460, easing: 'ease-out' });
       an(flas, [{ opacity: 0 }, { opacity: .85, offset: .2 }, { opacity: 0 }], { duration: 650 });
+      if (window.__titret) window.__titret('sandik', 3);
       isinAc(); if (!sakin) sikke(o.har === 'hafif' ? 16 : 34); parilti(34); odul(); o.acildi(); };
     let kilit = 0;
     const vur = () => {
@@ -261,7 +262,7 @@
       if (sakin) { o.vurus(-1); cal('finish'); ac(); return; }
       const k = n++; kilit = performance.now() + (k === 2 ? 2000 : 340); o.vurus(k); cal('correct');
       const g = 4 + k * 3; an(img, [{ transform: 'none' }, { transform: 'scale(1.08,.9) rotate(' + -g + 'deg)' }, { transform: 'scale(.93,1.08) rotate(' + g + 'deg)' }, { transform: 'rotate(' + -g / 2 + 'deg)' }, { transform: 'none' }], { duration: 420 });
-      isik.style.opacity = String(.34 + k * .22); parilti(6 + k * 5); try { navigator.vibrate && navigator.vibrate(14 + k * 8); } catch (e) {}
+      isik.style.opacity = String(.34 + k * .22); parilti(6 + k * 5); if (window.__titret) window.__titret('sandik', k); else try { navigator.vibrate && navigator.vibrate(14 + k * 8); } catch (e) {}
       if (k === 2) { bekle = setTimeout(() => { an(img, [0, -3, 3, -4, 4, -5, 5, 0].map(d => ({ transform: 'translateX(' + d + 'px) rotate(' + d / 2 + 'deg)' })), { duration: 300 }); bekle = setTimeout(ac, sakin ? 0 : 300); }, 300); }
     };
     return { p, vur, kademe: () => {}, kapat: () => { olu = true; clearTimeout(bekle); cancelAnimationFrame(raf); } };

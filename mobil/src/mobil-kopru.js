@@ -32,18 +32,47 @@
     }
   });
 
-  // Titreşim köprüsü: akici.js ve kovala.js içindeki navigator.vibrate çağrılarını yerel Haptics'e yönlendirir
+  // Titreşim köprüsü: semantik yerel Haptics (impact + notification) ve navigator.vibrate yönlendirmesi
+  const titAcik = () => { try { return localStorage.getItem('siga_haptic_v1') !== '0'; } catch (e) { return true; } };
   if (yerel && P.Haptics) {
+    window.__mobilHaptic = function (tip, k) {
+      if (sakin() || !titAcik()) return false;
+      try {
+        if ((tip === 'seri' || tip === 'odul' || tip === 'zafer' || (tip === 'sandik' && (k || 0) >= 3)) && P.Haptics.notification) {
+          Promise.resolve(P.Haptics.notification({ type: 'SUCCESS' })).catch(() => {});
+          return true;
+        }
+        if (tip === 'yanlis' && P.Haptics.notification) {
+          Promise.resolve(P.Haptics.notification({ type: 'ERROR' })).catch(() => {});
+          return true;
+        }
+        if (tip === 'uyari' && P.Haptics.notification) {
+          Promise.resolve(P.Haptics.notification({ type: 'WARNING' })).catch(() => {});
+          return true;
+        }
+        const style = tip === 'sandik'
+          ? ((k || 0) >= 2 ? 'HEAVY' : (k || 0) >= 1 ? 'MEDIUM' : 'LIGHT')
+          : (tip === 'yanlis' ? 'HEAVY' : tip === 'dogru' ? 'MEDIUM' : 'LIGHT');
+        Promise.resolve(P.Haptics.impact({ style })).catch(() => {});
+        return true;
+      } catch (e) { return false; }
+    };
     const eskiTit = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
     navigator.vibrate = function (pattern) {
-      if (sakin()) return false;
+      if (sakin() || !titAcik()) return false;
       const ms = Array.isArray(pattern) ? Math.max(...pattern.filter((_, i) => i % 2 === 0), 0) : (+pattern || 0);
       if (ms <= 0) return true;
       try {
-        const style = ms >= 22 ? 'HEAVY' : ms >= 12 ? 'MEDIUM' : 'LIGHT';
-        Promise.resolve(P.Haptics.impact({ style })).catch(() => {
-          if (eskiTit) try { eskiTit(pattern); } catch (x) {}
-        });
+        if (Array.isArray(pattern) && pattern.length >= 3 && P.Haptics.notification) {
+          Promise.resolve(P.Haptics.notification({ type: ms >= 55 ? 'WARNING' : 'SUCCESS' })).catch(() => {
+            if (eskiTit) try { eskiTit(pattern); } catch (x) {}
+          });
+        } else {
+          const style = ms >= 22 ? 'HEAVY' : ms >= 12 ? 'MEDIUM' : 'LIGHT';
+          Promise.resolve(P.Haptics.impact({ style })).catch(() => {
+            if (eskiTit) try { eskiTit(pattern); } catch (x) {}
+          });
+        }
       } catch (e) {
         if (eskiTit) try { eskiTit(pattern); } catch (x) {}
       }

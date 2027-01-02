@@ -197,6 +197,7 @@
     if (ad === 'finish') {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => vur(c, t + i * 0.11, f, f, i === 3 ? 0.45 : 0.18, 0.15, 'triangle', 3800));
       vur(c, t + 0.33, 523.25, 523.25, 0.48, 0.08, 'sine');
+      if (window.__titret) window.__titret('zafer');
       return true;
     }
     if (ad === 'ui') {
@@ -209,15 +210,18 @@
     if (ad === 'para') {
       vur(c, t,        1318.5, 1318.5, 0.09, 0.11, 'sine');
       vur(c, t + 0.07, 1760.0, 1760.0, 0.18, 0.12, 'sine');
+      if (window.__titret) window.__titret('odul');
       return true;
     }
     if (ad === 'sandik') {
       vur(c, t, 180, 260, 0.14, 0.09, 'triangle', 700);
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => vur(c, t + 0.12 + i * 0.075, f, f, 0.28, 0.12, 'sine'));
+      if (window.__titret) window.__titret('odul');
       return true;
     }
     if (ad === 'seviye') {
       [392.00, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => vur(c, t + i * 0.09, f, f, i === 4 ? 0.52 : 0.22, 0.14, 'triangle', 4000));
+      if (window.__titret) window.__titret('zafer');
       return true;
     }
     if (ad === 'gecis') {
