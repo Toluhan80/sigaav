@@ -15,6 +15,18 @@
   };
   const sakin = () => R.classList.contains('anim-calm');
 
+  // Standart mobil pakette (--ultra olmadan) dunya/ultra ve dunya/img/k3 paket dışındadır;
+  // kullanıcı "Çok yüksek" grafik seçerse 404 yerine standart yüksek çözünürlüklü varlıklar kullanılır.
+  if (window.__mobilUltra === false && window.__kalite) {
+    if (typeof window.__kalite.img === 'function') {
+      const asilImg = window.__kalite.img.bind(window.__kalite);
+      window.__kalite.img = function (a) {
+        return String(asilImg(a)).replace('dunya/img/k3/', 'dunya/img/');
+      };
+    }
+    window.__kalite.ultra = function () {};
+  }
+
   function durumCubugu() {
     if (!yerel || !P.StatusBar) return;
     try { P.StatusBar.hide(); } catch (e) {}

@@ -44,11 +44,11 @@ function boyut(dir) {
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });
 
-// 1) Statik varlıklar (dunya/ultra yalnız --ultra ile dahil edilir)
+// 1) Statik varlıklar (dunya/ultra ve dunya/img/k3 yalnız --ultra ile dahil edilir)
 kopyala(path.join(ROOT, 'manifest.webmanifest'), path.join(WWW, 'manifest.webmanifest'));
 kopyala(path.join(ROOT, 'tablolar'), path.join(WWW, 'tablolar'));
 kopyala(path.join(ROOT, 'dunya'), path.join(WWW, 'dunya'), (full) => {
-  if (!ULTRA && full === path.join(ROOT, 'dunya', 'ultra')) return true;
+  if (!ULTRA && (full === path.join(ROOT, 'dunya', 'ultra') || full === path.join(ROOT, 'dunya', 'img', 'k3'))) return true;
   return false;
 });
 
@@ -74,7 +74,7 @@ if (bodyIdx === -1) {
   console.error('Uyarı: </body> etiketi bulunamadı.');
   process.exit(1);
 }
-html = html.slice(0, bodyIdx) + '<script src="mobil-kopru.js"></script>\n' + html.slice(bodyIdx);
+html = html.slice(0, bodyIdx) + `<script>window.__mobilUltra=${ULTRA ? 'true' : 'false'};</script>\n<script src="mobil-kopru.js"></script>\n` + html.slice(bodyIdx);
 
 fs.writeFileSync(path.join(WWW, 'index.html'), html, 'utf8');
 

@@ -62,7 +62,11 @@ const ok = (name, cond, extra) => {
     const ctx1 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     const p1 = await ctx1.newPage();
     const errs1 = [];
+    const notFound1 = [];
     p1.on('pageerror', e => errs1.push(e.message));
+    p1.on('response', res => {
+      if (res.url().startsWith(baseUrl) && res.status() === 404) notFound1.push(res.url());
+    });
     await p1.route('**/*', r => {
       const u = r.request().url();
       if (u.startsWith(baseUrl) || u.startsWith('data:') || u.startsWith('blob:')) return r.continue();
@@ -112,6 +116,39 @@ const ok = (name, cond, extra) => {
     });
     ok('ses/müzik motoru yüklü (7 dünya) ve menü düğmesi çalışır', sesInfo.ok && sesInfo.dunyaSayisi === 7 && sesInfo.hasBtn && sesInfo.toggled && errs1.length === 0, JSON.stringify(sesInfo) + ' ' + (errs1[0] || ''));
     ok('menüde Çıkış yap en altta kalır', sesInfo.lastId === 'app-menu-item', sesInfo.lastId);
+    const hapticInfo = await p1.evaluate(() => {
+      const t = window.__titret;
+      const btn = document.getElementById('app-menu-haptic');
+      const pop = document.getElementById('app-menu-pop');
+      if (typeof t !== 'function' || !btn) return { ok: false, reason: 'missing' };
+      const initOpen = t.acik() === true && /Titreşim:\s*Açık/.test(btn.textContent || '');
+      btn.click();
+      const closedState = t.acik() === false && localStorage.getItem('siga_haptic_v1') === '0' && /Titreşim:\s*Kapalı/.test(btn.textContent || '') && t('dogru') === false;
+      t.ayarla(true);
+      const reopenedState = t.acik() === true && localStorage.getItem('siga_haptic_v1') === '1' && /Titreşim:\s*Açık/.test(btn.textContent || '');
+      const lastId = pop && pop.lastElementChild ? pop.lastElementChild.id : '';
+      return { ok: initOpen && closedState && reopenedState, initOpen, closedState, reopenedState, lastId };
+    });
+    ok('titreşim köprüsü ve menü düğmesi çalışır', hapticInfo.ok && hapticInfo.lastId === 'app-menu-item', JSON.stringify(hapticInfo));
+
+    const hasUltra = fs.existsSync(path.join(WWW, 'dunya', 'ultra'));
+    const hasK3 = fs.existsSync(path.join(WWW, 'dunya', 'img', 'k3'));
+    const k3Info = await p1.evaluate(async () => {
+      const flag = window.__mobilUltra;
+      window.__kalite.sec(3);
+      const paths = [
+        window.__kalite.img('kok'),
+        window.__kalite.img('kok-off'),
+        window.__kalite.img('oy-kok-mey')
+      ];
+      await new Promise(r => setTimeout(r, 400));
+      window.__kalite.sec(2);
+      return { flag, paths };
+    });
+    const k3Ok = hasUltra
+      ? true
+      : (!hasK3 && k3Info.flag === false && k3Info.paths.every(p => p.startsWith('dunya/img/') && !p.includes('k3/')));
+    ok('standart pakette k3/ultra hariç ve Çok yüksek grafik 404 vermez', k3Ok && notFound1.length === 0 && errs1.length === 0, JSON.stringify({ hasUltra, hasK3, k3Info, notFound1, errs1 }));
     await ctx1.close();
 
     console.log('2) Öğrenci kodu ile buluttan geri yükleme (sahte Firestore)');

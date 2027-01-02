@@ -7,7 +7,7 @@ Bu klasör, ana web/PWA uygulamasını (`index.html`, `dunya/`, `sw.js`, kök `p
 ```bash
 cd mobil
 npm install          # Bir kez Capacitor 7 bağımlılıklarını kurar
-npm run hazirla      # Kök uygulamadan mobil/www/ paketini üretir (dunya/ultra hariç)
+npm run hazirla      # Kök uygulamadan mobil/www/ paketini üretir (dunya/ultra ve dunya/img/k3 hariç)
 npm run hazirla:ultra # Çok yüksek grafik resimleriyle birlikte üretir
 npm run ikon         # manifest.webmanifest içindeki simgeden Android ikon/açılış görseli üretir
 npm run sync         # mobil/www/ üretir ve Android projesine eşitler
