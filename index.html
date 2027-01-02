@@ -13240,7 +13240,7 @@ if(document.readyState!=='loading')setTimeout(fix,0);else document.addEventListe
 <script>
 // Hata teşhisi: beklenmedik betik hatasında altta kırmızı şerit gösterir (dokununca kapanır).
 (function(){var shown=0;function isAdm(){try{return sessionStorage.getItem('siga_role')==='admin'||/[?&]debug=1/.test(location.search)}catch(e){return false}}function bar(m){if(!isAdm()||shown>=2)return;shown++;try{var d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#7f1d1d;color:#fff;font:600 12px/1.4 system-ui;padding:10px 12px;border-radius:12px;word-break:break-word';d.textContent='⚠️ Hata: '+m+' (kapatmak için dokun)';d.onclick=function(){d.remove()};document.body.appendChild(d)}catch(e){}}
-window.addEventListener('error',function(e){bar((e.message||'bilinmeyen')+(e.lineno?' @'+e.lineno:''))});
+window.addEventListener('error',function(e){var f=e.filename?String(e.filename).split('/').pop().split('?')[0]:'';bar((e.message||'bilinmeyen')+(e.lineno?' '+(f?f:'')+'@'+e.lineno:''))});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('söz: '+((r&&r.message)||r))});})();
 </script>
   <!-- ========================================================= -->
@@ -13631,9 +13631,10 @@ window.addEventListener('unhandledrejection',function(e){var r=e.reason;bar('sö
   <script>
   (function () {
     'use strict';
-    const APP_VERSION = '2027.01.02-3';
+    const APP_VERSION = '2027.01.02-4';
     // Her güncellemede EN ÜSTE yeni bir kayıt eklenir (d: tarih, v: sürüm).
     const CHANGELOG = [
+      { v: '2027.01.02-4', d: '2027-01-02', t: 'Hata düzeltmesi', items: ['🛠️ Oyun kurulum başlığındaki olası boş düğüm hatası giderildi'] },
       { v: '2027.01.02-3', d: '2027-01-02', t: 'Tüm sekmelerde akıcı geçiş', items: ['⚡ Profil, Yolculuk, Oyun, Çalışma, Rütbe ve Görüş sekmelerindeki geçiş kasmaları görsel kaliteden ödün vermeden giderildi'] },
       { v: '2027.01.02-2', d: '2027-01-02', t: 'Market hızlandırma', items: ['⚡ Market sekmesindeki kasma giderildi: sekme geçişleri, eşya önizlemeleri ve arka plan çizimi çok daha akıcı'] },
       { v: '2027.01.02-1', d: '2027-01-02', t: 'Gerçekçi dünya müzikleri', items: ['🎼 7 dünya için gerçek stüdyo kaydı enstrümantal oyun müzikleri eklendi; dünya değişince yumuşak geçiş yapar'] },
@@ -21478,7 +21479,7 @@ html.sade-ana body{overflow:hidden}
 <script src="dunya/dunya.js?v=2027.01.02-3"></script>
 <script src="dunya/kovala.js?v=2027.01.01-1"></script>
 <script src="dunya/fetih.js?v=2027.01.01-1"></script>
-<script src="dunya/menu.js?v=2027.01.02-3"></script>
+<script src="dunya/menu.js?v=2027.01.02-4"></script>
 <script src="dunya/uyum.js?v=2027.01.01-1"></script>
 <script src="dunya/calis.js?v=2027.01.01-1"></script>
 <script src="dunya/canli.js?v=2027.01.01-1"></script>

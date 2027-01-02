@@ -1,6 +1,6 @@
 {
-  "version": "2027.01.02-3",
-  "versionCode": 16,
+  "version": "2027.01.02-4",
+  "versionCode": 17,
   "apkUrl": "https://drive.google.com/file/d/1TTiaPljEEQp1D80NeZNpXcyWPAz_Jts3/view?usp=drivesdk",
-  "notes": "Profil, Yolculuk, Oyun, Çalışma, Rütbe ve Görüş sekmelerindeki geçiş kasmaları giderildi"
+  "notes": "Oyun kurulum başlığı null hatası giderildi"
 }

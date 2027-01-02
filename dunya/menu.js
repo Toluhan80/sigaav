@@ -176,7 +176,7 @@
   // oyun kurulumları: özet ve Başla önde, seçenekler "Ayarlar" arkasında
   const FS = { n: 0 }, ayar = v => { if (!v) FS.n = 0; R.classList.toggle('dayar', !!v); if (v) fetihSayfa(); };
   function fetihSayfa() { const l = document.querySelector('#fetih-setup-panel .dm-ay'); if (l && l.offsetHeight) sayfala(l, null, FS); }
-  function kurBas(p, ad, geri) { let u = p.parentNode.querySelector(':scope>.dm-ust'); if (!u) { u = document.createElement('div'); u.innerHTML = ust(ad); u = u.firstChild; p.before(u); u.querySelector('[data-geri]').onclick = () => { if (R.classList.contains('dayar')) ayar(0); else geri(); }; } u.querySelector('span').lastChild.textContent = nf(M().balance()); }
+  function kurBas(p, ad, geri) { let u = p.parentNode.querySelector(':scope>.dm-ust'); if (!u) { u = document.createElement('div'); u.innerHTML = ust(ad); u = u.firstChild; p.before(u); u.querySelector('[data-geri]').onclick = () => { if (R.classList.contains('dayar')) ayar(0); else geri(); }; } const sp = u && u.querySelector('span'); if (sp) { const b = nf(M() ? M().balance() : 0); if (sp.lastChild && sp.lastChild.nodeType === 3) sp.lastChild.textContent = b; else sp.innerHTML = '<i></i>' + b; } }
   const evde = () => { ayar(0); goToHome('game'); };
   const dugme = (t, c, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dg ' + c; b.textContent = t; b.onclick = f; return b; };
   function fetih() {
