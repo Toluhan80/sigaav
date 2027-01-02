@@ -1,11 +1,11 @@
-// Sîga Avı — çevrimdışı önbellek (Service Worker v3)
+// Sîga Avı — çevrimdışı önbellek (Service Worker v4)
 //  • Uygulama dosyaları (aynı site): AĞ ÖNCELİKLİ — her açılışta en güncel sürüm; internet yoksa son görülen sürüm.
 //    Sayfa: kayıtlı kopya BEKLEMEDEN açılır; yenisi arkada iner (sonraki açılışta ya da "Güncelle" ile gelir).
-//    "Güncelle" (?v=...) ağı bekler. Sürüm ekli dünya dosyaları (dunya/x.js?v=...) kayıttan okunur.
+//    "Güncelle" (?v=...) ağı bekler ve güncel görsel/seslerin inmesi için medya önbelleğini tazeler.
 //  • Google Fonts: ÖNBELLEK ÖNCELİKLİ — yazı tipleri değişmez; bir kez inince internetsiz de Arapça doğru görünür.
 //  • CDN kütüphaneleri (Tailwind, PeerJS, QR): AĞ ÖNCELİKLİ, internet yoksa önbellekteki kopya.
 //  • Adres sonundaki ?v=... gibi ekler önbellekte ayrı kopya oluşturmaz.
-const SHELL = 'siga-avi-v3';
+const SHELL = 'siga-avi-v4';
 const FONTS = 'siga-avi-fonts-v1';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
@@ -48,20 +48,28 @@ function networkFirst(r, cacheName) {
     return Response.error();
   });
 }
+async function medyaTemizle(ch) {
+  const ks = await ch.keys();
+  await Promise.all(ks.filter(k => /\/dunya\/.+\.(webp|mp3)(\?|$)/.test(k.url)).map(k => ch.delete(k)));
+}
 // Sayfa açılışı: ağ ile süre yarışır. Kayıtlı kopya yoksa (ilk ziyaret) süre sınırı yoktur.
 const NAV_MS = 3000;
 async function navigate(e) {
   const r = e.request, ch = await caches.open(SHELL), base = new URL('./', self.location.href).href;
   const hit = (await ch.match(keyFor(r))) || (await ch.match(base)) || (await ch.match(base + 'index.html'));
   if (!hit) return networkFirst(r, SHELL);
+  const hasV = new URL(r.url).searchParams.has('v');
   const net = fetch(r).then(async res => {
     if (res.status >= 500) throw new Error('sunucu ' + res.status); // site geçici arızalıysa son görülen sürüm açılır
     const copy = res.clone(), body = await res.clone().arrayBuffer(); // yarım inen sayfa açılmasın: gövdenin tamamı beklenir
-    if (storable(res) && body.byteLength) await ch.put(keyFor(r), copy).catch(() => {});
+    if (storable(res) && body.byteLength) {
+      await ch.put(keyFor(r), copy).catch(() => {});
+      if (hasV) await medyaTemizle(ch).catch(() => {});
+    }
     return res;
   });
   e.waitUntil(net.catch(() => {})); // süre dolsa da indirme sürer, kopya yenilenir
-  if (!new URL(r.url).searchParams.has('v')) return hit; // uygulama beklemeden açılır
+  if (!hasV) return hit; // uygulama beklemeden açılır
   let t; const late = new Promise(ok => { t = setTimeout(ok, NAV_MS, hit); });
   return Promise.race([net.catch(() => hit), late]).finally(() => clearTimeout(t));
 }
@@ -86,8 +94,8 @@ async function cacheFirst(r, cacheName) {
   } catch (e) { return Response.error(); }
 }
 
-// Dünya resimleri: kayıtlı kopya hemen gösterilir, haftada bir arkada yenilenir. İnternetsiz de açılır, öğrencinin paketini az harcar.
-const RESIM_MS = 7 * 864e5;
+// Dünya resimleri ve sesleri: kayıtlı kopya hemen gösterilir, günde bir arkada yenilenir. İnternetsiz de açılır, öğrencinin paketini az harcar.
+const RESIM_MS = 864e5;
 async function resim(e) {
   const r = e.request, ch = await caches.open(SHELL), key = keyFor(r), hit = await ch.match(key); if (!hit) return networkFirst(r, SHELL);
   const t = Date.parse(hit.headers.get('date') || '') || 0; if (Date.now() - t > RESIM_MS) e.waitUntil(networkFirst(new Request(r.url, { cache: 'no-cache' }), SHELL).catch(() => {}));
